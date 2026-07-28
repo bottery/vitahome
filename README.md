@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-(detalle en el registro de cambios v2.2–v2.8 más abajo). Siguientes fases
-candidatas: C-3 (antecedentes + prescripciones con fórmula PDF — el PdfWriter
-ya existe), N-2 (preferencias de notificación), PR-1 (portal de autogestión
-del profesional), O-4 (reprogramación completa).
+→ `C-3` ✅ (detalle en el registro de cambios v2.2–v2.9 más abajo). Siguientes
+fases candidatas: N-2 (preferencias de notificación), PR-1 (portal de
+autogestión del profesional), O-4 (reprogramación completa), C-4 (órdenes
+médicas e incapacidades — el PdfWriter ya las soporta).
 
 ### Motores automáticos (bus de eventos)
 
@@ -122,7 +122,12 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/015_documentos_profesional.sql
    mysql -u root vitahome_db < database/migrations/016_aptitud_sla.sql
    mysql -u root vitahome_db < database/migrations/017_pagos_reembolsos.sql
+   mysql -u root vitahome_db < database/migrations/018_antecedentes_prescripciones.sql
    ```
+
+   > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
+   > `--default-character-set=utf8mb4` al cargar archivos SQL: sin ese flag
+   > los acentos de los seeds quedan doble-codificados (mojibake).
 
 4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):
 
@@ -456,6 +461,28 @@ por fase.
   notificación se limpiaron en 10 servicios y en los 99 registros históricos.
 - Verificado con navegación real por los 4 roles (200 en todas las páginas,
   0 emojis) y E2E de 40 checks en verde.
+
+### 🩺 v2.9 — Fase C-3: antecedentes y prescripciones
+- **Antecedentes longitudinales** (migración 018): viven en el expediente del
+  paciente (9 tipos: patológico, quirúrgico, alérgico, farmacológico, familiar,
+  traumático, gineco-obstétrico, hábito, personal), **nacen siempre dentro de
+  un encuentro** y se resuelven/descartan con rastro. Los alérgicos activos se
+  sincronizan como cortesía hacia `pacientes.alergias` (dominio 02). Cada
+  encuentro deja **constancia médico-legal de "antecedentes interrogados"**
+  (sin cambios / actualizados) — y es una **nueva compuerta de firma**: sin
+  constancia, la evolución no se puede firmar.
+- **Prescripciones estructuradas**: fórmulas `RX-XXXXXXXX` con ítems
+  (medicamento, concentración, forma, dosis, 9 vías, frecuencia, duración,
+  indicaciones al paciente). La prescripción emitida es **inmutable** — un
+  error se anula con motivo y se emite otra. Cada emisión notifica al paciente
+  y genera la **fórmula médica en PDF** (con registro médico del profesional,
+  diagnóstico CIE-10 principal y sello de integridad de la HC), descargable
+  desde el detalle de la solicitud (`clinica/formula`, con pertenencia).
+- **Saneamiento de datos**: reparada la doble codificación UTF-8 de 157
+  valores sembrados por consola (catálogo CIE-10 completo, permisos, flags,
+  plantillas); las 12 evoluciones legadas se re-sellaron con constancia en
+  auditoría. Fix del botón de recibo del paciente (comparaba un estado
+  inexistente). E2E ampliado a **46 checks**.
 
 ---
 
