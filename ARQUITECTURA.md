@@ -159,9 +159,13 @@ consentimiento.
 
 ## 13. Artificial Intelligence Platform
 
-⬜🚫 **No iniciada.** El triaje actual es por reglas (red flags), no IA. Cualquier
-servicio de IA depende de API keys externas (p. ej. Claude API) — entra por la
-Integration Platform cuando haya presupuesto de proveedor.
+> 📐 **Diseño detallado del dominio:** [docs/dominios/08-inteligencia-artificial.md](docs/dominios/08-inteligencia-artificial.md)
+> (AI Core como sustrato común multi-proveedor, la propuesta como ciudadano de primera clase con validación humana,
+> triaje de dos capas — reglas deterministas + IA, Policy Guard de privacidad — fases IA-0 a IA-5).
+
+⬜ **No implementada.** El triaje actual es por reglas (red flags) y se conserva
+como capa de seguridad determinista permanente. Todo el dominio requiere
+proveedor de modelos contratado (API keys vía Integration Gateway).
 
 ## 14. Notification Platform → `notification-service`
 
