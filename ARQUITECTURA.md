@@ -169,6 +169,9 @@ proveedor de modelos contratado (API keys vía Integration Gateway).
 
 ## 14. Notification Platform → `notification-service`
 
+> 📐 **Diseño detallado (incluye §15 Analytics, §16 Operations y §17 Compliance):** [docs/dominios/09-transversales.md](docs/dominios/09-transversales.md)
+> (multicanal sobre la base v2.1 con plantillas y preferencias, analítica orientada a eventos, centro de incidentes sobre `tickets_soporte`, compliance como gobierno de políticas y retención — fases N/A/OP/CO).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Email | 🟡 | `MailService` (registra en `notificaciones_email` + `mail.log`; falta SMTP real) |
