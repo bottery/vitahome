@@ -129,6 +129,20 @@ class CheckoutService
             return ['success' => false, 'message' => 'Error al registrar el comprobante. Intenta nuevamente.', 'data' => null, 'errors' => ['code' => 'TX_ERROR']];
         }
 
+        // Avisar a los coordinadores que hay un comprobante por verificar
+        try {
+            $montoFmt = number_format((float)$pagoInfo['monto'], 0, ',', '.');
+            (new NotificationService())->notificarRol(
+                BusinessConstants::ROL_COORDINADOR,
+                'comprobante_recibido',
+                'Comprobante por verificar 💸',
+                "La solicitud {$pagoInfo['solicitud_codigo']} tiene un comprobante de \${$montoFmt} esperando verificación.",
+                'coordinador/bandeja'
+            );
+        } catch (\Throwable $e) {
+            error_log('Notificación comprobante: ' . $e->getMessage());
+        }
+
         return [
             'success' => true,
             'message' => 'Comprobante recibido. Un coordinador verificará tu pago en las próximas horas.',

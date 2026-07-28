@@ -53,11 +53,18 @@ $historial = $solicitud['historial_estados'] ?? [];
         </div>
     </div>
     
-    <?php if (!empty($solicitud['puede_cancelar'])): ?>
-        <button type="button" class="btn btn--outline-error hidden-mobile" onclick="alert('Funcionalidad de cancelación no implementada en este sprint.')">
-            Cancelar Solicitud
-        </button>
-    <?php endif; ?>
+    <div class="d-flex gap-2 hidden-mobile">
+        <?php if (!empty($solicitud['puede_reprogramar'])): ?>
+            <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary">
+                📅 Reprogramar
+            </a>
+        <?php endif; ?>
+        <?php if (!empty($solicitud['puede_cancelar'])): ?>
+            <button type="button" class="btn btn--outline-error" onclick="abrirModalCancelar()">
+                Cancelar Solicitud
+            </button>
+        <?php endif; ?>
+    </div>
 </div>
 
 <!-- Layout Principal: 2 columnas en Desktop, 1 en Mobile -->
@@ -219,11 +226,69 @@ $historial = $solicitud['historial_estados'] ?? [];
     </div>
 </div>
 
-<!-- Botón Cancelar Mobile -->
-<?php if (!empty($solicitud['puede_cancelar'])): ?>
-    <div class="mt-6 visible-mobile">
-        <button type="button" class="btn btn--outline-error btn--block" onclick="alert('Funcionalidad de cancelación no implementada en este sprint.')">
+<!-- Acciones Mobile -->
+<div class="mt-6 visible-mobile d-flex flex-col gap-2">
+    <?php if (!empty($solicitud['puede_reprogramar'])): ?>
+        <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary btn--block text-center">
+            📅 Reprogramar
+        </a>
+    <?php endif; ?>
+    <?php if (!empty($solicitud['puede_cancelar'])): ?>
+        <button type="button" class="btn btn--outline-error btn--block" onclick="abrirModalCancelar()">
             Cancelar Solicitud
         </button>
+    <?php endif; ?>
+</div>
+
+<!-- Modal de Cancelación -->
+<?php if (!empty($solicitud['puede_cancelar'])): ?>
+<?php $motivos_cancelacion = $motivos_cancelacion ?? []; ?>
+<div id="modal-cancelar" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:var(--bg-surface); border-radius:var(--radius-lg); max-width:480px; width:100%; padding:var(--space-6); box-shadow:var(--shadow-xl);">
+        <h2 class="text-xl font-bold text-error mb-2">Cancelar solicitud <?= \Core\View::e($solicitud['codigo'] ?? '') ?></h2>
+        <p class="text-sm text-muted mb-4">
+            Esta acción no se puede deshacer.
+            <?php if (($solicitud['estado_pago'] ?? '') === 'Pagado'): ?>
+                Como tu pago ya fue verificado, un coordinador gestionará la devolución.
+            <?php endif; ?>
+        </p>
+
+        <form method="POST" action="<?= \Core\View::url('paciente/solicitudes/cancelar') ?>">
+            <?= \Core\Csrf::tokenField() ?>
+            <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+
+            <div class="form-group mb-4">
+                <label class="form-label form-label--required" for="motivo_id">Motivo de la cancelación</label>
+                <select class="form-select" id="motivo_id" name="motivo_id" required>
+                    <option value="">Selecciona un motivo</option>
+                    <?php foreach ($motivos_cancelacion as $motivo): ?>
+                        <option value="<?= (int)$motivo['id'] ?>"><?= \Core\View::e($motivo['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="form-group mb-4">
+                <label class="form-label" for="comentario">Comentario <span class="text-muted">(opcional)</span></label>
+                <textarea class="form-textarea" id="comentario" name="comentario" rows="2" maxlength="200" placeholder="Cuéntanos brevemente qué pasó"></textarea>
+            </div>
+
+            <div class="d-flex justify-end gap-2">
+                <button type="button" class="btn btn--outline-primary" onclick="cerrarModalCancelar()">Volver</button>
+                <button type="submit" class="btn btn--outline-error" onclick="return confirm('¿Confirmas la cancelación de esta solicitud?');">Confirmar cancelación</button>
+            </div>
+        </form>
     </div>
+</div>
+
+<script>
+    function abrirModalCancelar() {
+        document.getElementById('modal-cancelar').style.display = 'flex';
+    }
+    function cerrarModalCancelar() {
+        document.getElementById('modal-cancelar').style.display = 'none';
+    }
+    document.getElementById('modal-cancelar').addEventListener('click', function (e) {
+        if (e.target === this) cerrarModalCancelar();
+    });
+</script>
 <?php endif; ?>

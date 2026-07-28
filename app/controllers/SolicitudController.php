@@ -244,6 +244,9 @@ class SolicitudController extends Controller
         $data = [
             'title' => 'Detalle de Solicitud',
             'solicitud' => $result['data'],
+            'motivos_cancelacion' => $result['data']['puede_cancelar']
+                ? $this->solicitudService->getMotivosCancelacionPaciente()
+                : [],
             'breadcrumb' => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
                 ['label' => 'Mis Solicitudes', 'url' => 'paciente/solicitudes'],
@@ -252,6 +255,104 @@ class SolicitudController extends Controller
         ];
 
         $this->view('paciente/solicitudes/detalle', $data, 'main');
+    }
+
+    /**
+     * Cancela una solicitud del paciente (con motivo).
+     * POST /paciente/solicitudes/cancelar
+     */
+    public function cancelar(): void
+    {
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) {
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        $solicitudId = (int)($_POST['solicitud_id'] ?? 0);
+        $motivoId    = (int)($_POST['motivo_id'] ?? 0);
+        $comentario  = trim((string)($_POST['comentario'] ?? ''));
+
+        $result = $this->solicitudService->cancelar(
+            $solicitudId,
+            (int)$usuario['id'],
+            $motivoId,
+            $comentario,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/solicitudes/detalle?id=' . $solicitudId);
+    }
+
+    /**
+     * Formulario de reprogramación (selector de slots).
+     * GET /paciente/solicitudes/reprogramar?id=X
+     */
+    public function showReprogramar(): void
+    {
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) {
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        $id = (int)$this->get('id');
+        $result = $this->solicitudService->getDetalleByPaciente($id, (int)$usuario['id']);
+
+        if (!$result['success']) {
+            $this->flash('error', $result['message']);
+            $this->redirect('/paciente/solicitudes');
+            return;
+        }
+
+        if (empty($result['data']['puede_reprogramar'])) {
+            $this->flash('error', 'Esta solicitud ya no se puede reprogramar (tiene profesional asignado o está finalizada).');
+            $this->redirect('paciente/solicitudes/detalle?id=' . $id);
+            return;
+        }
+
+        $this->view('paciente/solicitudes/reprogramar', [
+            'title'     => 'Reprogramar Solicitud',
+            'solicitud' => $result['data'],
+            'breadcrumb' => [
+                ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
+                ['label' => 'Mis Solicitudes', 'url' => 'paciente/solicitudes'],
+                ['label' => 'Reprogramar ' . $result['data']['codigo']]
+            ]
+        ], 'main');
+    }
+
+    /**
+     * Ejecuta la reprogramación.
+     * POST /paciente/solicitudes/reprogramar
+     */
+    public function reprogramar(): void
+    {
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) {
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        $solicitudId = (int)($_POST['solicitud_id'] ?? 0);
+        $fecha       = (string)($_POST['fecha_solicitud'] ?? '');
+        $horaInicio  = substr((string)($_POST['hora_inicio'] ?? ''), 0, 5);
+
+        $result = $this->solicitudService->reprogramar(
+            $solicitudId,
+            (int)$usuario['id'],
+            $fecha,
+            $horaInicio,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        if ($result['success']) {
+            $this->redirect('paciente/solicitudes/detalle?id=' . $solicitudId);
+        } else {
+            $this->redirect('paciente/solicitudes/reprogramar?id=' . $solicitudId);
+        }
     }
 
     /**

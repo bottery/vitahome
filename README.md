@@ -40,7 +40,7 @@ No hay pasarela de pago. El flujo real de dinero es:
 
 | Rol | Capacidades |
 |---|---|
-| 🧑 **Paciente** | Dashboard con estado en vivo, solicitar servicio eligiendo **solo horarios con disponibilidad real** y viendo el **precio antes de confirmar**, checkout por transferencia con comprobante, historial, encuestas de calidad, perfil con dependientes y direcciones |
+| 🧑 **Paciente** | Dashboard con estado en vivo, solicitar servicio eligiendo **solo horarios con disponibilidad real** y viendo el **precio antes de confirmar**, checkout por transferencia con comprobante, **reprogramar y cancelar con motivo**, historial, encuestas de calidad, perfil con dependientes y direcciones |
 | 🩺 **Profesional** | Agenda (hoy/próximos), gestión de disponibilidad y bloqueos, historia clínica con borrador offline y firma de cierre (solo desde el día programado del servicio) |
 | 🗂️ **Coordinador** | Centro operativo con KPIs, **Bandeja de Trabajo** (verificar transferencias con evidencia, autorizar servicios, asignar/reasignar con recomendador MCAI), Centro de Alertas priorizado |
 | 👑 **Admin** | Dashboard ejecutivo con jerarquía "Requiere Atención", **alta de profesionales y coordinadores** (con contraseña temporal y perfil operativo completo), panel financiero con **dispersión de honorarios** (marcar liquidaciones pagadas con referencia), monitor de solicitudes, gestión de usuarios, ranking ICV, auditoría |
@@ -80,6 +80,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/004_epic07_calidad_icv.sql
    mysql -u root vitahome_db < database/migrations/005_ledger_foundation.sql
    mysql -u root vitahome_db < database/migrations/006_financial_alignment.sql
+   mysql -u root vitahome_db < database/migrations/007_notificaciones_inapp.sql
    ```
 
 4. **Configurar la cuenta bancaria** que verán los pacientes en el checkout:
@@ -231,6 +232,40 @@ rechazo de inicio anticipado de atención → journey clínico completo hasta AC
 
 ---
 
+## 📜 Registro de cambios — Versión 2.1 (28/07/2026) · Ola 1 de la Arquitectura de Servicios
+
+Primera ola del plan de evolución hacia la plataforma completa
+(ver mapa de servicios y roadmap en [ARQUITECTURA.md](ARQUITECTURA.md)).
+
+### 🔔 Notification Center in-app (Notification Platform)
+- Nueva tabla `notificaciones` (migración `007_notificaciones_inapp.sql`) +
+  `NotificationService` — todo evento de negocio relevante genera notificación.
+- **La campana del navbar ahora es real**: badge de no leídas, dropdown con las
+  últimas notificaciones, clic = marcar leída + ir al destino, "marcar todas leídas".
+- Eventos conectados: pago aprobado/rechazado (paciente), comprobante recibido
+  (coordinadores), profesional asignado (paciente y profesional), encuesta
+  disponible (paciente), liquidación generada y honorarios pagados (profesional),
+  servicio cancelado (profesional), devolución por gestionar (coordinadores),
+  solicitud reprogramada (coordinadores).
+
+### ❌ Cancelación real de solicitudes (Appointment Platform)
+- El botón placeholder fue reemplazado por un modal con **motivo obligatorio**
+  (catálogo `motivos_cancelacion`) y comentario opcional.
+- Reglas: cancelable en Pago Pendiente, Pendiente y Aceptada; con profesional
+  confirmado exige la antelación mínima configurada (24h).
+- Registra motivo y autor (`motivo_cancelacion_id`, `cancelada_por_usuario_id`),
+  historial de transición y auditoría. Si el pago estaba verificado, los
+  coordinadores reciben alerta de **devolución por gestionar**.
+
+### 📅 Reprogramación de solicitudes (Appointment Platform)
+- Nueva pantalla "Reprogramar" para solicitudes aún sin profesional asignado:
+  el paciente elige un nuevo slot **validado contra la disponibilidad real**
+  (misma API `api/paciente/slots`, doble validación en servidor).
+- El cambio queda en el historial de estados y notifica a los coordinadores
+  cuando la solicitud ya estaba autorizada.
+
+---
+
 ## 🗺️ Pendientes conocidos
 
 - Envío SMTP real — `MailService` registra en `notificaciones_email` y `storage/logs/mail.log` en local.
@@ -238,4 +273,5 @@ rechazo de inicio anticipado de atención → journey clínico completo hasta AC
 - Edición de perfil del profesional desde el admin (hoy: alta completa + el profesional gestiona su disponibilidad).
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).
-El plan de mejoras que originó la versión actual está en [MEJORAS.md](MEJORAS.md).
+El plan de mejoras que originó la versión 2.0 está en [MEJORAS.md](MEJORAS.md).
+El **mapa de servicios y el roadmap de evolución de la plataforma** están en [ARQUITECTURA.md](ARQUITECTURA.md).

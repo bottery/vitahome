@@ -71,18 +71,74 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
          ========================================== -->
     <div class="header__actions">
 
-        <!-- Notificaciones -->
-        <button
-            class="header__action-btn"
-            id="notifications-btn"
-            type="button"
-            aria-label="Notificaciones"
-            title="Notificaciones"
-        >
-            <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'bell', 'size' => 20]) ?></span>
-            <!-- Badge: se mostrará dinámicamente vía JS cuando haya notificaciones -->
-            <!-- <span class="header__action-badge">3</span> -->
-        </button>
+        <!-- Notificaciones (Notification Center in-app) -->
+        <?php
+            $notifUsuarioId = (int)($_user['id'] ?? 0);
+            $notifNoLeidas  = 0;
+            $notifUltimas   = [];
+            if ($notifUsuarioId > 0) {
+                try {
+                    $notifService  = new \App\Services\NotificationService();
+                    $notifNoLeidas = $notifService->contarNoLeidas($notifUsuarioId);
+                    $notifUltimas  = $notifService->ultimas($notifUsuarioId, 8);
+                } catch (\Throwable $e) {
+                    error_log('Navbar notificaciones: ' . $e->getMessage());
+                }
+            }
+        ?>
+        <div class="dropdown" id="notif-dropdown" style="position: relative;">
+            <button
+                class="header__action-btn"
+                id="notifications-btn"
+                type="button"
+                aria-label="Notificaciones<?= $notifNoLeidas > 0 ? ' (' . $notifNoLeidas . ' sin leer)' : '' ?>"
+                title="Notificaciones"
+                aria-haspopup="true"
+                aria-expanded="false"
+                style="position: relative;"
+            >
+                <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'bell', 'size' => 20]) ?></span>
+                <?php if ($notifNoLeidas > 0): ?>
+                    <span class="header__action-badge" style="position:absolute; top:2px; right:2px; min-width:16px; height:16px; padding:0 4px; border-radius:9999px; background:var(--color-error); color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; line-height:1;">
+                        <?= $notifNoLeidas > 9 ? '9+' : $notifNoLeidas ?>
+                    </span>
+                <?php endif; ?>
+            </button>
+
+            <div class="dropdown__menu" id="notif-dropdown-menu" role="menu" style="right:0; left:auto; min-width:320px; max-width:90vw;">
+                <div class="dropdown__header d-flex justify-between items-center">
+                    <span class="font-semibold">Notificaciones</span>
+                    <?php if ($notifNoLeidas > 0): ?>
+                        <form method="POST" action="<?= \Core\View::url('notificaciones/leidas') ?>" style="display:inline;">
+                            <?= \Core\Csrf::tokenField() ?>
+                            <button type="submit" class="text-xs" style="background:none;border:none;cursor:pointer;color:var(--color-primary);font-weight:600;">
+                                Marcar todas leídas
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+                <div class="dropdown__divider"></div>
+
+                <?php if (empty($notifUltimas)): ?>
+                    <div class="p-4 text-center text-muted text-sm">
+                        No tienes notificaciones todavía.
+                    </div>
+                <?php else: ?>
+                    <div style="max-height: 340px; overflow-y: auto;">
+                        <?php foreach ($notifUltimas as $notif): ?>
+                            <a href="<?= \Core\View::url('notificaciones/ir?id=' . (int)$notif['id']) ?>"
+                               class="dropdown__item"
+                               role="menuitem"
+                               style="display:block; white-space:normal; <?= $notif['leida'] ? 'opacity:.65;' : 'background:var(--color-primary-light);' ?>">
+                                <span class="font-semibold text-sm d-block"><?= \Core\View::e($notif['titulo']) ?></span>
+                                <span class="text-xs text-secondary d-block mt-1" style="line-height:1.4;"><?= \Core\View::e($notif['mensaje']) ?></span>
+                                <span class="text-xs text-muted d-block mt-1"><?= \Core\View::e(substr((string)$notif['fecha_creacion'], 0, 16)) ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
 
         <!-- ======================================
              USER DROPDOWN
@@ -163,3 +219,25 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
     </div>
 
 </nav>
+
+<script>
+    // Toggle del dropdown de notificaciones (independiente de app.js)
+    (function () {
+        var btn = document.getElementById('notifications-btn');
+        var menu = document.getElementById('notif-dropdown-menu');
+        if (!btn || !menu) return;
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var abierto = menu.classList.toggle('dropdown__menu--visible');
+            btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!menu.contains(e.target) && e.target !== btn) {
+                menu.classList.remove('dropdown__menu--visible');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    })();
+</script>

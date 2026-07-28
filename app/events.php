@@ -152,6 +152,75 @@ EventBus::listen('SurveyResponded', function (array $payload) {
     }
 });
 
+/**
+ * Notification Center (Notification Platform)
+ *
+ * Listeners que traducen eventos de dominio en notificaciones in-app.
+ * Nunca deben romper el flujo: todo va en try/catch con log.
+ */
+EventBus::listen('SurveyCreated', function (array $payload) {
+    $solicitudId = (int)($payload['solicitud_id'] ?? 0);
+    if ($solicitudId <= 0) {
+        return;
+    }
+
+    try {
+        $db = \Core\Database::getInstance();
+        $stmt = $db->prepare(
+            "SELECT s.codigo, u.id AS usuario_id
+             FROM solicitudes s
+             INNER JOIN pacientes p ON s.paciente_id = p.id
+             INNER JOIN usuarios u ON p.usuario_id = u.id
+             WHERE s.id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $solicitudId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row) {
+            (new \App\Services\NotificationService())->notificar(
+                (int)$row['usuario_id'],
+                'encuesta_disponible',
+                'Cuéntanos cómo te fue ⭐',
+                "Tu atención {$row['codigo']} finalizó. Califica tu experiencia (tienes 72 horas).",
+                'paciente/encuestas'
+            );
+        }
+    } catch (\Throwable $e) {
+        error_log('Notificación SurveyCreated: ' . $e->getMessage());
+    }
+});
+
+EventBus::listen('LiquidationCreated', function (array $payload) {
+    $solicitudId = (int)($payload['solicitud_id'] ?? 0);
+    if ($solicitudId <= 0) {
+        return;
+    }
+
+    try {
+        $db = \Core\Database::getInstance();
+        $stmt = $db->prepare(
+            "SELECT s.codigo, s.honorario_profesional, u.id AS usuario_id
+             FROM solicitudes s
+             INNER JOIN profesionales p ON s.profesional_id = p.id
+             INNER JOIN usuarios u ON p.usuario_id = u.id
+             WHERE s.id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $solicitudId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row) {
+            $monto = number_format((float)$row['honorario_profesional'], 0, ',', '.');
+            (new \App\Services\NotificationService())->notificar(
+                (int)$row['usuario_id'],
+                'liquidacion_generada',
+                'Liquidación generada 💵',
+                "Tu atención {$row['codigo']} generó honorarios por \${$monto}. Quedan pendientes de dispersión.",
+                null
+            );
+        }
+    } catch (\Throwable $e) {
+        error_log('Notificación LiquidationCreated: ' . $e->getMessage());
+    }
+});
+
 /** Payment Domain Events **/
 EventBus::listen('PaymentCompleted', function (array $payload) {
     // El avance de estados y la auditoría del pago ocurren dentro de la

@@ -208,6 +208,26 @@ class CoordinadorService
             }
 
             (new MailService())->enviar($dest['email'], $asunto, $cuerpo, (int)$dest['usuario_id']);
+
+            // Notificación in-app (Notification Center)
+            $notif = new NotificationService();
+            if ($esValido) {
+                $notif->notificar(
+                    (int)$dest['usuario_id'],
+                    'pago_aprobado',
+                    'Pago confirmado ✅',
+                    "Confirmamos tu transferencia de \${$montoFmt} ({$dest['codigo']}). Estamos asignando a tu profesional.",
+                    'paciente/solicitudes/detalle?id=' . $solicitudId
+                );
+            } else {
+                $notif->notificar(
+                    (int)$dest['usuario_id'],
+                    'pago_rechazado',
+                    'Comprobante rechazado',
+                    "No pudimos verificar tu transferencia ({$dest['codigo']}). Motivo: {$motivo}. Sube el comprobante correcto para continuar.",
+                    'paciente/solicitudes/detalle?id=' . $solicitudId
+                );
+            }
         } catch (\Exception $e) {
             error_log('notificarDecisionPago: ' . $e->getMessage());
         }
@@ -319,6 +339,45 @@ class CoordinadorService
 
             $this->solicitudModel->commit();
 
+            // Notificaciones in-app (fuera de la transacción)
+            try {
+                $stmtInfo = $db->prepare(
+                    "SELECT s.codigo, s.fecha_solicitud, s.hora_inicio,
+                            pac_u.id AS paciente_usuario_id,
+                            pro_u.id AS profesional_usuario_id,
+                            CONCAT(pro_u.nombre, ' ', pro_u.apellido) AS profesional_nombre
+                     FROM solicitudes s
+                     INNER JOIN pacientes pac ON s.paciente_id = pac.id
+                     INNER JOIN usuarios pac_u ON pac.usuario_id = pac_u.id
+                     INNER JOIN profesionales pro ON s.profesional_id = pro.id
+                     INNER JOIN usuarios pro_u ON pro.usuario_id = pro_u.id
+                     WHERE s.id = :id LIMIT 1"
+                );
+                $stmtInfo->execute([':id' => $solicitudId]);
+                $info = $stmtInfo->fetch(\PDO::FETCH_ASSOC);
+
+                if ($info) {
+                    $notif = new NotificationService();
+                    $cuando = $info['fecha_solicitud'] . ' a las ' . substr((string)$info['hora_inicio'], 0, 5);
+                    $notif->notificar(
+                        (int)$info['paciente_usuario_id'],
+                        'profesional_asignado',
+                        'Profesional confirmado 🩺',
+                        "{$info['profesional_nombre']} atenderá tu solicitud {$info['codigo']} el {$cuando}.",
+                        'paciente/solicitudes/detalle?id=' . $solicitudId
+                    );
+                    $notif->notificar(
+                        (int)$info['profesional_usuario_id'],
+                        'servicio_asignado',
+                        'Nuevo servicio asignado 📅',
+                        "Se te asignó la solicitud {$info['codigo']} para el {$cuando}. Revisa tu agenda.",
+                        'profesional/cita/detalle?id=' . $solicitudId
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('Notificaciones de asignación: ' . $e->getMessage());
+            }
+
             return [
                 'success' => true,
                 'message' => 'Profesional asignado manualmente.',
@@ -329,9 +388,9 @@ class CoordinadorService
             $this->solicitudModel->rollBack();
             error_log('Error al asignar profesional: ' . $e->getMessage());
             return [
-                'success' => false, 
-                'message' => $e->getMessage(), 
-                'data' => null, 
+                'success' => false,
+                'message' => $e->getMessage(),
+                'data' => null,
                 'errors' => ['code' => 'TX_ERROR', 'details' => $e->getMessage()]
             ];
         }

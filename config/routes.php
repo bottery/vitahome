@@ -62,6 +62,13 @@ return [
     'post:auth/logout' => ['AuthController', 'logout', 'POST', ['auth']],
 
     // ================================================================
+    // NOTIFICACIONES IN-APP (Notification Platform)
+    // ================================================================
+
+    'get:notificaciones/ir'      => ['NotificacionesController', 'ir', 'GET', ['auth']],
+    'post:notificaciones/leidas' => ['NotificacionesController', 'marcarTodas', 'POST', ['auth', 'csrf']],
+
+    // ================================================================
     // SOLICITUDES (PACIENTE)
     // ================================================================
 
@@ -75,6 +82,9 @@ return [
     'get:paciente/solicitudes/detalle'  => ['SolicitudController', 'show', 'GET', ['auth', 'paciente']],
     'get:paciente/solicitar'          => ['SolicitudController', 'showCreateForm', 'GET', ['auth', 'paciente']],
     'get:api/paciente/slots'          => ['SolicitudController', 'apiSlots', 'GET', ['auth', 'paciente']],
+    'post:paciente/solicitudes/cancelar'    => ['SolicitudController', 'cancelar', 'POST', ['auth', 'paciente', 'csrf']],
+    'get:paciente/solicitudes/reprogramar'  => ['SolicitudController', 'showReprogramar', 'GET', ['auth', 'paciente']],
+    'post:paciente/solicitudes/reprogramar' => ['SolicitudController', 'reprogramar', 'POST', ['auth', 'paciente', 'csrf']],
     'post:paciente/solicitudes/crear' => ['SolicitudController', 'create', 'POST', ['auth', 'paciente', 'csrf']],
 
     // ================================================================

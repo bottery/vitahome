@@ -271,6 +271,8 @@ class SolicitudService
         }
 
         $solicitud['puede_cancelar'] = in_array($solicitud['estado_codigo'], ['pendiente', 'aceptada', 'pago_pendiente']);
+        // Reprogramable solo mientras no haya profesional asignado
+        $solicitud['puede_reprogramar'] = in_array($solicitud['estado_codigo'], ['pendiente', 'pago_pendiente']);
         $solicitud['historial_estados'] = $this->solicitudModel->getHistorialEstados($solicitudId);
 
         return [
@@ -311,6 +313,296 @@ class SolicitudService
             'modalidades'    => $modalidades,
             'direcciones'    => $direcciones,
             'beneficiarios'  => $beneficiarios,
+        ];
+    }
+
+    // ================================================================
+    // CANCELACIÓN Y REPROGRAMACIÓN (Appointment Platform — Ola 1)
+    // ================================================================
+
+    /**
+     * Motivos de cancelación disponibles para el paciente.
+     */
+    public function getMotivosCancelacionPaciente(): array
+    {
+        $db = \Core\Database::getInstance();
+        $stmt = $db->query(
+            "SELECT id, nombre FROM motivos_cancelacion
+             WHERE activo = 1 AND aplica_a IN ('paciente', 'todos')
+             ORDER BY id"
+        );
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Cancela una solicitud del paciente.
+     *
+     * Reglas:
+     *  - Estados cancelables: Pago Pendiente (4), Pendiente (1) y Aceptada (2).
+     *  - Si ya tiene profesional asignado (2), exige la antelación mínima
+     *    configurada (`horas_minimas_cancelacion`, default 24h).
+     *  - Si el pago ya estaba verificado, se notifica a los coordinadores
+     *    para gestionar la devolución manual.
+     */
+    public function cancelar(int $solicitudId, int $usuarioId, int $motivoId, string $comentario, string $ip): array
+    {
+        $pacienteModel = new \App\Models\Paciente();
+        $pacienteData = $pacienteModel->findByUsuarioId($usuarioId);
+        if (!$pacienteData) {
+            return ['success' => false, 'message' => 'No se encontró el perfil de paciente.', 'data' => null, 'errors' => null];
+        }
+
+        // Validar motivo permitido para pacientes
+        $motivos = array_column($this->getMotivosCancelacionPaciente(), 'nombre', 'id');
+        if (!isset($motivos[$motivoId])) {
+            return ['success' => false, 'message' => 'Selecciona un motivo de cancelación válido.', 'data' => null, 'errors' => ['code' => 'INVALID_REASON']];
+        }
+        $motivoNombre = $motivos[$motivoId];
+
+        $config = require dirname(__DIR__, 2) . '/config/app.php';
+        $horasMinimas = (int)($config['horas_minimas_cancelacion'] ?? 24);
+
+        $db = \Core\Database::getInstance();
+        try {
+            $this->solicitudModel->beginTransaction();
+
+            $stmt = $db->prepare(
+                "SELECT id, codigo, estado_id, profesional_id, fecha_solicitud, hora_inicio
+                 FROM solicitudes
+                 WHERE id = :id AND paciente_id = :pid
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $solicitudId, ':pid' => (int)$pacienteData['id']]);
+            $solicitud = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if (!$solicitud) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'Solicitud no encontrada o acceso denegado.', 'data' => null, 'errors' => null];
+            }
+
+            $estadoId = (int)$solicitud['estado_id'];
+            if (!in_array($estadoId, [1, 2, 4], true)) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'El estado actual de la solicitud ya no permite cancelarla.', 'data' => null, 'errors' => ['code' => 'INVALID_STATE']];
+            }
+
+            // Antelación mínima cuando ya hay profesional confirmado
+            if ($estadoId === 2) {
+                $inicioServicio = strtotime($solicitud['fecha_solicitud'] . ' ' . $solicitud['hora_inicio']);
+                if ($inicioServicio !== false && ($inicioServicio - time()) < $horasMinimas * 3600) {
+                    $this->solicitudModel->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => "Las cancelaciones con profesional confirmado requieren al menos {$horasMinimas} horas de antelación. Comunícate con soporte.",
+                        'data' => null,
+                        'errors' => ['code' => 'TOO_LATE']
+                    ];
+                }
+            }
+
+            $upd = $db->prepare(
+                "UPDATE solicitudes
+                 SET estado_id = 9,
+                     motivo_cancelacion_id = :motivo_id,
+                     cancelada_por_usuario_id = :uid
+                 WHERE id = :id"
+            );
+            $upd->execute([':motivo_id' => $motivoId, ':uid' => $usuarioId, ':id' => $solicitudId]);
+
+            $detalleMotivo = 'Cancelada por el paciente: ' . $motivoNombre
+                           . ($comentario !== '' ? ' — ' . mb_substr($comentario, 0, 200) : '');
+
+            $this->solicitudModel->logEstado([
+                'solicitud_id'       => $solicitudId,
+                'estado_anterior_id' => $estadoId,
+                'estado_nuevo_id'    => 9,
+                'cambiado_por'       => $usuarioId,
+                'motivo'             => $detalleMotivo,
+                'ip'                 => $ip
+            ]);
+
+            $this->solicitudModel->logAuditoria($usuarioId, 'cancelar_solicitud', 'solicitudes', $solicitudId, [
+                'motivo_id' => $motivoId,
+                'motivo'    => $motivoNombre,
+                'estado_anterior' => $estadoId
+            ]);
+
+            $this->solicitudModel->commit();
+        } catch (Exception $e) {
+            $this->solicitudModel->rollBack();
+            error_log('Cancelar solicitud: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Error interno al cancelar la solicitud.', 'data' => null, 'errors' => ['code' => 'TX_ERROR']];
+        }
+
+        // Notificaciones (fuera de la transacción)
+        try {
+            $notif = new \App\Services\NotificationService();
+
+            // Profesional asignado: liberar su agenda merece aviso
+            if (!empty($solicitud['profesional_id'])) {
+                $stmtProf = $db->prepare(
+                    "SELECT u.id FROM profesionales p
+                     INNER JOIN usuarios u ON p.usuario_id = u.id
+                     WHERE p.id = :pid LIMIT 1"
+                );
+                $stmtProf->execute([':pid' => (int)$solicitud['profesional_id']]);
+                $profUsuarioId = (int)$stmtProf->fetchColumn();
+                if ($profUsuarioId > 0) {
+                    $notif->notificar(
+                        $profUsuarioId,
+                        'servicio_cancelado',
+                        'Servicio cancelado ❌',
+                        "La solicitud {$solicitud['codigo']} del {$solicitud['fecha_solicitud']} fue cancelada por el paciente. Tu agenda quedó libre en esa franja.",
+                        'profesional/agenda'
+                    );
+                }
+            }
+
+            // Pago verificado: los coordinadores deben gestionar la devolución
+            $stmtPago = $db->prepare(
+                "SELECT estado_id, monto FROM pagos WHERE solicitud_id = :sid ORDER BY id DESC LIMIT 1"
+            );
+            $stmtPago->execute([':sid' => $solicitudId]);
+            $pago = $stmtPago->fetch(\PDO::FETCH_ASSOC);
+            if ($pago && (int)$pago['estado_id'] === 11) {
+                $montoFmt = number_format((float)$pago['monto'], 0, ',', '.');
+                $notif->notificarRol(
+                    BusinessConstants::ROL_COORDINADOR,
+                    'devolucion_requerida',
+                    'Devolución por gestionar 💰',
+                    "La solicitud {$solicitud['codigo']} fue cancelada con un pago verificado de \${$montoFmt}. Gestiona la devolución al paciente.",
+                    'coordinador/bandeja'
+                );
+            }
+        } catch (\Throwable $e) {
+            error_log('Notificaciones de cancelación: ' . $e->getMessage());
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Solicitud cancelada correctamente.',
+            'data'    => ['solicitud_id' => $solicitudId],
+            'errors'  => null
+        ];
+    }
+
+    /**
+     * Reprograma la fecha/hora de una solicitud aún sin profesional asignado
+     * (estados Pago Pendiente 4 y Pendiente 1), validando contra los slots
+     * reales de disponibilidad.
+     */
+    public function reprogramar(int $solicitudId, int $usuarioId, string $fecha, string $horaInicio, string $ip): array
+    {
+        $pacienteModel = new \App\Models\Paciente();
+        $pacienteData = $pacienteModel->findByUsuarioId($usuarioId);
+        if (!$pacienteData) {
+            return ['success' => false, 'message' => 'No se encontró el perfil de paciente.', 'data' => null, 'errors' => null];
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) || !preg_match('/^\d{2}:\d{2}$/', $horaInicio)) {
+            return ['success' => false, 'message' => 'Selecciona una fecha y un horario válidos.', 'data' => null, 'errors' => ['code' => 'INVALID_INPUT']];
+        }
+
+        $db = \Core\Database::getInstance();
+        try {
+            $this->solicitudModel->beginTransaction();
+
+            $stmt = $db->prepare(
+                "SELECT id, codigo, estado_id, especialidad_id, modalidad_id, fecha_solicitud, hora_inicio
+                 FROM solicitudes
+                 WHERE id = :id AND paciente_id = :pid
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $solicitudId, ':pid' => (int)$pacienteData['id']]);
+            $solicitud = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if (!$solicitud) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'Solicitud no encontrada o acceso denegado.', 'data' => null, 'errors' => null];
+            }
+
+            $estadoId = (int)$solicitud['estado_id'];
+            if (!in_array($estadoId, [1, 4], true)) {
+                $this->solicitudModel->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Solo se pueden reprogramar solicitudes que aún no tienen profesional asignado. Cancela y crea una nueva, o contacta a soporte.',
+                    'data' => null,
+                    'errors' => ['code' => 'INVALID_STATE']
+                ];
+            }
+
+            // Validar contra los slots reales de disponibilidad
+            $availability = new \App\Services\AvailabilityService();
+            $slots = $availability->getSlotsDisponibles($fecha, (int)$solicitud['especialidad_id'], (int)$solicitud['modalidad_id']);
+            $slotElegido = null;
+            foreach ($slots as $slot) {
+                if ($slot['hora_inicio'] === $horaInicio) {
+                    $slotElegido = $slot;
+                    break;
+                }
+            }
+            if (!$slotElegido) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'El horario elegido ya no está disponible. Selecciona otro.', 'data' => null, 'errors' => ['code' => 'SLOT_TAKEN']];
+            }
+
+            $anterior = $solicitud['fecha_solicitud'] . ' ' . substr((string)$solicitud['hora_inicio'], 0, 5);
+            $nuevo    = $fecha . ' ' . $slotElegido['hora_inicio'];
+
+            $upd = $db->prepare(
+                "UPDATE solicitudes
+                 SET fecha_solicitud = :fecha, hora_inicio = :hi, hora_fin = :hf
+                 WHERE id = :id"
+            );
+            $upd->execute([
+                ':fecha' => $fecha,
+                ':hi'    => $slotElegido['hora_inicio'] . ':00',
+                ':hf'    => $slotElegido['hora_fin'] . ':00',
+                ':id'    => $solicitudId
+            ]);
+
+            $this->solicitudModel->logEstado([
+                'solicitud_id'       => $solicitudId,
+                'estado_anterior_id' => $estadoId,
+                'estado_nuevo_id'    => $estadoId,
+                'cambiado_por'       => $usuarioId,
+                'motivo'             => "Reprogramada por el paciente: {$anterior} → {$nuevo}",
+                'ip'                 => $ip
+            ]);
+
+            $this->solicitudModel->logAuditoria($usuarioId, 'reprogramar_solicitud', 'solicitudes', $solicitudId, [
+                'anterior' => $anterior,
+                'nuevo'    => $nuevo
+            ]);
+
+            $this->solicitudModel->commit();
+        } catch (Exception $e) {
+            $this->solicitudModel->rollBack();
+            error_log('Reprogramar solicitud: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Error interno al reprogramar la solicitud.', 'data' => null, 'errors' => ['code' => 'TX_ERROR']];
+        }
+
+        // Si ya estaba autorizada (1), avisar a los coordinadores del cambio de franja
+        if ((int)$solicitud['estado_id'] === 1) {
+            try {
+                (new \App\Services\NotificationService())->notificarRol(
+                    BusinessConstants::ROL_COORDINADOR,
+                    'solicitud_reprogramada',
+                    'Solicitud reprogramada 📅',
+                    "La solicitud {$solicitud['codigo']} cambió a {$fecha} {$horaInicio}. Sigue pendiente de asignación.",
+                    'coordinador/bandeja'
+                );
+            } catch (\Throwable $e) {
+                error_log('Notificación reprogramación: ' . $e->getMessage());
+            }
+        }
+
+        return [
+            'success' => true,
+            'message' => "Solicitud reprogramada para el {$fecha} a las {$horaInicio}.",
+            'data'    => ['solicitud_id' => $solicitudId],
+            'errors'  => null
         ];
     }
 }

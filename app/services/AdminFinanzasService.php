@@ -7,6 +7,7 @@ namespace App\Services;
 use Core\Database;
 use PDO;
 use App\Models\Auditoria;
+use App\Services\NotificationService;
 
 /**
  * VitaHome MVP 1.0 — Finanzas del Administrador
@@ -202,6 +203,29 @@ class AdminFinanzasService
             );
 
             $this->db->commit();
+
+            // Notificar al profesional que sus honorarios fueron dispersados
+            try {
+                $stmt = $this->db->prepare(
+                    "SELECT u.id FROM profesionales p
+                     INNER JOIN usuarios u ON p.usuario_id = u.id
+                     WHERE p.id = :pid LIMIT 1"
+                );
+                $stmt->execute([':pid' => (int)$liq['profesional_id']]);
+                $usuarioId = (int)$stmt->fetchColumn();
+                if ($usuarioId > 0) {
+                    $monto = number_format((float)$liq['monto_profesional'], 0, ',', '.');
+                    (new NotificationService())->notificar(
+                        $usuarioId,
+                        'liquidacion_pagada',
+                        'Honorarios pagados ✅',
+                        "Te transferimos \${$monto} por la liquidación #{$liquidacionId}. Referencia: {$referencia}.",
+                        null
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('Notificación liquidación pagada: ' . $e->getMessage());
+            }
 
             return $liq;
         } catch (\Exception $e) {

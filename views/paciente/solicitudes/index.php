@@ -137,9 +137,9 @@ if (!function_exists('getBadgeClass')) {
                         <!-- Footer de la Card con acciones -->
                         <div class="card__footer">
                             <?php if (!empty($solicitud['puede_cancelar'])): ?>
-                                <button type="button" class="btn btn--outline-error btn--sm" onclick="alert('Funcionalidad de cancelación no implementada en este sprint.')">
+                                <a href="<?= \Core\View::url('paciente/solicitudes/detalle?id=' . $id) ?>" class="btn btn--outline-error btn--sm">
                                     Cancelar
-                                </button>
+                                </a>
                             <?php endif; ?>
                             <a href="<?= \Core\View::url('paciente/solicitudes/detalle?id=' . $id) ?>" class="btn btn--primary btn--sm">
                                 Ver Detalle
