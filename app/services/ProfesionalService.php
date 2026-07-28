@@ -703,6 +703,18 @@ class ProfesionalService
                 ];
             }
 
+            // 3.6. Compuerta C-3 (04 §6): sin constancia de "antecedentes
+            //      interrogados" (sin_cambios/actualizados) no hay firma.
+            if ((new AntecedenteService())->revisionDe((int)$evolucion['id']) === null) {
+                $this->solicitudModel->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Registra la revisión de antecedentes del encuentro (sin cambios o actualizados) antes de firmar.',
+                    'data' => null,
+                    'errors' => ['code' => 'ANTECEDENTES_REVIEW_REQUIRED']
+                ];
+            }
+
             $solicitudId = (int)$atencion['solicitud_id'];
 
             // 4. Firmar la evolución (hash de integridad) + sellar la atención

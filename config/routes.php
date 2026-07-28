@@ -144,6 +144,14 @@ return [
     'post:profesional/historia_clinica/finalizar' => ['ProfesionalController', 'postFinalizarHistoriaClinica', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/historia_clinica/adenda'    => ['ProfesionalController', 'postAdenda', 'POST', ['auth', 'profesional', 'csrf']],
 
+    // C-3: antecedentes longitudinales + prescripciones con fórmula PDF
+    'post:profesional/antecedentes/crear'     => ['ProfesionalController', 'postAntecedente', 'POST', ['auth', 'can:antecedents.manage', 'csrf']],
+    'post:profesional/antecedentes/estado'    => ['ProfesionalController', 'postAntecedenteEstado', 'POST', ['auth', 'can:antecedents.manage', 'csrf']],
+    'post:profesional/antecedentes/revision'  => ['ProfesionalController', 'postRevisionAntecedentes', 'POST', ['auth', 'can:antecedents.manage', 'csrf']],
+    'post:profesional/prescripciones/crear'   => ['ProfesionalController', 'postPrescripcion', 'POST', ['auth', 'can:prescriptions.create', 'csrf']],
+    'post:profesional/prescripciones/anular'  => ['ProfesionalController', 'postPrescripcionAnular', 'POST', ['auth', 'can:prescriptions.create', 'csrf']],
+    'get:clinica/formula'                     => ['ProfesionalController', 'formula', 'GET', ['auth']],
+
     // Ciclo de documentos del profesional (PR-2)
     'get:profesional/documentos'          => ['ProfesionalController', 'documentos', 'GET', ['auth', 'profesional']],
     'post:profesional/documentos/subir'   => ['ProfesionalController', 'postDocumentoSubir', 'POST', ['auth', 'profesional', 'csrf']],

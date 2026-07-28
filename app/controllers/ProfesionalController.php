@@ -331,6 +331,10 @@ class ProfesionalController extends Controller
             );
         }
 
+        // C-3: expediente longitudinal + formulación del encuentro
+        $antecedenteService = new \App\Services\AntecedenteService();
+        $prescripcionService = new \App\Services\PrescripcionService();
+
         $this->view('profesional/historia_clinica', [
             'title' => 'Historia Clínica',
             'atencion' => $result['data']['atencion'],
@@ -339,7 +343,161 @@ class ProfesionalController extends Controller
             'signos' => $evolucion ? $evolucionModel->getSignos((int)$evolucion['id']) : null,
             'diagnosticos' => $evolucion ? $evolucionModel->getDiagnosticos((int)$evolucion['id']) : [],
             'adendas' => $evolucion ? $evolucionModel->getAdendas((int)$evolucion['id']) : [],
+            'antecedentes' => $evolucion ? $antecedenteService->delPaciente(
+                (int)$evolucion['paciente_id'],
+                $evolucion['beneficiario_id'] !== null ? (int)$evolucion['beneficiario_id'] : null
+            ) : [],
+            'revision_antecedentes' => $evolucion ? $antecedenteService->revisionDe((int)$evolucion['id']) : null,
+            'tipos_antecedente' => \App\Services\AntecedenteService::TIPOS,
+            'prescripciones' => $evolucion ? $prescripcionService->deEvolucion((int)$evolucion['id']) : [],
+            'vias_prescripcion' => \App\Services\PrescripcionService::VIAS,
         ]);
+    }
+
+    /**
+     * POST /profesional/antecedentes/crear (C-3)
+     */
+    public function postAntecedente()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\AntecedenteService())->crear(
+            (int)($_POST['evolucion_id'] ?? 0),
+            (string)($_POST['tipo'] ?? ''),
+            (string)($_POST['descripcion'] ?? ''),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/antecedentes/estado — resolver/descartar/reactivar (C-3)
+     */
+    public function postAntecedenteEstado()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\AntecedenteService())->cambiarEstado(
+            (int)($_POST['antecedente_id'] ?? 0),
+            (string)($_POST['estado'] ?? ''),
+            (int)($_POST['evolucion_id'] ?? 0),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/antecedentes/revision — constancia del encuentro (C-3)
+     */
+    public function postRevisionAntecedentes()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\AntecedenteService())->registrarRevision(
+            (int)($_POST['evolucion_id'] ?? 0),
+            (string)($_POST['resultado'] ?? ''),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/prescripciones/crear — emitir fórmula (C-3)
+     */
+    public function postPrescripcion()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+
+        // El formulario envía arreglos paralelos por campo
+        $items = [];
+        $nombres = (array)($_POST['medicamento_nombre'] ?? []);
+        foreach ($nombres as $i => $nombre) {
+            $items[] = [
+                'medicamento_nombre' => $nombre,
+                'concentracion'      => $_POST['concentracion'][$i] ?? '',
+                'forma_farmaceutica' => $_POST['forma_farmaceutica'][$i] ?? '',
+                'dosis'              => $_POST['dosis'][$i] ?? '',
+                'via'                => $_POST['via'][$i] ?? 'oral',
+                'frecuencia'         => $_POST['frecuencia'][$i] ?? '',
+                'duracion'           => $_POST['duracion'][$i] ?? '',
+                'indicaciones'       => $_POST['indicaciones'][$i] ?? '',
+            ];
+        }
+
+        $result = (new \App\Services\PrescripcionService())->emitir(
+            (int)($_POST['evolucion_id'] ?? 0),
+            $items,
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/prescripciones/anular (C-3, inmutabilidad 04 §9.9)
+     */
+    public function postPrescripcionAnular()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\PrescripcionService())->anular(
+            (int)($_POST['prescripcion_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * GET /clinica/formula?id= — fórmula médica en PDF (C-3).
+     * Pertenencia validada en el servicio: paciente dueño, profesional
+     * emisor o rol interno.
+     */
+    public function formula()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+
+        $service = new \App\Services\PrescripcionService();
+        $datos = $service->datosFormula((int)($_GET['id'] ?? 0), (int)$user['id'], (int)$user['rol_id']);
+
+        if (!$datos) {
+            http_response_code(404);
+            Session::flash('error', 'La fórmula no existe o no tienes acceso a ella.');
+            $this->redirect((int)$user['rol_id'] === 1 ? 'paciente/solicitudes' : 'profesional/agenda');
+            return;
+        }
+
+        $pdf = $service->generarPdf($datos);
+
+        header('Content-Type: application/pdf');
+        header('Content-Length: ' . strlen($pdf));
+        header('Content-Disposition: inline; filename="formula-' . $datos['codigo'] . '.pdf"');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+        exit;
     }
 
     /**

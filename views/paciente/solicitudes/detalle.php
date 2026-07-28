@@ -186,7 +186,22 @@ $historial = $solicitud['historial_estados'] ?? [];
                     </div>
                 <?php endif; ?>
 
-                <?php if (in_array($estadoPagoNom, ['Verificado', 'Reembolsado'], true)): ?>
+                <?php $formulas = $formulas ?? []; ?>
+                <?php foreach ($formulas as $formula): ?>
+                    <?php if ($formula['estado'] === 'emitida'): ?>
+                    <!-- C-3: fórmula médica descargable -->
+                    <div class="mt-2">
+                        <a href="<?= \Core\View::url('clinica/formula?id=' . (int)$formula['id']) ?>"
+                           target="_blank" rel="noopener" class="btn btn--outline-primary btn--block text-center">
+                            <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 16]) ?>
+                            Fórmula médica <?= \Core\View::e($formula['codigo']) ?> (PDF)
+                        </a>
+                    </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+
+                <?php // El servicio expone 'Pagado' (saldo 0); si hay reembolso, hubo pago verificado ?>
+                <?php if ($estadoPagoNom === 'Pagado' || !empty($reembolso)): ?>
                     <!-- F-1 (06 §3.5): todo pago aprobado tiene recibo descargable -->
                     <div class="mt-2">
                         <a href="<?= \Core\View::url('pagos/recibo?solicitud_id=' . (int)$solicitud['id']) ?>"

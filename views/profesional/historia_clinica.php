@@ -172,6 +172,96 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
         <a href="<?= \Core\View::url('profesional/agenda') ?>" class="btn btn--outline-secondary">Volver a la Agenda</a>
 
     <?php else: ?>
+
+    <!-- ==========================================
+         C-3: Antecedentes longitudinales (04 §6)
+         ========================================== -->
+    <?php
+        $antecedentes = $antecedentes ?? [];
+        $revisionAntecedentes = $revision_antecedentes ?? null;
+        $tiposAntecedente = $tipos_antecedente ?? [];
+        $evolucionId = (int)($evolucion['id'] ?? 0);
+        $badgeAntecedente = ['activo' => 'badge--warning', 'resuelto' => 'badge--pago-verificado', 'descartado' => 'badge--cancelada'];
+    ?>
+    <div class="mb-6 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+        <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+            <h2 class="text-lg font-bold m-0" style="display:flex; align-items:center; gap:8px;">
+                <?= \Core\View::component('icon', ['name' => 'heart-pulse', 'size' => 18, 'class' => 'icon--primary']) ?> Antecedentes del Paciente
+            </h2>
+            <?php if ($revisionAntecedentes): ?>
+                <span class="badge badge--pago-verificado">
+                    <?= \Core\View::component('icon', ['name' => 'check', 'size' => 13]) ?>
+                    Interrogados: <?= $revisionAntecedentes['resultado'] === 'sin_cambios' ? 'sin cambios' : 'actualizados' ?>
+                </span>
+            <?php else: ?>
+                <span class="badge badge--warning">
+                    <?= \Core\View::component('icon', ['name' => 'alert-triangle', 'size' => 13]) ?> Revisión pendiente — requerida para firmar
+                </span>
+            <?php endif; ?>
+        </div>
+
+        <?php if (empty($antecedentes)): ?>
+            <p class="text-sm text-muted mb-3">El expediente no registra antecedentes. Interrógalos y deja constancia.</p>
+        <?php else: ?>
+            <div class="d-flex flex-col gap-2 mb-3">
+                <?php foreach ($antecedentes as $ant): ?>
+                    <div class="d-flex justify-between items-center flex-wrap gap-2 p-2 rounded" style="background: var(--gray-50);">
+                        <div class="text-sm">
+                            <span class="font-semibold"><?= \Core\View::e($tiposAntecedente[$ant['tipo']] ?? $ant['tipo']) ?>:</span>
+                            <?= \Core\View::e($ant['descripcion']) ?>
+                            <span class="badge <?= $badgeAntecedente[$ant['estado']] ?? 'badge--neutral' ?> ml-1" style="font-size:10px;"><?= \Core\View::e(ucfirst($ant['estado'])) ?></span>
+                        </div>
+                        <?php if ($ant['estado'] === 'activo'): ?>
+                            <form method="POST" action="<?= \Core\View::url('profesional/antecedentes/estado') ?>" style="display:inline;">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                                <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+                                <input type="hidden" name="antecedente_id" value="<?= (int)$ant['id'] ?>">
+                                <input type="hidden" name="estado" value="resuelto">
+                                <button type="submit" class="btn btn--ghost btn--xs" title="Marcar como resuelto en este encuentro">Resolver</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="d-flex flex-wrap gap-3 items-end">
+            <!-- Agregar antecedente -->
+            <form method="POST" action="<?= \Core\View::url('profesional/antecedentes/crear') ?>" class="d-flex flex-wrap gap-2 items-end flex-1" style="min-width: 280px;">
+                <?= \Core\View::csrf() ?>
+                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+                <div>
+                    <label class="form-label text-xs">Tipo</label>
+                    <select name="tipo" class="form-select" required>
+                        <?php foreach ($tiposAntecedente as $clave => $etiqueta): ?>
+                            <option value="<?= \Core\View::eAttr($clave) ?>"><?= \Core\View::e($etiqueta) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="flex-1" style="min-width: 180px;">
+                    <label class="form-label text-xs">Descripción</label>
+                    <input type="text" name="descripcion" class="form-input" required minlength="3" maxlength="500" placeholder="Ej.: Hipertensión arterial en manejo">
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 15]) ?> Agregar</button>
+            </form>
+
+            <?php if (!$revisionAntecedentes): ?>
+            <!-- Constancia "sin cambios" -->
+            <form method="POST" action="<?= \Core\View::url('profesional/antecedentes/revision') ?>">
+                <?= \Core\View::csrf() ?>
+                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+                <input type="hidden" name="resultado" value="sin_cambios">
+                <button type="submit" class="btn btn--outline-primary btn--sm">
+                    <?= \Core\View::component('icon', ['name' => 'check', 'size' => 15]) ?> Interrogados, sin cambios
+                </button>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <form action="<?= \Core\View::url('profesional/historia_clinica/guardar') ?>" method="POST" id="form-hc">
         <?= \Core\View::csrf() ?>
         <input type="hidden" name="atencion_id" value="<?= \Core\View::e($atencionId) ?>">
@@ -300,11 +390,139 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
             </button>
         </div>
     </form>
+
+    <!-- ==========================================
+         C-3: Prescripciones del encuentro (04 §4)
+         ========================================== -->
+    <?php
+        $prescripciones = $prescripciones ?? [];
+        $viasPrescripcion = $vias_prescripcion ?? [];
+    ?>
+    <div class="mt-6 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+        <h2 class="text-lg font-bold mb-3" style="display:flex; align-items:center; gap:8px;">
+            <?= \Core\View::component('icon', ['name' => 'stethoscope', 'size' => 18, 'class' => 'icon--primary']) ?> Prescripciones (Rx)
+        </h2>
+
+        <?php foreach ($prescripciones as $pr): ?>
+            <div class="mb-3 p-3 rounded-lg" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                <div class="d-flex justify-between items-center flex-wrap gap-2 mb-2">
+                    <div>
+                        <span class="font-bold"><?= \Core\View::e($pr['codigo']) ?></span>
+                        <?php if ($pr['estado'] === 'anulada'): ?>
+                            <span class="badge badge--danger ml-1"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 12]) ?> Anulada</span>
+                        <?php else: ?>
+                            <span class="badge badge--pago-verificado ml-1"><?= \Core\View::component('icon', ['name' => 'check-circle', 'size' => 12]) ?> Emitida</span>
+                        <?php endif; ?>
+                        <span class="text-xs text-muted ml-2"><?= \Core\View::e(substr((string)$pr['fecha_emision'], 0, 16)) ?></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="<?= \Core\View::url('clinica/formula?id=' . (int)$pr['id']) ?>" target="_blank" rel="noopener" class="btn btn--outline-primary btn--xs">
+                            <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 13]) ?> Fórmula PDF
+                        </a>
+                        <?php if ($pr['estado'] === 'emitida'): ?>
+                            <form method="POST" action="<?= \Core\View::url('profesional/prescripciones/anular') ?>" style="display:inline;"
+                                  onsubmit="var m = prompt('Motivo de la anulación (la fórmula es inmutable; se anula y se emite otra):'); if (m === null || m.trim() === '') { return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                                <input type="hidden" name="prescripcion_id" value="<?= (int)$pr['id'] ?>">
+                                <input type="hidden" name="motivo" value="">
+                                <button type="submit" class="btn btn--outline-error btn--xs"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 13]) ?> Anular</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <ul class="text-sm m-0" style="padding-left: 1.2rem;">
+                    <?php foreach ($pr['items'] as $item): ?>
+                        <li>
+                            <strong><?= \Core\View::e($item['medicamento_nombre']) ?></strong>
+                            <?= $item['concentracion'] ? \Core\View::e($item['concentracion']) : '' ?> —
+                            <?= \Core\View::e($item['dosis']) ?> · <?= \Core\View::e($viasPrescripcion[$item['via']] ?? $item['via']) ?> · <?= \Core\View::e($item['frecuencia']) ?>
+                            <?= $item['duracion'] ? '· ' . \Core\View::e($item['duracion']) : '' ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endforeach; ?>
+
+        <!-- Nueva fórmula -->
+        <form method="POST" action="<?= \Core\View::url('profesional/prescripciones/crear') ?>" id="form-rx"
+              onsubmit="return confirm('La fórmula se emite de forma inmutable y se notificará al paciente. ¿Emitir?');">
+            <?= \Core\View::csrf() ?>
+            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+            <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+
+            <div id="rx-items" class="d-flex flex-col gap-3"></div>
+
+            <template id="rx-item-template">
+                <div class="p-3 rounded-lg rx-item" style="border: 1px dashed var(--border-color);">
+                    <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                        <div>
+                            <label class="form-label text-xs">Medicamento *</label>
+                            <input type="text" name="medicamento_nombre[]" class="form-input" maxlength="200" placeholder="Ej.: Acetaminofén">
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Concentración</label>
+                            <input type="text" name="concentracion[]" class="form-input" maxlength="80" placeholder="500 mg">
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Forma</label>
+                            <input type="text" name="forma_farmaceutica[]" class="form-input" maxlength="80" placeholder="Tableta">
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Dosis *</label>
+                            <input type="text" name="dosis[]" class="form-input" maxlength="120" placeholder="1 tableta">
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Vía</label>
+                            <select name="via[]" class="form-select">
+                                <?php foreach ($viasPrescripcion as $clave => $etiqueta): ?>
+                                    <option value="<?= \Core\View::eAttr($clave) ?>"><?= \Core\View::e($etiqueta) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Frecuencia *</label>
+                            <input type="text" name="frecuencia[]" class="form-input" maxlength="120" placeholder="Cada 8 horas">
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Duración</label>
+                            <input type="text" name="duracion[]" class="form-input" maxlength="120" placeholder="5 días">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label class="form-label text-xs">Indicaciones al paciente</label>
+                            <input type="text" name="indicaciones[]" class="form-input" maxlength="500" placeholder="Tomar con alimentos…">
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn--secondary btn--sm" id="rx-agregar">
+                    <?= \Core\View::component('icon', ['name' => 'plus', 'size' => 15]) ?> Agregar medicamento
+                </button>
+                <button type="submit" class="btn btn--primary btn--sm">
+                    <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 15]) ?> Emitir fórmula
+                </button>
+            </div>
+        </form>
+    </div>
     <?php endif; ?>
 </div>
 
 <?php if (!$firmada): ?>
 <script>
+    // C-3: filas dinámicas de la fórmula
+    document.addEventListener('DOMContentLoaded', function () {
+        var btnRx = document.getElementById('rx-agregar');
+        var contRx = document.getElementById('rx-items');
+        var tplRx = document.getElementById('rx-item-template');
+        if (btnRx && contRx && tplRx) {
+            var agregarFila = function () { contRx.appendChild(tplRx.content.cloneNode(true)); };
+            btnRx.addEventListener('click', agregarFila);
+            agregarFila(); // primera fila lista para formular
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         var atencionId = document.querySelector('input[name="atencion_id"]').value;
         var storageKey = 'vita_hc_draft_' + atencionId;

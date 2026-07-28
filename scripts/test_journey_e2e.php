@@ -249,6 +249,47 @@ $dxCount = (int)$pdo->query("SELECT COUNT(*) FROM diagnosticos WHERE evolucion_i
 check('2 diagnósticos registrados contra el catálogo', $dxCount === 2);
 
 // ------------------------------------------------------------------
+// 5b. C-3: antecedentes + prescripción con fórmula PDF
+// ------------------------------------------------------------------
+echo "\n5b. Antecedentes y prescripción del encuentro (C-3)\n";
+
+// La firma sin constancia de revisión de antecedentes debe rechazarse
+$r = $profesionalService->finalizarAtencion($atencionId, $USUARIO_PROFESIONAL);
+check('firma rechazada sin revisión de antecedentes',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'ANTECEDENTES_REVIEW_REQUIRED');
+
+// Registrar un antecedente (deja la revisión en "actualizados")
+$antecedenteService = new \App\Services\AntecedenteService();
+$r = $antecedenteService->crear($evolucionId, 'alergico', 'Alergia a la penicilina (E2E)', $USUARIO_PROFESIONAL);
+check('antecedente alérgico registrado en el expediente', $r['success'], $r['message'] ?? '');
+
+$revision = $antecedenteService->revisionDe($evolucionId);
+check('constancia de antecedentes interrogados (actualizados)',
+    $revision !== null && $revision['resultado'] === 'actualizados');
+
+// Cortesía 02: pacientes.alergias sincronizada
+$alergias = (string)$pdo->query(
+    "SELECT p.alergias FROM evoluciones e INNER JOIN pacientes p ON e.paciente_id = p.id WHERE e.id = $evolucionId"
+)->fetchColumn();
+check('alergias del paciente sincronizadas (cortesía 02)', strpos($alergias, 'penicilina') !== false);
+
+// Emitir prescripción estructurada
+$prescripcionService = new \App\Services\PrescripcionService();
+$r = $prescripcionService->emitir($evolucionId, [[
+    'medicamento_nombre' => 'Loratadina', 'concentracion' => '10 mg', 'forma_farmaceutica' => 'Tableta',
+    'dosis' => '1 tableta', 'via' => 'oral', 'frecuencia' => 'Cada 24 horas', 'duracion' => '7 días',
+    'indicaciones' => 'Tomar en la noche',
+]], $USUARIO_PROFESIONAL);
+$prescripcionId = (int)($r['data']['prescripcion_id'] ?? 0);
+check('prescripción emitida con código RX-', $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'RX-'), $r['message'] ?? '');
+
+// Fórmula PDF descargable por el paciente dueño
+$datosFormula = $prescripcionService->datosFormula($prescripcionId, $USUARIO_PACIENTE, 1);
+$pdfFormula = $datosFormula ? $prescripcionService->generarPdf($datosFormula) : '';
+check('fórmula PDF válida para el paciente dueño',
+    $datosFormula !== null && str_starts_with($pdfFormula, '%PDF-1.4') && strlen($pdfFormula) > 1500);
+
+// ------------------------------------------------------------------
 // 6. Cierre clínico -> eventos BIFM / CQTP / ACE
 // ------------------------------------------------------------------
 echo "\n6. Profesional cierra la historia clínica (ClinicalClosed)\n";
