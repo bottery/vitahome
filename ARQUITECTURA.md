@@ -11,7 +11,13 @@
 > de la evolución del producto.
 
 **Convención de estado:**
-✅ Implementado · 🟡 Parcial · ⬜ No iniciado · 🚫 Fuera de alcance del monolito (requiere proveedor externo)
+✅ Implementado · 🟡 Parcial · ⬜ No iniciado · 📐 Diseñado · 🚫 Fuera de alcance del monolito (requiere proveedor externo)
+
+> 🏛️ **La serie de diseño de dominios está COMPLETA** (10 documentos en
+> [docs/dominios/](docs/dominios/)). El índice del corpus, la matriz de
+> dependencias, los contratos de eventos y el gobierno arquitectónico viven en
+> [docs/dominios/10-integracion-y-gobierno.md](docs/dominios/10-integracion-y-gobierno.md) —
+> **toda funcionalidad nueva debe pasar su cuestionario de admisión (§7.1)**.
 
 ---
 
@@ -195,10 +201,16 @@ Falta: consentimientos informados, retención legal, políticas Habeas Data/GDPR
 
 ## 18. Integration Platform → `integration-gateway`
 
+> 📐 **Diseño detallado:** [docs/dominios/10-integracion-y-gobierno.md](docs/dominios/10-integracion-y-gobierno.md) §1
+> (interfaces por dominio + adapters intercambiables, vault de credenciales, webhook receiver, catálogo de integraciones).
+
 ⬜ Por diseño el monolito no depende de terceros. Cuando se contraten proveedores
 (pasarela, mapas, WhatsApp, SMS) todos entran por un único módulo `app/integrations/`.
 
 ## 19. API Platform → `api-gateway`
+
+> 📐 **Diseño detallado:** [docs/dominios/10-integracion-y-gobierno.md](docs/dominios/10-integracion-y-gobierno.md) §2-§4
+> (API versionada /api/v1, tokens por Identity, scopes RBAC, rate limiting generalizado, health checks, feature flags).
 
 🟡 Existen endpoints JSON internos (`api/paciente/slots`, `api/paciente/dashboard/status`).
 Falta: API pública versionada, OAuth/API keys, rate limiting general, webhooks salientes.
