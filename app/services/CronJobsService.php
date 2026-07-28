@@ -215,6 +215,161 @@ class CronJobsService
     }
 
     // ================================================================
+    // JOB: Radar de vencimientos documentales (PR-3, 03 §5)
+    // ================================================================
+
+    /**
+     * - Avisa al profesional a 30/15/5 días del vencimiento de un documento.
+     * - Al vencer la ÚLTIMA licencia vigente (tarjeta profesional/RETHUS),
+     *   suspende automáticamente (origen documental, reversible al re-aprobar)
+     *   y alerta a los coordinadores.
+     *
+     * @return array{avisos: int, suspendidos: int}
+     */
+    public function vencimientosDocumentales(): array
+    {
+        $avisos = 0;
+        $suspendidos = 0;
+
+        // ── Avisos 30/15/5 ──────────────────────────────────────
+        foreach ([30, 15, 5] as $dias) {
+            $stmt = $this->db->prepare(
+                "SELECT d.id, d.tipo_documento, d.fecha_vencimiento, u.id AS usuario_id
+                 FROM documentos_profesional d
+                 INNER JOIN profesionales p ON d.profesional_id = p.id
+                 INNER JOIN usuarios u ON p.usuario_id = u.id
+                 WHERE d.estado = 'aprobado'
+                   AND d.fecha_vencimiento = DATE_ADD(CURDATE(), INTERVAL :dias DAY)"
+            );
+            $stmt->execute([':dias' => $dias]);
+
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $doc) {
+                $marca = "doc#{$doc['id']} d{$dias}";
+                if ($this->yaNotificado((int)$doc['usuario_id'], 'documento_por_vencer', $marca)) {
+                    continue;
+                }
+                $tipo = \App\Services\DocumentosProfesionalService::TIPOS[$doc['tipo_documento']] ?? $doc['tipo_documento'];
+                $this->notif->notificar(
+                    (int)$doc['usuario_id'],
+                    'documento_por_vencer',
+                    "Documento por vencer ⏳ ({$dias} días)",
+                    "Tu {$tipo} vence el {$doc['fecha_vencimiento']} ({$marca}). Renuévalo y súbelo para no perder elegibilidad.",
+                    'profesional/documentos'
+                );
+                $avisos++;
+            }
+        }
+
+        // ── Suspensión automática por licencia vencida ──────────
+        $aptitud = new AptitudService();
+        if ($aptitud->gateActiva()) {
+            // Profesionales activos cuya licencia venció (tuvieron una y ya no está vigente)
+            $stmt = $this->db->query(
+                "SELECT p.id, u.id AS usuario_id, CONCAT(u.nombre, ' ', u.apellido) AS nombre
+                 FROM profesionales p
+                 INNER JOIN usuarios u ON p.usuario_id = u.id
+                 WHERE p.estado_contractual = 'activo'
+                   AND EXISTS (SELECT 1 FROM documentos_profesional d
+                               WHERE d.profesional_id = p.id AND d.estado = 'aprobado'
+                                 AND d.tipo_documento IN ('tarjeta_profesional','rethus')
+                                 AND d.fecha_vencimiento IS NOT NULL AND d.fecha_vencimiento < CURDATE())
+                   AND NOT EXISTS (SELECT 1 FROM documentos_profesional d2
+                                   WHERE d2.profesional_id = p.id AND d2.estado = 'aprobado'
+                                     AND d2.tipo_documento IN ('tarjeta_profesional','rethus')
+                                     AND (d2.fecha_vencimiento IS NULL OR d2.fecha_vencimiento >= CURDATE()))"
+            );
+
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $prof) {
+                $aptitud->suspenderPorDocumentacion((int)$prof['id'], '[documentacion] Licencia profesional vencida (suspensión automática)');
+                $suspendidos++;
+
+                $this->notif->notificar(
+                    (int)$prof['usuario_id'],
+                    'profesional_suspendido',
+                    'Suspensión por documentación ⚠️',
+                    'Tu licencia profesional venció y tu estado pasó a Suspendido. Sube el documento renovado para reactivarte automáticamente.',
+                    'profesional/documentos'
+                );
+                $this->notif->notificarRol(
+                    \App\Helpers\BusinessConstants::ROL_COORDINADOR,
+                    'profesional_suspendido',
+                    'Profesional suspendido por documentación',
+                    "{$prof['nombre']} quedó suspendido: licencia vencida. Sus citas futuras requieren revisión.",
+                    'coordinador/documentos'
+                );
+            }
+        }
+
+        return ['avisos' => $avisos, 'suspendidos' => $suspendidos];
+    }
+
+    // ================================================================
+    // JOB: Alertas SLA (O-3, 05 §8)
+    // ================================================================
+
+    /**
+     * Evalúa los SLA de la bandeja y alerta a los coordinadores al 80%
+     * (advertencia) y al 100% (incumplimiento). Deduplicado por
+     * solicitud + métrica + umbral.
+     *
+     * @return array{advertencias: int, incumplimientos: int}
+     */
+    public function alertasSla(): array
+    {
+        $advertencias = 0;
+        $incumplimientos = 0;
+
+        $filas = (new \App\Models\Solicitud())->findBandejaCoordinador();
+        $sla = new SlaService();
+        $metricas = ['verificacion_pago' => 'verificación de pago', 'asignacion' => 'asignación'];
+
+        // Coordinadores activos (para dedupe basta verificar contra uno)
+        $stmt = $this->db->prepare("SELECT id FROM usuarios WHERE rol_id = :rol AND activo = 1 LIMIT 1");
+        $stmt->execute([':rol' => \App\Helpers\BusinessConstants::ROL_COORDINADOR]);
+        $unCoordinador = (int)$stmt->fetchColumn();
+        if ($unCoordinador === 0) {
+            return ['advertencias' => 0, 'incumplimientos' => 0];
+        }
+
+        foreach ($filas as $fila) {
+            $e = $sla->evaluar($fila);
+            if (empty($e['aplica'])) {
+                continue;
+            }
+
+            $metricaLabel = $metricas[$e['metrica']] ?? $e['metrica'];
+
+            if ($e['consumido_pct'] >= 100) {
+                $marca = "sla100 {$fila['codigo']} {$e['metrica']}";
+                if (!$this->yaNotificado($unCoordinador, 'sla_incumplido', $marca)) {
+                    $this->notif->notificarRol(
+                        \App\Helpers\BusinessConstants::ROL_COORDINADOR,
+                        'sla_incumplido',
+                        'SLA incumplido 🔴',
+                        "La {$metricaLabel} de {$fila['codigo']} superó su SLA ({$marca}). Atiéndela de inmediato.",
+                        'coordinador/bandeja'
+                    );
+                    $incumplimientos++;
+                }
+            } elseif ($e['consumido_pct'] >= 80) {
+                $marca = "sla80 {$fila['codigo']} {$e['metrica']}";
+                if (!$this->yaNotificado($unCoordinador, 'sla_advertencia', $marca)) {
+                    $this->notif->notificarRol(
+                        \App\Helpers\BusinessConstants::ROL_COORDINADOR,
+                        'sla_advertencia',
+                        'SLA por vencer 🟡',
+                        "La {$metricaLabel} de {$fila['codigo']} lleva {$e['consumido_pct']}% del SLA ({$marca}). {$e['restante_texto']}.",
+                        'coordinador/bandeja'
+                    );
+                    $advertencias++;
+                }
+            }
+        }
+
+        return ['advertencias' => $advertencias, 'incumplimientos' => $incumplimientos];
+    }
+
+    // ================================================================
 
     /**
      * Deduplicación simple: ¿ya existe una notificación de este tipo

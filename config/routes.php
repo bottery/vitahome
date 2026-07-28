@@ -111,6 +111,7 @@ return [
     'get:coordinador/alertas'        => ['CoordinadorController', 'alertas', 'GET', ['auth', 'coordinador']],
     'get:coordinador/asignar'        => ['CoordinadorController', 'showAsignar', 'GET', ['auth', 'coordinador']],
     'post:coordinador/pagos/validar' => ['CoordinadorController', 'validarPago', 'POST', ['auth', 'coordinador', 'csrf']],
+    'post:coordinador/solicitudes/prioridad' => ['CoordinadorController', 'setPrioridad', 'POST', ['auth', 'coordinador', 'csrf']],
     'get:coordinador/documentos'           => ['CoordinadorController', 'documentos', 'GET', ['auth', 'coordinador']],
     'post:coordinador/documentos/decidir'  => ['CoordinadorController', 'decidirDocumento', 'POST', ['auth', 'coordinador', 'csrf']],
     'get:coordinador/novedades'            => ['CoordinadorController', 'novedades', 'GET', ['auth', 'coordinador']],

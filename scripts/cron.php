@@ -81,5 +81,11 @@ runJob('pagos.expiracion', function () use ($jobs, $flags) {
 // Recordatorios de citas de mañana (09 N-4)
 runJob('citas.recordatorios', fn() => $jobs->recordatoriosCitas());
 
+// Radar de vencimientos documentales + suspensión automática (PR-3)
+runJob('documentos.vencimientos', fn() => $jobs->vencimientosDocumentales());
+
+// Alertas SLA al 80% y 100% (O-3)
+runJob('sla.alertas', fn() => $jobs->alertasSla());
+
 echo "Fin.\n";
 exit(0);

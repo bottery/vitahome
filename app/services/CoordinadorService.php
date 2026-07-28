@@ -79,13 +79,58 @@ class CoordinadorService
     public function getBandejaTrabajo(): array
     {
         $solicitudes = $this->solicitudModel->findBandejaCoordinador();
-        
+
+        // Semáforos SLA (O-3): calcular y ordenar por urgencia real
+        $sla = new \App\Services\SlaService();
+        foreach ($solicitudes as &$s) {
+            $s['sla'] = $sla->evaluar($s);
+        }
+        unset($s);
+
+        $pesoNivel = ['rojo' => 0, 'ambar' => 1, 'verde' => 2];
+        $pesoPrioridad = ['urgente' => 0, 'prioritaria' => 1, 'programada' => 2];
+        usort($solicitudes, function ($a, $b) use ($pesoNivel, $pesoPrioridad) {
+            $na = $a['sla']['aplica'] ? ($pesoNivel[$a['sla']['nivel']] ?? 3) : 3;
+            $nb = $b['sla']['aplica'] ? ($pesoNivel[$b['sla']['nivel']] ?? 3) : 3;
+            if ($na !== $nb) {
+                return $na <=> $nb;
+            }
+            $pa = $pesoPrioridad[$a['prioridad'] ?? 'programada'] ?? 2;
+            $pb = $pesoPrioridad[$b['prioridad'] ?? 'programada'] ?? 2;
+            if ($pa !== $pb) {
+                return $pa <=> $pb;
+            }
+            return ($b['sla']['consumido_pct'] ?? 0) <=> ($a['sla']['consumido_pct'] ?? 0);
+        });
+
         return [
             'success' => true,
             'message' => 'Bandeja obtenida correctamente.',
             'data' => $solicitudes,
             'errors' => null
         ];
+    }
+
+    /**
+     * Cambia la prioridad de una cita (O-3).
+     */
+    public function setPrioridad(int $solicitudId, string $prioridad, int $coordinadorId, string $ip): array
+    {
+        if (!in_array($prioridad, ['programada', 'prioritaria', 'urgente'], true)) {
+            return ['success' => false, 'message' => 'Prioridad inválida.', 'data' => null, 'errors' => null];
+        }
+
+        $db = \Core\Database::getInstance();
+        $stmt = $db->prepare("UPDATE solicitudes SET prioridad = :p WHERE id = :id");
+        $stmt->execute([':p' => $prioridad, ':id' => $solicitudId]);
+
+        if ($stmt->rowCount() > 0) {
+            $this->solicitudModel->logAuditoria($coordinadorId, 'cambiar_prioridad', 'solicitudes', $solicitudId, [
+                'prioridad' => $prioridad, 'ip' => $ip
+            ]);
+        }
+
+        return ['success' => true, 'message' => "Prioridad actualizada a {$prioridad}.", 'data' => null, 'errors' => null];
     }
 
     public function validarPago(int $solicitudId, bool $esValido, string $motivo, int $coordinadorId, string $ip): array
@@ -288,6 +333,13 @@ class CoordinadorService
 
             if (!$profValid) {
                 throw new \Exception("El profesional seleccionado no está activo, no tiene disponibilidad, o no cumple los criterios de especialidad y cobertura.");
+            }
+
+            // 3.2. Compuerta de aptitud (PR-3): sin licencia vigente aprobada
+            //      no hay asignación — ni siquiera manual (validación de servidor)
+            $aptitud = (new \App\Services\AptitudService())->evaluar($profesionalId);
+            if (!$aptitud['apto']) {
+                throw new \Exception("El profesional no es apto para asignación: " . implode(' ', $aptitud['razones']));
             }
 
             // 3.5. Validar conflictos de agenda mediante AvailabilityService

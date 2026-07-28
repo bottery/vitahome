@@ -220,6 +220,7 @@ class Solicitud extends BaseModel
     {
         $sql = "SELECT
                     s.id, s.codigo, s.fecha_solicitud, s.hora_inicio, s.tarifa as valor_total,
+                    s.prioridad,
                     e.nombre as especialidad,
                     m.nombre as modalidad,
                     CONCAT(u.nombre, ' ', u.apellido) as profesional,
@@ -227,6 +228,8 @@ class Solicitud extends BaseModel
                     te.nombre as estado,
                     te.codigo as estado_codigo,
                     s.fecha_actualizacion as ultima_actualizacion,
+                    (SELECT MAX(se.fecha_creacion) FROM solicitud_estados se
+                     WHERE se.solicitud_id = s.id AND se.estado_nuevo_id = 1) as pendiente_desde,
                     (SELECT COALESCE(SUM(p.monto), 0) FROM pagos p WHERE p.solicitud_id = s.id AND p.estado_id = 11) as valor_pagado,
                     (SELECT p2.estado_id FROM pagos p2 WHERE p2.solicitud_id = s.id ORDER BY p2.id DESC LIMIT 1) as pago_estado_id,
                     (SELECT te2.nombre FROM pagos p2

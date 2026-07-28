@@ -70,10 +70,11 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 > Regla de oro: si cabe en un dominio existente, no se crea un servicio nuevo.
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
-→ `O-1 / C-1 / N-1` ✅ → segunda tanda `O-2 / C-2 / P-1 / PR-2` ✅
-(detalle en el registro de cambios v2.2–v2.5 más abajo). Siguientes fases
-candidatas: PR-3 (compuerta de aptitud), O-3 (semáforos SLA), C-3
-(antecedentes + prescripciones), F-2 (reembolsos).
+→ `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅
+(detalle en el registro de cambios v2.2–v2.6 más abajo). Siguientes fases
+candidatas: C-3 (antecedentes + prescripciones con fórmula PDF), F-1/F-2
+(reembolsos y ciclo de pago completo), N-2 (preferencias de notificación),
+PR-1 (portal de autogestión del profesional).
 
 ### Motores automáticos (bus de eventos)
 
@@ -119,6 +120,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/013_adendas_accesos.sql
    mysql -u root vitahome_db < database/migrations/014_paciente_contactos.sql
    mysql -u root vitahome_db < database/migrations/015_documentos_profesional.sql
+   mysql -u root vitahome_db < database/migrations/016_aptitud_sla.sql
    ```
 
 4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):
@@ -389,6 +391,23 @@ por fase.
   vencimiento) y **cola de verificación** del coordinador (aprobar/rechazar con
   motivo obligatorio); "vencido" se deriva de la fecha; archivos fuera del
   docroot por ruta autenticada. Base directa de la compuerta de aptitud (PR-3).
+
+### 🛡️🚦 v2.6 — Fases PR-3 y O-3
+- **PR-3 · Compuerta de aptitud** (migración 016): **sin licencia vigente
+  aprobada (tarjeta profesional o RETHUS) no hay asignación** — el filtro aplica
+  en el MCAI y en la asignación manual (validación de servidor), gobernado por el
+  flag `professionals.aptitude_gate`. Nace el **estado contractual** del
+  profesional (pendiente/activo/suspendido/inactivo) y el **radar de
+  vencimientos** por cron: avisos a 30/15/5 días, **suspensión automática** al
+  vencer la última licencia y **reactivación automática** al re-aprobar el
+  documento renovado — con notificaciones al profesional y a coordinación.
+- **O-3 · Semáforos SLA + prioridades** (migración 016): umbrales configurables
+  (verificación de pago 4h, asignación 8h), `SlaService` calcula el % consumido
+  sobre el historial real de estados, y la **Bandeja del coordinador se ordena
+  por urgencia** con semáforo 🟢🟡🔴 y "vence en X" por tarjeta. Las citas ganan
+  **prioridad** (programada/prioritaria/urgente, editable en la bandeja) que
+  **reduce el SLA** (50%/25% del estándar). Job de cron `sla.alertas`: aviso a
+  coordinadores al 80% y alerta de incumplimiento al 100%, deduplicados.
 
 ---
 

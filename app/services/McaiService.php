@@ -26,8 +26,11 @@ class McaiService
         $sol = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$sol) return [];
 
+        // Compuerta de aptitud (PR-3): estado contractual + licencia vigente
+        $filtroAptitud = (new \App\Services\AptitudService())->sqlFiltroAptitud('p');
+
         $sqlCandidates = "
-            SELECT 
+            SELECT
                 p.id as profesional_id,
                 CONCAT(u.nombre, ' ', u.apellido) as nombre,
                 p.calificacion_promedio as icv,
@@ -36,11 +39,12 @@ class McaiService
             INNER JOIN usuarios u ON p.usuario_id = u.id
             INNER JOIN profesional_especialidad pe ON p.id = pe.profesional_id
             INNER JOIN profesional_modalidad pm ON p.id = pm.profesional_id
-            WHERE u.activo = 1 
-              AND p.disponible = 1 
+            WHERE u.activo = 1
+              AND p.disponible = 1
               AND p.acepta_nuevas_solicitudes = 1
               AND pe.especialidad_id = :especialidad_id
               AND pm.modalidad_id = :modalidad_id
+              {$filtroAptitud}
             ORDER BY p.calificacion_promedio DESC, p.total_atenciones DESC
         ";
 

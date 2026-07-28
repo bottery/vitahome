@@ -38,6 +38,26 @@ class CoordinadorController extends Controller
     }
 
     /**
+     * POST /coordinador/solicitudes/prioridad — cambia la prioridad (O-3).
+     */
+    public function setPrioridad(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Csrf::isValid($_POST['csrf_token'] ?? '')) {
+            $this->redirect('/coordinador/bandeja');
+            return;
+        }
+        $usuario = \Core\Session::getUser();
+        $result = $this->coordinadorService->setPrioridad(
+            (int)($_POST['solicitud_id'] ?? 0),
+            (string)($_POST['prioridad'] ?? ''),
+            (int)$usuario['id'],
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/bandeja');
+    }
+
+    /**
      * GET /coordinador/documentos — cola de verificación de documentos (PR-2).
      */
     public function documentos(): void

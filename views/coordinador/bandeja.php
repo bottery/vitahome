@@ -60,10 +60,32 @@ if (!function_exists('getBadgeClass')) {
                         <div class="card__header">
                             <div>
                                 <span class="font-bold text-md text-primary">#<?= \Core\View::e($solicitud['codigo'] ?? 'N/A') ?></span>
+                                <?php $prio = $solicitud['prioridad'] ?? 'programada'; ?>
+                                <?php if ($prio !== 'programada'): ?>
+                                    <span class="badge <?= $prio === 'urgente' ? 'badge--error' : 'badge--warning' ?>" style="font-size:10px;">
+                                        <?= $prio === 'urgente' ? '🔴 Urgente' : '🟠 Prioritaria' ?>
+                                    </span>
+                                <?php endif; ?>
                                 <div class="text-xs text-muted mt-1">
-                                    <?= \Core\View::e($solicitud['fecha_solicitud'] ?? '') ?> 
+                                    <?= \Core\View::e($solicitud['fecha_solicitud'] ?? '') ?>
                                     a las <?= \Core\View::e(substr($solicitud['hora_inicio'] ?? '', 0, 5)) ?>
                                 </div>
+                                <?php $slaInfo = $solicitud['sla'] ?? ['aplica' => false]; ?>
+                                <?php if (!empty($slaInfo['aplica'])): ?>
+                                    <?php
+                                        $slaColores = [
+                                            'verde' => 'background: var(--color-success-light); color: var(--color-success-dark);',
+                                            'ambar' => 'background: var(--color-warning-light); color: var(--color-warning-dark);',
+                                            'rojo'  => 'background: var(--color-error-light); color: var(--color-error-dark);',
+                                        ];
+                                        $slaIconos = ['verde' => '🟢', 'ambar' => '🟡', 'rojo' => '🔴'];
+                                        $slaMetricas = ['verificacion_pago' => 'Verificación de pago', 'asignacion' => 'Asignación'];
+                                    ?>
+                                    <span class="badge mt-1" style="font-size:10px; <?= $slaColores[$slaInfo['nivel']] ?>"
+                                          title="SLA <?= \Core\View::eAttr($slaMetricas[$slaInfo['metrica']] ?? $slaInfo['metrica']) ?>: <?= (int)$slaInfo['consumido_pct'] ?>% consumido">
+                                        <?= $slaIconos[$slaInfo['nivel']] ?> SLA <?= (int)$slaInfo['consumido_pct'] ?>% · <?= \Core\View::e($slaInfo['restante_texto']) ?>
+                                    </span>
+                                <?php endif; ?>
                             </div>
                             <div class="d-flex flex-col items-end gap-1">
                                 <span class="badge <?= getBadgeClass($estadoNom) ?>" style="font-size: 10px;">
@@ -98,6 +120,20 @@ if (!function_exists('getBadgeClass')) {
                                 <span class="text-secondary text-sm">Modalidad:</span>
                                 <span class="font-medium text-sm text-right"><?= \Core\View::e($solicitud['modalidad'] ?? 'N/A') ?></span>
                             </div>
+                        </div>
+
+                        <!-- Prioridad (O-3) -->
+                        <div class="px-4 pb-2 d-flex items-center gap-2">
+                            <form method="POST" action="<?= \Core\View::url('coordinador/solicitudes/prioridad') ?>" class="d-flex items-center gap-1">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="solicitud_id" value="<?= $id ?>">
+                                <label class="text-xs text-muted">Prioridad:</label>
+                                <select name="prioridad" class="form-select" style="font-size:11px; padding:2px 6px; height:auto;" onchange="this.form.submit()">
+                                    <option value="programada" <?= ($solicitud['prioridad'] ?? '') === 'programada' ? 'selected' : '' ?>>Programada</option>
+                                    <option value="prioritaria" <?= ($solicitud['prioridad'] ?? '') === 'prioritaria' ? 'selected' : '' ?>>Prioritaria</option>
+                                    <option value="urgente" <?= ($solicitud['prioridad'] ?? '') === 'urgente' ? 'selected' : '' ?>>Urgente</option>
+                                </select>
+                            </form>
                         </div>
 
                         <!-- Footer / Acciones -->

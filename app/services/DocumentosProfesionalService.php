@@ -175,10 +175,10 @@ class DocumentosProfesionalService
             return ['success' => false, 'message' => 'El documento no existe o ya fue decidido.'];
         }
 
-        // Notificar al profesional dueño
+        // Notificar al profesional dueño (+ reactivación automática PR-3)
         try {
             $info = $this->db->prepare(
-                "SELECT d.tipo_documento, u.id AS usuario_id
+                "SELECT d.tipo_documento, d.profesional_id, u.id AS usuario_id
                  FROM documentos_profesional d
                  INNER JOIN profesionales p ON d.profesional_id = p.id
                  INNER JOIN usuarios u ON p.usuario_id = u.id
@@ -186,6 +186,16 @@ class DocumentosProfesionalService
             );
             $info->execute([':id' => $documentoId]);
             $d = $info->fetch(PDO::FETCH_ASSOC);
+
+            // Si estaba suspendido por documentación y ya es apto, reactivar
+            if ($d && $aprobar) {
+                $aptitud = new AptitudService();
+                if ($aptitud->reactivarSiCorresponde((int)$d['profesional_id'])) {
+                    $this->notif->notificar((int)$d['usuario_id'], 'profesional_reactivado', 'Suspensión levantada ✅',
+                        'Tu documentación quedó al día y tu estado volvió a Activo. Ya eres elegible para nuevos servicios.', null);
+                }
+            }
+
             if ($d) {
                 $tipoLabel = self::TIPOS[$d['tipo_documento']] ?? $d['tipo_documento'];
                 if ($aprobar) {
