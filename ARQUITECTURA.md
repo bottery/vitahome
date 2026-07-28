@@ -35,6 +35,9 @@
 
 ## 2. Patient Platform → `patient-service`
 
+> 📐 **Diseño detallado del dominio:** [docs/dominios/02-paciente.md](docs/dominios/02-paciente.md)
+> (información no clínica del paciente, aseguramiento, fusión de duplicados — fases P-1 a P-5).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Patient Registration | ✅ | `AuthController::register` (solo pacientes) |
@@ -53,6 +56,9 @@
 | Notifications | ✅ | **Ola 1:** in-app + email registrado (`notificaciones_email`) |
 
 ## 3. Professional Platform → `professional-service`
+
+> 📐 **Diseño detallado del dominio:** [docs/dominios/03-profesional.md](docs/dominios/03-profesional.md)
+> (ciclo de documentos con compuerta de aptitud, estado contractual vs. operativo — fases PR-1 a PR-5).
 
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
