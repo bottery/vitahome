@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models;
+
+class Pago extends BaseModel
+{
+    /**
+     * Crea un nuevo registro de pago (Intención)
+     */
+    public function create(array $data): int
+    {
+        $sql = "INSERT INTO pagos (solicitud_id, monto, metodo_pago_id, estado_id, referencia_pago) 
+                VALUES (:sol_id, :monto, :metodo, :estado, :ref)";
+        $this->execute($sql, [
+            ':sol_id' => $data['solicitud_id'],
+            ':monto'  => $data['monto'],
+            ':metodo' => $data['metodo_pago_id'],
+            ':estado' => $data['estado_id'],
+            ':ref'    => $data['referencia_pago']
+        ]);
+        return $this->lastInsertId();
+    }
+
+    /**
+     * Actualiza el estado de un pago
+     */
+    public function updateEstado(int $solicitudId, int $nuevoEstadoId, ?string $notasVerificacion = null, ?int $verificadoPor = null): void
+    {
+        $sql = "UPDATE pagos 
+                SET estado_id = :estado_id, 
+                    notas_verificacion = :notas, 
+                    verificado_por = :verificado_por,
+                    fecha_verificacion = CURRENT_TIMESTAMP
+                WHERE solicitud_id = :solicitud_id";
+        $this->execute($sql, [
+            ':estado_id' => $nuevoEstadoId,
+            ':notas' => $notasVerificacion,
+            ':verificado_por' => $verificadoPor,
+            ':solicitud_id' => $solicitudId
+        ]);
+    }
+
+    /**
+     * Obtiene el último pago de una solicitud
+     */
+    public function findLastBySolicitud(int $solicitudId): ?array
+    {
+        $sql = "SELECT * FROM pagos WHERE solicitud_id = :solicitud_id ORDER BY id DESC LIMIT 1";
+        return $this->queryOne($sql, [':solicitud_id' => $solicitudId]);
+    }
+
+    /**
+     * Obtiene la información resumida para el Checkout, cruzada con la solicitud y validando al paciente.
+     */
+    public function getResumenCheckout(int $pagoId, int $usuarioId): ?array
+    {
+        $sql = "SELECT p.*, s.codigo as solicitud_codigo, s.tarifa, s.estado_id as solicitud_estado_id,
+                       e.nombre as especialidad, m.nombre as modalidad
+                FROM pagos p
+                INNER JOIN solicitudes s ON p.solicitud_id = s.id
+                INNER JOIN especialidades e ON s.especialidad_id = e.id
+                INNER JOIN modalidades m ON s.modalidad_id = m.id
+                WHERE p.id = :id AND s.paciente_id = (SELECT id FROM pacientes WHERE usuario_id = :uid LIMIT 1)";
+        
+        return $this->queryOne($sql, [
+            ':id' => $pagoId,
+            ':uid' => $usuarioId
+        ]);
+    }
+}

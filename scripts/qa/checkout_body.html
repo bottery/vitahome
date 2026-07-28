@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 — Error del Servidor | VitaHome</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 40% 60%, rgba(231, 76, 60, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 30%, rgba(142, 68, 173, 0.08) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        .error-container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 560px;
+            width: 100%;
+        }
+
+        .error-code {
+            font-size: 8rem;
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(135deg, #8e44ad, #6c3483);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -4px;
+        }
+
+        .error-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1.5rem;
+            background: rgba(142, 68, 173, 0.15);
+            border: 2px solid rgba(142, 68, 173, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin {
+            0%   { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+
+        .error-message {
+            font-size: 1rem;
+            color: #a0a0b8;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            padding: 0 1rem;
+        }
+
+        .error-ref {
+            background: rgba(142, 68, 173, 0.12);
+            border: 1px solid rgba(142, 68, 173, 0.25);
+            border-radius: 8px;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 2.5rem;
+            display: inline-block;
+        }
+
+        .error-ref-label {
+            font-size: 0.75rem;
+            color: #8888a8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .error-ref-code {
+            font-family: 'Consolas', 'Fira Code', monospace;
+            font-size: 1rem;
+            color: #bb8fce;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+
+        .error-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8e44ad, #6c3483);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(142, 68, 173, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(15, 52, 96, 0.4);
+            border: 1px solid rgba(15, 52, 96, 0.6);
+            color: #a0c4ff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(15, 52, 96, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .error-note {
+            margin-top: 2rem;
+            font-size: 0.85rem;
+            color: #666688;
+            line-height: 1.5;
+        }
+
+        .brand {
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #444466;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .brand span {
+            color: #8e44ad;
+            font-weight: 700;
+        }
+
+        @media (max-width: 480px) {
+            .error-code { font-size: 5rem; }
+            .error-title { font-size: 1.4rem; }
+            .error-actions { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <div class="error-code">500</div>
+        <div class="error-icon">⚙️</div>
+        <h1 class="error-title">Error Interno del Servidor</h1>
+        <p class="error-message">Ha ocurrido un error interno. Por favor, intente más tarde.</p>
+
+        <div class="error-ref">
+            <div class="error-ref-label">Referencia del Error</div>
+            <div class="error-ref-code">3E8955D2</div>
+        </div>
+
+        <div class="error-actions">
+            <a href="javascript:location.reload()" class="btn btn-secondary">↻ Reintentar</a>
+            <a href="/VitaHome/" class="btn btn-primary">Ir al Inicio</a>
+        </div>
+
+        <p class="error-note">
+            Si el problema persiste, contacte al soporte técnico e indique<br>
+            el código de referencia mostrado arriba.
+        </p>
+
+        <div class="brand"><span>Vita</span>Home — MVP 1.0</div>
+    </div>
+</body>
+</html>

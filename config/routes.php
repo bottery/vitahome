@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * VitaHome MVP 1.0 — Mapa de Rutas
+ *
+ * Cada entrada define una ruta válida del sistema.
+ *
+ * Formatos de clave soportados:
+ *
+ *   'ruta'          → Ruta genérica. El método HTTP se valida con [2].
+ *   'method:ruta'   → Ruta específica por método. Tiene prioridad sobre genérica.
+ *                      Permite GET y POST en la misma URL con distintos handlers.
+ *
+ * Formato de valor:
+ *   [Controller, Acción, Método HTTP, [Middleware]]
+ *
+ * Middleware disponibles:
+ *   'auth'         → AuthMiddleware        (sesión activa requerida)
+ *   'guest'        → GuestMiddleware       (solo visitantes no autenticados)
+ *   'csrf'         → CsrfMiddleware        (token CSRF válido en POST)
+ *   'admin'        → AdminMiddleware       (rol_id = 4)
+ *   'coordinador'  → CoordinadorMiddleware (rol_id = 3)
+ *   'profesional'  → ProfesionalMiddleware (rol_id = 2)
+ *   'paciente'     → PacienteMiddleware    (rol_id = 1)
+ *
+ * Las rutas de negocio se agregarán conforme se construya cada módulo.
+ *
+ * @package Config
+ * @version 1.0.0
+ * @author  Backend PHP VitaHome
+ */
+
+return [
+
+    // ================================================================
+    // RUTA DE PRUEBA — Verificar que el Core MVC funciona
+    // ================================================================
+
+    'test/hello' => ['TestController', 'hello', 'GET', []],
+
+    // ================================================================
+    // AUTENTICACIÓN
+    // ================================================================
+
+    // Login
+    'get:auth/login'   => ['AuthController', 'showLogin',    'GET',  ['guest']],
+    'post:auth/login'  => ['AuthController', 'login',        'POST', ['guest']],
+
+    // Registro
+    'get:auth/registro'  => ['AuthController', 'showRegister', 'GET',  ['guest']],
+    'post:auth/registro' => ['AuthController', 'register',     'POST', ['guest']],
+
+    // Recuperación de contraseña
+    'get:auth/recuperar'    => ['AuthController', 'showRecuperar',   'GET',  ['guest']],
+    'post:auth/recuperar'   => ['AuthController', 'postRecuperar',   'POST', ['guest']],
+    'get:auth/restablecer'  => ['AuthController', 'showRestablecer', 'GET',  ['guest']],
+    'post:auth/restablecer' => ['AuthController', 'postRestablecer', 'POST', ['guest']],
+
+    // Logout
+    'post:auth/logout' => ['AuthController', 'logout', 'POST', ['auth']],
+
+    // ================================================================
+    // SOLICITUDES (PACIENTE)
+    // ================================================================
+
+    'get:paciente/dashboard'          => ['PatientDashboardController', 'index', 'GET', ['auth', 'paciente']],
+    'get:api/paciente/dashboard/status'=> ['PatientDashboardController', 'statusSync', 'GET', ['auth', 'paciente']],
+    
+    'get:pagos/checkout'                => ['CheckoutController', 'checkout', 'GET', ['auth', 'paciente']],
+    'post:pagos/checkout'               => ['CheckoutController', 'processPayment', 'POST', ['auth', 'paciente', 'csrf']],
+    'get:paciente/solicitudes'          => ['SolicitudController', 'index', 'GET', ['auth', 'paciente']],
+    'get:paciente/solicitudes/detalle'  => ['SolicitudController', 'show', 'GET', ['auth', 'paciente']],
+    'get:paciente/solicitar'          => ['SolicitudController', 'showCreateForm', 'GET', ['auth', 'paciente']],
+    'post:paciente/solicitudes/crear' => ['SolicitudController', 'create', 'POST', ['auth', 'paciente', 'csrf']],
+
+    // ================================================================
+    // PERFIL DE PACIENTE Y DEPENDIENTES (ÉPICA 08)
+    // ================================================================
+
+    'get:paciente/perfil'                  => ['PerfilController', 'index', 'GET', ['auth', 'paciente']],
+    'post:paciente/perfil/actualizar'      => ['PerfilController', 'postActualizar', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/beneficiarios/crear'    => ['PerfilController', 'postBeneficiarioCrear', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/beneficiarios/toggle'   => ['PerfilController', 'postBeneficiarioToggle', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/direcciones/crear'      => ['PerfilController', 'postDireccionCrear', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/direcciones/toggle'     => ['PerfilController', 'postDireccionToggle', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/direcciones/principal'  => ['PerfilController', 'postDireccionPrincipal', 'POST', ['auth', 'paciente', 'csrf']],
+
+    // ================================================================
+    // COORDINADOR
+    // ================================================================
+
+    'get:coordinador/dashboard'      => ['CoordinadorController', 'dashboard', 'GET', ['auth', 'coordinador']],
+    'get:coordinador/bandeja'        => ['CoordinadorController', 'bandeja', 'GET', ['auth', 'coordinador']],
+    'get:coordinador/alertas'        => ['CoordinadorController', 'alertas', 'GET', ['auth', 'coordinador']],
+    'get:coordinador/asignar'        => ['CoordinadorController', 'showAsignar', 'GET', ['auth', 'coordinador']],
+    'post:coordinador/pagos/validar' => ['CoordinadorController', 'validarPago', 'POST', ['auth', 'coordinador', 'csrf']],
+    'post:coordinador/asignar'       => ['CoordinadorController', 'asignar', 'POST', ['auth', 'coordinador', 'csrf']],
+    'post:coordinador/reasignar'     => ['CoordinadorController', 'reasignar', 'POST', ['auth', 'coordinador', 'csrf']],
+
+    // ================================================================
+    // PROFESIONAL
+    // ================================================================
+
+    'get:profesional/agenda'       => ['ProfesionalController', 'agenda', 'GET', ['auth', 'profesional']],
+    'get:profesional/cita/detalle' => ['ProfesionalController', 'detalleCita', 'GET', ['auth', 'profesional']],
+    'post:profesional/cita/aceptar'  => ['ProfesionalController', 'postAceptar', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/cita/rechazar' => ['ProfesionalController', 'postRechazar', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/cita/iniciar'  => ['ProfesionalController', 'postIniciar', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/cita/finalizar'=> ['ProfesionalController', 'postFinalizar', 'POST', ['auth', 'profesional', 'csrf']],
+
+    // Historia Clínica (Slice 5.3 / 5.4)
+    'get:profesional/historia_clinica'            => ['ProfesionalController', 'historiaClinica', 'GET', ['auth', 'profesional']],
+    'post:profesional/historia_clinica/guardar'   => ['ProfesionalController', 'postGuardarHistoriaClinica', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/historia_clinica/finalizar' => ['ProfesionalController', 'postFinalizarHistoriaClinica', 'POST', ['auth', 'profesional', 'csrf']],
+
+    'get:profesional/disponibilidad'           => ['AvailabilityController', 'disponibilidad', 'GET', ['auth', 'profesional']],
+    'post:profesional/disponibilidad/guardar'  => ['AvailabilityController', 'guardarDisponibilidad', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/bloqueos/guardar'        => ['AvailabilityController', 'guardarBloqueo', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/bloqueos/eliminar'       => ['AvailabilityController', 'eliminarBloqueo', 'POST', ['auth', 'profesional', 'csrf']],
+
+    // ================================================================
+    // CALIDAD E ICV (EPIC 07)
+    // ================================================================
+
+    'get:paciente/calidad/preguntas'     => ['CalidadController', 'getPreguntas', 'GET', ['auth', 'paciente']],
+    'get:paciente/calidad/pendientes'    => ['CalidadController', 'getPendientes', 'GET', ['auth', 'paciente']],
+    'post:paciente/calidad/encuesta'     => ['CalidadController', 'postResponder', 'POST', ['auth', 'paciente', 'csrf']],
+    
+    // Vista Frontend Encuestas
+    'get:paciente/encuestas'             => ['CalidadController', 'indexPaciente', 'GET', ['auth', 'paciente']],
+    'post:paciente/encuestas/responder'  => ['CalidadController', 'postResponderForm', 'POST', ['auth', 'paciente', 'csrf']],
+
+    'get:profesional/calidad/preguntas'  => ['CalidadController', 'getPreguntas', 'GET', ['auth', 'profesional']],
+    'get:profesional/calidad/pendientes' => ['CalidadController', 'getPendientes', 'GET', ['auth', 'profesional']],
+    'post:profesional/calidad/encuesta'  => ['CalidadController', 'postResponder', 'POST', ['auth', 'profesional', 'csrf']],
+
+    // ================================================================
+    // ADMIN (ÉPICA 06)
+    // ================================================================
+
+    'get:admin/dashboard'            => ['AdminController', 'dashboard', 'GET', ['auth', 'admin']],
+    'get:admin/finanzas'             => ['AdminController', 'finanzas', 'GET', ['auth', 'admin']],
+    
+    // Slice 6.2 - Gestión de Usuarios
+    'get:admin/usuarios'             => ['AdminUsuariosController', 'index', 'GET', ['auth', 'admin']],
+    'get:admin/usuarios/ver'         => ['AdminUsuariosController', 'ver', 'GET', ['auth', 'admin']],
+    'post:admin/usuarios/toggle'     => ['AdminUsuariosController', 'toggleStatus', 'POST', ['auth', 'admin', 'csrf']],
+    'post:admin/usuarios/reset'      => ['AdminUsuariosController', 'resetPassword', 'POST', ['auth', 'admin', 'csrf']],
+
+    // Slice 6.3 - Gestión de Solicitudes Operativas
+    'get:admin/solicitudes'          => ['AdminSolicitudesController', 'index', 'GET', ['auth', 'admin']],
+    'get:admin/solicitudes/ver'      => ['AdminSolicitudesController', 'show', 'GET', ['auth', 'admin']],
+
+];

@@ -1,0 +1,600 @@
+/* ============================================================
+ * VitaHome MVP 1.0 — Layout System
+ * ============================================================
+ * Archivo:     layout.css
+ * Descripción: Estructura general de la aplicación:
+ *              - Layout principal (header + sidebar + main + bottom-nav)
+ *              - Layout de autenticación (centrado)
+ *              - Sistema de contenedores
+ *              - Grid de columnas (12 columnas)
+ *              - Estructura de páginas internas
+ *
+ * Secciones:
+ *   1. Layout principal (app shell)
+ *   2. Layout autenticación
+ *   3. Contenedores
+ *   4. Sistema de grid (12 columnas)
+ *   5. Page header (título + acciones)
+ *   6. Secciones de contenido
+ *
+ * Metodología: BEM
+ * Mobile First: Sí
+ * Autor: Frontend PWA VitaHome
+ * Versión: 1.0.0
+ * ============================================================ */
+
+
+/* ==========================================================
+ * 1. LAYOUT PRINCIPAL (APP SHELL)
+ * ==========================================================
+ * Estructura Mobile First:
+ *
+ *   MOBILE (<768px):
+ *   ┌──────────────────────┐
+ *   │      HEADER (64px)   │
+ *   ├──────────────────────┤
+ *   │                      │
+ *   │      MAIN CONTENT    │
+ *   │                      │
+ *   ├──────────────────────┤
+ *   │   BOTTOM NAV (60px)  │
+ *   └──────────────────────┘
+ *     Sidebar = overlay
+ *
+ *   DESKTOP (≥1024px):
+ *   ┌──────────┬───────────────────┐
+ *   │          │     HEADER        │
+ *   │ SIDEBAR  ├───────────────────┤
+ *   │ (260px)  │                   │
+ *   │          │   MAIN CONTENT    │
+ *   │          │                   │
+ *   └──────────┴───────────────────┘
+ *     Bottom nav = hidden
+ *
+ * ========================================================== */
+
+.app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* ---- Header ---- */
+.app__header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-height);
+    z-index: var(--z-header);
+    background-color: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* ---- Sidebar ---- */
+.app__sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    z-index: var(--z-sidebar);
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    transform: translateX(-100%);
+    transition: transform var(--transition-normal),
+                width var(--transition-normal);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Sidebar visible (toggled via JS) */
+.app__sidebar--open {
+    transform: translateX(0);
+}
+
+/* Overlay detrás del sidebar en móvil */
+.app__sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-sidebar) - 1);
+    background-color: var(--bg-overlay);
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+}
+
+.app__sidebar-overlay--visible {
+    display: block;
+    opacity: 1;
+}
+
+/* ---- Contenido principal ---- */
+.app__main {
+    flex: 1;
+    padding-top: var(--header-height);
+    padding-bottom: var(--bottom-nav-height);
+    min-height: 100vh;
+    min-height: 100dvh;
+    transition: margin-left var(--transition-normal);
+}
+
+.app__content {
+    padding: var(--space-4);
+    max-width: var(--container-max-width);
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* ---- Bottom Navigation ---- */
+.app__bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--bottom-nav-height);
+    z-index: var(--z-fixed);
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+    /* Safe area para iOS (notch) */
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+
+/* ---- Desktop: ≥768px (Tablet) ---- */
+@media (min-width: 768px) {
+    .app__main {
+        padding-bottom: 0;
+    }
+
+    .app__bottom-nav {
+        display: none;
+    }
+
+    .app__content {
+        padding: var(--space-6);
+    }
+}
+
+/* ---- Desktop: ≥1024px ---- */
+@media (min-width: 1024px) {
+    .app__sidebar {
+        transform: translateX(0);
+    }
+
+    .app__sidebar-overlay {
+        display: none !important;
+    }
+
+    .app__header {
+        left: var(--sidebar-width);
+    }
+
+    .app__main {
+        margin-left: var(--sidebar-width);
+    }
+
+    /* Sidebar colapsado */
+    .app--sidebar-collapsed .app__sidebar {
+        width: var(--sidebar-collapsed);
+    }
+
+    .app--sidebar-collapsed .app__header {
+        left: var(--sidebar-collapsed);
+    }
+
+    .app--sidebar-collapsed .app__main {
+        margin-left: var(--sidebar-collapsed);
+    }
+}
+
+
+/* ==========================================================
+ * 2. LAYOUT AUTENTICACIÓN
+ * ==========================================================
+ * Pantalla centrada para login y recuperación de contraseña.
+ *
+ *   ┌──────────────────────────────┐
+ *   │                              │
+ *   │     ┌──────────────────┐     │
+ *   │     │   Logo VitaHome  │     │
+ *   │     │   ─────────────  │     │
+ *   │     │   Formulario     │     │
+ *   │     │                  │     │
+ *   │     └──────────────────┘     │
+ *   │                              │
+ *   └──────────────────────────────┘
+ *
+ * ========================================================== */
+
+.auth {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--space-4);
+    background: linear-gradient(
+        135deg,
+        var(--color-primary) 0%,
+        var(--color-primary-dark) 50%,
+        #092C4C 100%
+    );
+}
+
+.auth__card {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-xl);
+    padding: var(--space-8);
+    box-shadow: var(--shadow-xl);
+}
+
+.auth__logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-8);
+}
+
+.auth__logo-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.auth__logo-text {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-bold);
+    color: var(--color-primary);
+    letter-spacing: var(--tracking-tight);
+}
+
+.auth__title {
+    font-size: var(--text-xl);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: var(--space-2);
+}
+
+.auth__subtitle {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: var(--space-6);
+}
+
+.auth__footer {
+    margin-top: var(--space-6);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+.auth__footer a {
+    color: var(--color-primary);
+    font-weight: var(--font-medium);
+}
+
+/* Responsive: card más grande en desktop */
+@media (min-width: 768px) {
+    .auth__card {
+        max-width: 440px;
+        padding: var(--space-10);
+    }
+}
+
+
+/* ==========================================================
+ * 3. CONTENEDORES
+ * ========================================================== */
+
+.container {
+    width: 100%;
+    max-width: var(--container-max-width);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--container-padding);
+    padding-right: var(--container-padding);
+}
+
+.container--narrow {
+    max-width: var(--content-max-width);
+}
+
+.container--fluid {
+    max-width: 100%;
+}
+
+
+/* ==========================================================
+ * 4. SISTEMA DE GRID (12 columnas)
+ * ==========================================================
+ * Uso: .grid > .col-{n}
+ * Mobile: 1 columna (stacked)
+ * ≥768px: columnas definidas
+ * ========================================================== */
+
+.grid {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: 1fr;
+}
+
+/* ---- Grids predefinidos (útiles para dashboards) ---- */
+
+/* 2 columnas iguales */
+.grid--2 {
+    grid-template-columns: 1fr;
+}
+
+/* 3 columnas iguales */
+.grid--3 {
+    grid-template-columns: 1fr;
+}
+
+/* 4 columnas iguales */
+.grid--4 {
+    grid-template-columns: 1fr;
+}
+
+/* 2 columnas: sidebar (1/3) + contenido (2/3) */
+.grid--sidebar {
+    grid-template-columns: 1fr;
+}
+
+/* Gap variantes */
+.grid--gap-sm {
+    gap: var(--space-2);
+}
+
+.grid--gap-md {
+    gap: var(--space-4);
+}
+
+.grid--gap-lg {
+    gap: var(--space-6);
+}
+
+.grid--gap-xl {
+    gap: var(--space-8);
+}
+
+/* ---- Columnas individuales (span) ---- */
+.col-full {
+    grid-column: 1 / -1;
+}
+
+/* ---- Responsive: ≥640px ---- */
+@media (min-width: 640px) {
+    .grid--2,
+    .grid--4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid--3 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ---- Responsive: ≥768px ---- */
+@media (min-width: 768px) {
+    .grid {
+        gap: var(--space-6);
+    }
+
+    .grid--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .grid--sidebar {
+        grid-template-columns: 1fr 2fr;
+    }
+
+    /* Spans para tablet+ */
+    .col-md-1  { grid-column: span 1; }
+    .col-md-2  { grid-column: span 2; }
+    .col-md-3  { grid-column: span 3; }
+    .col-md-4  { grid-column: span 4; }
+    .col-md-5  { grid-column: span 5; }
+    .col-md-6  { grid-column: span 6; }
+    .col-md-7  { grid-column: span 7; }
+    .col-md-8  { grid-column: span 8; }
+    .col-md-9  { grid-column: span 9; }
+    .col-md-10 { grid-column: span 10; }
+    .col-md-11 { grid-column: span 11; }
+    .col-md-12 { grid-column: span 12; }
+}
+
+/* ---- Responsive: ≥1024px ---- */
+@media (min-width: 1024px) {
+    .grid--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    /* Grid genérico de 12 columnas para layouts complejos */
+    .grid--12 {
+        grid-template-columns: repeat(12, 1fr);
+    }
+
+    .col-lg-1  { grid-column: span 1; }
+    .col-lg-2  { grid-column: span 2; }
+    .col-lg-3  { grid-column: span 3; }
+    .col-lg-4  { grid-column: span 4; }
+    .col-lg-5  { grid-column: span 5; }
+    .col-lg-6  { grid-column: span 6; }
+    .col-lg-7  { grid-column: span 7; }
+    .col-lg-8  { grid-column: span 8; }
+    .col-lg-9  { grid-column: span 9; }
+    .col-lg-10 { grid-column: span 10; }
+    .col-lg-11 { grid-column: span 11; }
+    .col-lg-12 { grid-column: span 12; }
+}
+
+
+/* ==========================================================
+ * 5. PAGE HEADER (Título de página + acciones)
+ * ==========================================================
+ * Usado en la parte superior de cada pantalla:
+ *
+ *   ┌─────────────────────────────────────────┐
+ *   │  Título de Página          [+ Acción]   │
+ *   │  Descripción breve                      │
+ *   └─────────────────────────────────────────┘
+ *
+ * ========================================================== */
+
+.page-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-6);
+}
+
+.page-header__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+
+.page-header__title {
+    font-size: var(--text-xl);
+    font-weight: var(--font-bold);
+    color: var(--text-primary);
+    line-height: var(--leading-tight);
+}
+
+.page-header__description {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    max-width: 600px;
+}
+
+.page-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+    .page-header__title {
+        font-size: var(--text-2xl);
+    }
+}
+
+
+/* ==========================================================
+ * 6. SECCIONES DE CONTENIDO
+ * ========================================================== */
+
+/* Sección genérica con título */
+.section {
+    margin-bottom: var(--space-8);
+}
+
+.section__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+.section__title {
+    font-size: var(--text-lg);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+}
+
+.section__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Panel elevado (fondo blanco con sombra) */
+.panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+}
+
+.panel--no-padding {
+    padding: 0;
+}
+
+.panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: var(--space-4);
+}
+
+.panel__title {
+    font-size: var(--text-md);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+}
+
+.panel__body {
+    /* Contenido del panel */
+}
+
+.panel__footer {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .panel {
+        padding: var(--space-6);
+    }
+
+    .panel__header {
+        padding-bottom: var(--space-6);
+        margin-bottom: var(--space-6);
+    }
+
+    .panel__footer {
+        padding-top: var(--space-6);
+        margin-top: var(--space-6);
+    }
+}
+
+/* Divider */
+.divider {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: var(--space-6) 0;
+}
+
+/* Divider con texto */
+.divider--text {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    border: none;
+    margin: var(--space-6) 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.divider--text::before,
+.divider--text::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--border-color);
+}

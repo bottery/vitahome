@@ -1,0 +1,350 @@
+<?php
+/**
+ * VitaHome MVP 1.0 — Vista: Mi Perfil (Paciente)
+ * ============================================================
+ * Archivo:     views/paciente/perfil.php
+ * Layout:      main.php
+ * Épica 08:    Perfil de Paciente y Dependientes
+ *
+ * Variables:
+ *   $perfil        → Datos usuario + paciente
+ *   $beneficiarios → Dependientes del paciente
+ *   $direcciones   → Direcciones de atención
+ *   $ciudades      → Catálogo de ciudades
+ */
+
+$perfil        = $perfil ?? [];
+$beneficiarios = $beneficiarios ?? [];
+$direcciones   = $direcciones ?? [];
+$ciudades      = $ciudades ?? [];
+
+$parentescos = [
+    'hijo' => 'Hijo', 'hija' => 'Hija', 'padre' => 'Padre', 'madre' => 'Madre',
+    'conyuge' => 'Cónyuge', 'hermano' => 'Hermano', 'hermana' => 'Hermana', 'otro' => 'Otro'
+];
+$tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
+?>
+
+<div class="panel">
+    <div class="panel__header mb-6">
+        <h1 class="text-2xl font-bold text-primary">Mi Perfil</h1>
+        <p class="text-muted mt-1">Administra tus datos personales, dependientes y direcciones de atención.</p>
+    </div>
+
+    <!-- ==========================================
+         SECCIÓN 1: Datos Personales
+         ========================================== -->
+    <div class="panel mb-8">
+        <h2 class="text-xl font-semibold text-primary mb-4">Datos Personales</h2>
+
+        <form class="form" method="POST" action="<?= \Core\View::url('paciente/perfil/actualizar') ?>">
+            <?= \Core\View::csrf() ?>
+
+            <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                <div class="form-group">
+                    <label class="form-label">Nombre</label>
+                    <input class="form-input" type="text" value="<?= \Core\View::eAttr(($perfil['nombre'] ?? '') . ' ' . ($perfil['apellido'] ?? '')) ?>" disabled>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Correo</label>
+                    <input class="form-input" type="email" value="<?= \Core\View::eAttr($perfil['email'] ?? '') ?>" disabled>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Documento</label>
+                    <input class="form-input" type="text" value="<?= \Core\View::eAttr(($perfil['documento_tipo'] ?? '') . ' ' . ($perfil['documento_numero'] ?? '')) ?>" disabled>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-telefono">Teléfono</label>
+                    <input class="form-input" type="tel" id="perfil-telefono" name="telefono"
+                           value="<?= \Core\View::eAttr($perfil['telefono'] ?? '') ?>" placeholder="300 000 0000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-fnac">Fecha de nacimiento</label>
+                    <input class="form-input" type="date" id="perfil-fnac" name="fecha_nacimiento"
+                           value="<?= \Core\View::eAttr($perfil['fecha_nacimiento'] ?? '') ?>" max="<?= date('Y-m-d') ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-genero">Género</label>
+                    <select class="form-input" id="perfil-genero" name="genero">
+                        <option value="">— Seleccionar —</option>
+                        <option value="F" <?= ($perfil['genero'] ?? '') === 'F' ? 'selected' : '' ?>>Femenino</option>
+                        <option value="M" <?= ($perfil['genero'] ?? '') === 'M' ? 'selected' : '' ?>>Masculino</option>
+                        <option value="O" <?= ($perfil['genero'] ?? '') === 'O' ? 'selected' : '' ?>>Otro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-sangre">Tipo de sangre</label>
+                    <select class="form-input" id="perfil-sangre" name="tipo_sangre">
+                        <option value="">— Seleccionar —</option>
+                        <?php foreach (['O+','O-','A+','A-','B+','B-','AB+','AB-'] as $ts): ?>
+                            <option value="<?= $ts ?>" <?= ($perfil['tipo_sangre'] ?? '') === $ts ? 'selected' : '' ?>><?= $ts ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-grid gap-4 mt-4" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                <div class="form-group">
+                    <label class="form-label" for="perfil-alergias">Alergias</label>
+                    <textarea class="form-input" id="perfil-alergias" name="alergias" rows="2"
+                              placeholder="Ej: penicilina, mariscos..."><?= \Core\View::e($perfil['alergias'] ?? '') ?></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-condiciones">Condiciones preexistentes</label>
+                    <textarea class="form-input" id="perfil-condiciones" name="condiciones_preexistentes" rows="2"
+                              placeholder="Ej: hipertensión, diabetes..."><?= \Core\View::e($perfil['condiciones_preexistentes'] ?? '') ?></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-ce-nombre">Contacto de emergencia</label>
+                    <input class="form-input mb-2" type="text" id="perfil-ce-nombre" name="contacto_emergencia_nombre"
+                           value="<?= \Core\View::eAttr($perfil['contacto_emergencia_nombre'] ?? '') ?>" placeholder="Nombre completo">
+                    <input class="form-input" type="tel" name="contacto_emergencia_telefono"
+                           value="<?= \Core\View::eAttr($perfil['contacto_emergencia_telefono'] ?? '') ?>" placeholder="Teléfono">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn--primary mt-4">Guardar cambios</button>
+        </form>
+    </div>
+
+    <!-- ==========================================
+         SECCIÓN 2: Dependientes (Beneficiarios)
+         ========================================== -->
+    <div class="panel mb-8">
+        <h2 class="text-xl font-semibold text-primary mb-4">Mis Dependientes</h2>
+
+        <?php if (empty($beneficiarios)): ?>
+            <div class="empty-state py-6">
+                <div class="empty-state__icon">👨‍👩‍👧</div>
+                <p class="empty-state__desc">Aún no has registrado dependientes. Agrégalos para solicitar servicios en su nombre.</p>
+            </div>
+        <?php else: ?>
+            <div style="overflow-x:auto;">
+                <table class="perfil-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Documento</th>
+                            <th>Parentesco</th>
+                            <th>Nacimiento</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($beneficiarios as $b): ?>
+                        <tr>
+                            <td><?= \Core\View::e($b['nombre'] . ' ' . $b['apellido']) ?></td>
+                            <td><?= \Core\View::e($b['documento_tipo'] . ' ' . $b['documento_numero']) ?></td>
+                            <td><?= \Core\View::e($parentescos[$b['parentesco']] ?? $b['parentesco']) ?></td>
+                            <td><?= \Core\View::e($b['fecha_nacimiento'] ?? '—') ?></td>
+                            <td>
+                                <span class="badge <?= $b['activo'] ? 'badge--success' : 'badge--muted' ?>">
+                                    <?= $b['activo'] ? 'Activo' : 'Inactivo' ?>
+                                </span>
+                            </td>
+                            <td>
+                                <form method="POST" action="<?= \Core\View::url('paciente/beneficiarios/toggle') ?>" style="display:inline;">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$b['id'] ?>">
+                                    <button type="submit" class="btn btn--sm btn--outline">
+                                        <?= $b['activo'] ? 'Desactivar' : 'Reactivar' ?>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <details class="mt-4">
+            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar dependiente</summary>
+            <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/beneficiarios/crear') ?>">
+                <?= \Core\View::csrf() ?>
+                <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Nombre</label>
+                        <input class="form-input" type="text" name="nombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Apellido</label>
+                        <input class="form-input" type="text" name="apellido" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Tipo de documento</label>
+                        <select class="form-input" name="documento_tipo" required>
+                            <?php foreach ($tiposDocumento as $td): ?>
+                                <option value="<?= $td ?>"><?= $td ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Número de documento</label>
+                        <input class="form-input" type="text" name="documento_numero" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Parentesco</label>
+                        <select class="form-input" name="parentesco" required>
+                            <?php foreach ($parentescos as $val => $label): ?>
+                                <option value="<?= $val ?>"><?= $label ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha de nacimiento</label>
+                        <input class="form-input" type="date" name="fecha_nacimiento" max="<?= date('Y-m-d') ?>">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Género</label>
+                        <select class="form-input" name="genero">
+                            <option value="">— Seleccionar —</option>
+                            <option value="F">Femenino</option>
+                            <option value="M">Masculino</option>
+                            <option value="O">Otro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Alergias</label>
+                        <input class="form-input" type="text" name="alergias">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary mt-4">Registrar dependiente</button>
+            </form>
+        </details>
+    </div>
+
+    <!-- ==========================================
+         SECCIÓN 3: Direcciones
+         ========================================== -->
+    <div class="panel">
+        <h2 class="text-xl font-semibold text-primary mb-4">Mis Direcciones</h2>
+
+        <?php if (empty($direcciones)): ?>
+            <div class="empty-state py-6">
+                <div class="empty-state__icon">📍</div>
+                <p class="empty-state__desc">Registra al menos una dirección para solicitar servicios a domicilio.</p>
+            </div>
+        <?php else: ?>
+            <div style="overflow-x:auto;">
+                <table class="perfil-table">
+                    <thead>
+                        <tr>
+                            <th>Etiqueta</th>
+                            <th>Dirección</th>
+                            <th>Ciudad</th>
+                            <th>Barrio</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($direcciones as $d): ?>
+                        <tr>
+                            <td>
+                                <?= \Core\View::e($d['etiqueta'] ?? 'Dirección') ?>
+                                <?php if ($d['principal']): ?>
+                                    <span class="badge badge--info">Principal</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= \Core\View::e($d['direccion'] . ($d['complemento'] ? ' — ' . $d['complemento'] : '')) ?></td>
+                            <td><?= \Core\View::e($d['ciudad']) ?></td>
+                            <td><?= \Core\View::e($d['barrio'] ?? '—') ?></td>
+                            <td>
+                                <span class="badge <?= $d['activo'] ? 'badge--success' : 'badge--muted' ?>">
+                                    <?= $d['activo'] ? 'Activa' : 'Inactiva' ?>
+                                </span>
+                            </td>
+                            <td style="white-space:nowrap;">
+                                <?php if ($d['activo'] && !$d['principal']): ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/direcciones/principal') ?>" style="display:inline;">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                                    <button type="submit" class="btn btn--sm btn--outline">Hacer principal</button>
+                                </form>
+                                <?php endif; ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/direcciones/toggle') ?>" style="display:inline;">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                                    <button type="submit" class="btn btn--sm btn--outline">
+                                        <?= $d['activo'] ? 'Desactivar' : 'Reactivar' ?>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <details class="mt-4">
+            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar dirección</summary>
+            <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/direcciones/crear') ?>">
+                <?= \Core\View::csrf() ?>
+                <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    <div class="form-group">
+                        <label class="form-label">Etiqueta</label>
+                        <input class="form-input" type="text" name="etiqueta" placeholder="Casa, Oficina...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Dirección</label>
+                        <input class="form-input" type="text" name="direccion" placeholder="Calle 10 # 20-30" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Complemento</label>
+                        <input class="form-input" type="text" name="complemento" placeholder="Apto 501, Torre B...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Ciudad</label>
+                        <select class="form-input" name="ciudad_id" required>
+                            <option value="">— Seleccionar —</option>
+                            <?php foreach ($ciudades as $c): ?>
+                                <option value="<?= (int)$c['id'] ?>"><?= \Core\View::e($c['nombre']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Barrio</label>
+                        <input class="form-input" type="text" name="barrio">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Indicaciones</label>
+                        <input class="form-input" type="text" name="indicaciones" placeholder="Portería, referencias...">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary mt-4">Registrar dirección</button>
+            </form>
+        </details>
+    </div>
+</div>
+
+<style>
+.perfil-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.perfil-table th, .perfil-table td {
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+.perfil-table th {
+    color: var(--color-text-muted, #64748b);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+.badge--success { background: #dcfce7; color: #166534; }
+.badge--muted   { background: #e2e8f0; color: #475569; }
+.badge--info    { background: #e0f2fe; color: #075985; }
+</style>

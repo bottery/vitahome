@@ -1,0 +1,28 @@
+# ============================================================
+# VitaHome — .gitignore
+# ============================================================
+
+# Logs y datos de runtime
+storage/logs/*.log
+storage/rate_limits/
+
+# Cookies de sesión de pruebas (nunca versionar)
+cookie*.txt
+cookie*.txt_manual
+storage/adjuntos/*
+!storage/adjuntos/.htaccess
+
+# Dependencias (si en el futuro se usa Composer/npm)
+vendor/
+node_modules/
+
+# Configuración local / secretos
+.env
+config/*.local.php
+
+# Sistema operativo / editores
+Thumbs.db
+.DS_Store
+*.swp
+.idea/
+.vscode/

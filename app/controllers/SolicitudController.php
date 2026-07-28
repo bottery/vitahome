@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Services\SolicitudService;
+use App\Models\Paciente;
+use App\Helpers\SessionHelper;
+use Core\Csrf;
+use Core\Controller;
+
+class SolicitudController extends Controller
+{
+    private SolicitudService $solicitudService;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->solicitudService = new SolicitudService();
+    }
+
+    /**
+     * Muestra el formulario para crear una nueva solicitud
+     * GET /paciente/solicitar
+     */
+    public function showCreateForm(): void
+    {
+        // 1. Validar Rol
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) { // 1 = paciente
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        // 2. Obtener paciente ID
+        $pacienteModel = new Paciente();
+        $pacienteData = $pacienteModel->findByUsuarioId((int)$usuario['id']);
+
+        if (!$pacienteData) {
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        // 3. Obtener catálogos reales mediante el servicio autorizado (Arquitectura MVC limpia)
+        $catalogos = $this->solicitudService->getCatalogosParaSolicitud((int)$pacienteData['id']);
+
+        // Datos para el frontend
+        $data = [
+            'title' => 'Solicitar Servicio',
+            'breadcrumb' => [
+                ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
+                ['label' => 'Solicitar Servicio']
+            ],
+            'especialidades' => $catalogos['especialidades'],
+            'modalidades'    => $catalogos['modalidades'],
+            'direcciones'    => $catalogos['direcciones'],
+            'beneficiarios'  => $catalogos['beneficiarios'],
+        ];
+
+        $this->view('paciente/solicitar', $data, 'main');
+    }
+
+    /**
+     * Procesa la creación de una solicitud
+
+     * POST /paciente/solicitudes/crear
+     */
+    public function create(): void
+    {
+        // 1. Validar método
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->respondOrRedirect(false, 'Método no permitido.', [], '/paciente/solicitudes', 405);
+            return;
+        }
+
+        // 2. Validar CSRF
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!Csrf::isValid($csrfToken)) {
+            $this->respondOrRedirect(false, 'Token de seguridad inválido.', [], '/paciente/solicitudes', 403);
+            return;
+        }
+
+        // 3. Validar Rol (El router/middleware ya debería hacerlo, doble seguridad)
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) { // 1 = paciente
+            $this->respondOrRedirect(false, 'Acceso denegado.', [], '/auth/login', 403);
+            return;
+        }
+
+        // 4. Obtener ID interno del paciente
+        $pacienteModel = new Paciente();
+        $pacienteData = $pacienteModel->findByUsuarioId((int)$usuario['id']);
+        
+        if (!$pacienteData) {
+            $this->respondOrRedirect(false, 'No se encontró el perfil de paciente.', [], '/auth/login', 404);
+            return;
+        }
+
+        // 5. Ejecutar servicio
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+
+        $result = $this->solicitudService->createSolicitud(
+            (int)$usuario['id'],
+            (int)$pacienteData['id'],
+            $_POST,
+            $ip,
+            $userAgent
+        );
+
+        // 6. Responder según resultado y tipo de petición
+        if ($result['success']) {
+            $msg = $result['message'] . ' Código de seguimiento: ' . ($result['data']['codigo'] ?? '');
+            $this->flash('success', $msg);
+            $this->respondOrRedirect(true, $msg, $result['data'] ?? [], '/pagos/checkout?id=' . $result['data']['pago_id']);
+        } else {
+            // Manejar errores como string para Flash
+            $errorMsg = $result['message'];
+            if (!empty($result['errors'])) {
+                // Solo adjuntar los errores si es redirect, para JSON se devuelven en el campo errors
+                $errorValues = [];
+                foreach ($result['errors'] as $field => $messages) {
+                    if (is_array($messages)) {
+                        $errorValues = array_merge($errorValues, $messages);
+                    } else {
+                        $errorValues[] = $messages;
+                    }
+                }
+                $errorMsg .= ' ' . implode(' ', $errorValues);
+            }
+            $this->flash('error', $errorMsg);
+            
+            // Retornar al formulario con los datos ingresados
+            foreach ($_POST as $key => $value) {
+                if ($key !== 'password' && $key !== 'csrf_token' && is_string($value)) {
+                    $this->flash('old_' . $key, $value);
+                }
+            }
+            
+            $this->respondOrRedirect(false, $result['message'], ['errors' => $result['errors'] ?? []], '/paciente/solicitar', 400);
+        }
+    }
+
+    /**
+     * Lista las solicitudes del paciente
+     * GET /paciente/solicitudes
+     */
+    public function index(): void
+    {
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) { 
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        $result = $this->solicitudService->getListByPaciente((int)$usuario['id']);
+
+        if (!$result['success']) {
+            $this->flash('error', $result['message']);
+            $this->redirect('/paciente/dashboard');
+            return;
+        }
+
+        $data = [
+            'title' => 'Mis Solicitudes',
+            'solicitudes' => $result['data'],
+            'breadcrumb' => [
+                ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
+                ['label' => 'Mis Solicitudes']
+            ]
+        ];
+
+        $this->view('paciente/solicitudes/index', $data, 'main');
+    }
+
+    /**
+     * Muestra el detalle de una solicitud
+     * GET /paciente/solicitudes/detalle?id=X
+     */
+    public function show(): void
+    {
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) { 
+            $this->redirect('/auth/login');
+            return;
+        }
+
+        $id = (int)$this->get('id');
+        if ($id <= 0) {
+            $this->redirect('/paciente/solicitudes');
+            return;
+        }
+
+        $result = $this->solicitudService->getDetalleByPaciente($id, (int)$usuario['id']);
+
+        if (!$result['success']) {
+            $this->flash('error', $result['message']);
+            $this->redirect('/paciente/solicitudes');
+            return;
+        }
+
+        $data = [
+            'title' => 'Detalle de Solicitud',
+            'solicitud' => $result['data'],
+            'breadcrumb' => [
+                ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
+                ['label' => 'Mis Solicitudes', 'url' => 'paciente/solicitudes'],
+                ['label' => 'Detalle ' . $result['data']['codigo']]
+            ]
+        ];
+
+        $this->view('paciente/solicitudes/detalle', $data, 'main');
+    }
+
+    /**
+     * Helpers para manejar la respuesta dual (AJAX JSON vs Redirección MVC)
+     */
+    private function isAjaxRequest(): bool
+    {
+        return isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+    }
+
+    private function respondOrRedirect(bool $success, string $message, array $data = [], string $redirectUrl = '/', int $statusCode = 200): void
+    {
+        if ($this->isAjaxRequest()) {
+            http_response_code($statusCode);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'success' => $success,
+                'message' => $message,
+                'data'    => $data['data'] ?? $data, // Flatten data si es necesario
+                'errors'  => $data['errors'] ?? null
+            ]);
+            exit;
+        }
+
+        $this->redirect($redirectUrl);
+    }
+}

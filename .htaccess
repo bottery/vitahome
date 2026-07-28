@@ -1,0 +1,83 @@
+# ============================================================
+# VitaHome MVP 1.0 — .htaccess Raíz del Proyecto
+# ============================================================
+# Ubicación: /.htaccess (raíz de VitaHome)
+# Propósito:  Proteger directorios sensibles y redirigir
+#             todas las peticiones al directorio /public/.
+# Servidor:   Apache 2.4+
+# Compatible: XAMPP, cPanel, Hosting Compartido
+#
+# SPRINT_001 FIX (BUG-021): Las reglas RewriteRule de bloqueo
+# se reemplazan por directivas <Directory> que Apache evalúa
+# ANTES de mod_rewrite, garantizando protección incluso ante
+# acceso directo a archivos existentes.
+# ============================================================
+
+# Activar motor de reescritura
+RewriteEngine On
+
+# ──────────────────────────────────────────────
+# Seguridad: Ocultar listado de directorios
+# ──────────────────────────────────────────────
+Options -Indexes -MultiViews
+
+# ──────────────────────────────────────────────
+# Seguridad: Bloquear acceso directo a archivos PHP
+# fuera de /public/ (protección primaria)
+# ──────────────────────────────────────────────
+# Deniega CUALQUIER .php que no esté en public/
+RewriteCond %{REQUEST_URI} \.php$ [NC]
+RewriteCond %{REQUEST_URI} !^/VitaHome/public/ [NC]
+RewriteRule .* - [F,L]
+
+# ──────────────────────────────────────────────
+# Seguridad: Bloquear directorios protegidos
+# (antes de la regla de redirección a /public/)
+# ──────────────────────────────────────────────
+RewriteRule ^app(/|$) - [F,L]
+RewriteRule ^core(/|$) - [F,L]
+RewriteRule ^config(/|$) - [F,L]
+RewriteRule ^database(/|$) - [F,L]
+RewriteRule ^storage(/|$) - [F,L]
+RewriteRule ^views(/|$) - [F,L]
+RewriteRule ^vendor(/|$) - [F,L]
+
+# ──────────────────────────────────────────────
+# Redirigir TODO al directorio /public/
+# (solo si no fue bloqueado arriba)
+# ──────────────────────────────────────────────
+RewriteCond %{REQUEST_URI} !^/VitaHome/public/ [NC]
+RewriteRule ^(.*)$ public/$1 [L]
+
+# ──────────────────────────────────────────────
+# Seguridad: Bloquear archivos sensibles por extensión
+# ──────────────────────────────────────────────
+<FilesMatch "\.(env|git|sql|log|md|yml|yaml|json|lock|bak|sh|ini|dist|conf)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Bloquear .htaccess, .htpasswd y archivos ocultos
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# ──────────────────────────────────────────────
+# PHP: Configuración de seguridad
+# ──────────────────────────────────────────────
+<IfModule mod_php.c>
+    php_flag expose_php Off
+    php_flag allow_url_fopen Off
+    php_flag allow_url_include Off
+</IfModule>

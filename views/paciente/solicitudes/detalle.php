@@ -1,0 +1,229 @@
+<?php
+/**
+ * VitaHome MVP 1.0 — Vista: Detalle de Solicitud (Paciente)
+ * ============================================================
+ * Archivo:     views/paciente/solicitudes/detalle.php
+ * Layout:      main.php
+ * Descripción: Muestra toda la información de una solicitud
+ *              específica.
+ *
+ * Variables recibidas del Controller:
+ *   $solicitud → Array con toda la info de la solicitud y relaciones
+ *   $title     → Título de la vista
+ *
+ * @package Views\Paciente
+ * @version 1.0.0
+ * @author  Frontend PWA VitaHome
+ */
+
+$solicitud = $solicitud ?? [];
+
+if (empty($solicitud)) {
+    echo '<div class="alert alert--error">No se encontró la información de la solicitud.</div>';
+    return;
+}
+
+/**
+ * Helper para badge
+ */
+if (!function_exists('getBadgeClass')) {
+    function getBadgeClass(string $estado): string {
+        $slug = strtolower(str_replace(' ', '-', trim($estado)));
+        return 'badge--' . $slug;
+    }
+}
+
+$estadoNom = $solicitud['estado'] ?? 'Desconocido';
+$estadoPagoNom = $solicitud['estado_pago'] ?? 'Pendiente';
+$valorTotal = (float)($solicitud['valor_total'] ?? 0);
+$valorPagado = (float)($solicitud['valor_pagado'] ?? 0);
+$saldoPendiente = max(0, $valorTotal - $valorPagado);
+
+// Asumimos que el backend provee un array 'historial_estados' para el timeline
+$historial = $solicitud['historial_estados'] ?? [];
+?>
+
+<!-- Header / Titulo de página y Acciones -->
+<div class="d-flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-primary">Solicitud #<?= \Core\View::e($solicitud['codigo'] ?? '') ?></h1>
+        <div class="mt-2 d-flex items-center gap-2">
+            <span class="badge <?= getBadgeClass($estadoNom) ?>"><?= \Core\View::e($estadoNom) ?></span>
+            <span class="text-muted text-sm"><?= \Core\View::e($solicitud['fecha_solicitud'] ?? '') ?> a las <?= \Core\View::e(substr($solicitud['hora_inicio'] ?? '', 0, 5)) ?></span>
+        </div>
+    </div>
+    
+    <?php if (!empty($solicitud['puede_cancelar'])): ?>
+        <button type="button" class="btn btn--outline-error hidden-mobile" onclick="alert('Funcionalidad de cancelación no implementada en este sprint.')">
+            Cancelar Solicitud
+        </button>
+    <?php endif; ?>
+</div>
+
+<!-- Layout Principal: 2 columnas en Desktop, 1 en Mobile -->
+<div class="d-grid md-gap-6 gap-4" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    
+    <!-- Columna Izquierda: Información General & Timeline -->
+    <div class="d-flex flex-col gap-4 md-gap-6">
+        
+        <!-- Información General -->
+        <div class="panel">
+            <div class="panel__header">
+                <h2 class="text-lg font-semibold text-primary">Información General</h2>
+            </div>
+            <div class="panel__body d-flex flex-col gap-3">
+                <div class="d-flex justify-between">
+                    <span class="text-secondary font-medium">Especialidad:</span>
+                    <span class="text-primary text-right"><?= \Core\View::e($solicitud['especialidad'] ?? 'N/A') ?></span>
+                </div>
+                <div class="d-flex justify-between">
+                    <span class="text-secondary font-medium">Modalidad:</span>
+                    <span class="text-primary text-right"><?= \Core\View::e($solicitud['modalidad'] ?? 'N/A') ?></span>
+                </div>
+                <?php if (!empty($solicitud['direccion'])): ?>
+                    <div class="d-flex justify-between">
+                        <span class="text-secondary font-medium">Dirección:</span>
+                        <span class="text-primary text-right"><?= \Core\View::e($solicitud['direccion']) ?></span>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($solicitud['beneficiario_nombre'])): ?>
+                    <div class="d-flex justify-between">
+                        <span class="text-secondary font-medium">Beneficiario:</span>
+                        <span class="text-primary text-right"><?= \Core\View::e($solicitud['beneficiario_nombre']) ?></span>
+                    </div>
+                <?php else: ?>
+                    <div class="d-flex justify-between">
+                        <span class="text-secondary font-medium">Paciente:</span>
+                        <span class="text-primary text-right">Titular (Yo)</span>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (!empty($solicitud['motivo_consulta'])): ?>
+                    <div class="mt-2">
+                        <span class="text-secondary font-medium d-block mb-1">Motivo de Consulta:</span>
+                        <p class="text-sm text-muted bg-gray-50 p-3 rounded-md"><?= \Core\View::e($solicitud['motivo_consulta']) ?></p>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($solicitud['notas_paciente'])): ?>
+                    <div class="mt-2">
+                        <span class="text-secondary font-medium d-block mb-1">Observaciones adicionales:</span>
+                        <p class="text-sm text-muted bg-gray-50 p-3 rounded-md"><?= \Core\View::e($solicitud['notas_paciente']) ?></p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Información del Profesional -->
+        <div class="panel">
+            <div class="panel__header">
+                <h2 class="text-lg font-semibold text-primary">Profesional Asignado</h2>
+            </div>
+            <div class="panel__body">
+                <?php if (!empty($solicitud['profesional_nombre'])): ?>
+                    <div class="d-flex items-center gap-4">
+                        <div class="avatar avatar--lg">
+                            <?= \Core\View::e(mb_strtoupper(mb_substr($solicitud['profesional_nombre'], 0, 1))) ?>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-md"><?= \Core\View::e($solicitud['profesional_nombre']) ?></h3>
+                            <p class="text-sm text-secondary"><?= \Core\View::e($solicitud['especialidad'] ?? '') ?></p>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div class="empty-state py-4">
+                        <p class="text-sm text-muted">Aún no se ha asignado un profesional a esta solicitud.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Columna Derecha: Finanzas & Historial -->
+    <div class="d-flex flex-col gap-4 md-gap-6">
+
+        <!-- Información Financiera -->
+        <div class="panel">
+            <div class="panel__header">
+                <h2 class="text-lg font-semibold text-primary">Información Financiera</h2>
+            </div>
+            <div class="panel__body d-flex flex-col gap-3">
+                <div class="d-flex justify-between items-center mb-2">
+                    <span class="text-secondary font-medium">Estado del Pago:</span>
+                    <span class="badge <?= getBadgeClass($estadoPagoNom) ?>"><?= \Core\View::e($estadoPagoNom) ?></span>
+                </div>
+                
+                <div class="d-flex justify-between">
+                    <span class="text-secondary font-medium">Valor Total:</span>
+                    <span class="font-semibold text-md">$<?= number_format($valorTotal, 2) ?></span>
+                </div>
+                
+                <div class="d-flex justify-between">
+                    <span class="text-secondary font-medium">Valor Pagado:</span>
+                    <span class="font-semibold text-success">$<?= number_format($valorPagado, 2) ?></span>
+                </div>
+                
+                <div class="divider-h my-1" style="height:1px; background-color:var(--border-color);"></div>
+
+                <div class="d-flex justify-between">
+                    <span class="font-bold text-primary">Saldo Pendiente:</span>
+                    <span class="font-bold text-lg <?= $saldoPendiente > 0 ? 'text-error' : 'text-success' ?>">
+                        $<?= number_format($saldoPendiente, 2) ?>
+                    </span>
+                </div>
+
+                <?php if ($saldoPendiente > 0): ?>
+                    <div class="mt-4">
+                        <button class="btn btn--primary btn--block">Pagar Saldo</button>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Timeline Historial de Estados -->
+        <div class="panel">
+            <div class="panel__header">
+                <h2 class="text-lg font-semibold text-primary">Historial de Estados</h2>
+            </div>
+            <div class="panel__body">
+                <?php if (!empty($historial)): ?>
+                    <ul class="steps" style="flex-direction: column; gap: var(--space-4);">
+                        <?php foreach ($historial as $index => $hito): ?>
+                            <?php 
+                                // El primer elemento es el más reciente en lógica descendente, pero asumimos orden cronológico (más viejo primero).
+                                // Simularemos "completed" para todos excepto el último (activo).
+                                $isLast = $index === count($historial) - 1;
+                                $stepClass = $isLast ? 'steps__item--active' : 'steps__item--completed';
+                            ?>
+                            <li class="steps__item <?= $stepClass ?>" style="display: flex; gap: var(--space-3); flex: none; align-items: flex-start;">
+                                <div class="steps__number"></div>
+                                <div class="steps__label text-left">
+                                    <div class="font-semibold text-sm"><?= \Core\View::e($hito['estado_nuevo'] ?? 'Cambio de Estado') ?></div>
+                                    <div class="text-xs text-muted mt-1">
+                                        <?= \Core\View::e($hito['fecha'] ?? '') ?> 
+                                        <?php if (!empty($hito['motivo'])): ?>
+                                            - <?= \Core\View::e($hito['motivo']) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="text-sm text-muted">No hay historial disponible.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Botón Cancelar Mobile -->
+<?php if (!empty($solicitud['puede_cancelar'])): ?>
+    <div class="mt-6 visible-mobile">
+        <button type="button" class="btn btn--outline-error btn--block" onclick="alert('Funcionalidad de cancelación no implementada en este sprint.')">
+            Cancelar Solicitud
+        </button>
+    </div>
+<?php endif; ?>

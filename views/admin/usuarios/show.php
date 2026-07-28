@@ -1,0 +1,198 @@
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1 class="dashboard-title">Detalle de Usuario</h1>
+        <p class="dashboard-subtitle">Vista de perfil (solo lectura).</p>
+    </div>
+    <a href="?route=admin/usuarios" class="btn-action" style="background-color: var(--color-text-muted, #64748b);">&laquo; Volver al Listado</a>
+</div>
+
+<?php 
+// Renderizar posibles mensajes de error o éxito
+if (\Core\Session::hasFlash('success')): ?>
+    <div class="alert alert-success">
+        <?= \Core\Session::getFlash('success') ?>
+    </div>
+<?php endif; ?>
+
+<?php if (\Core\Session::hasFlash('error')): ?>
+    <div class="alert alert-error">
+        <?= \Core\Session::getFlash('error') ?>
+    </div>
+<?php endif; ?>
+
+<div class="user-drawer">
+    <div class="drawer-grid">
+        <!-- Bloque Información Personal -->
+        <div class="drawer-card">
+            <h3 class="drawer-card-title">Información Personal</h3>
+            <ul class="info-list">
+                <li><span class="info-label">ID Sistema:</span> <span class="info-value">#<?= htmlspecialchars((string)$usuario['id']) ?></span></li>
+                <li><span class="info-label">Nombre Completo:</span> <span class="info-value"><?= htmlspecialchars($usuario['nombre'] . ' ' . $usuario['apellido']) ?></span></li>
+                <li><span class="info-label">Email:</span> <span class="info-value"><?= htmlspecialchars($usuario['email']) ?></span></li>
+                <li><span class="info-label">Documento:</span> <span class="info-value"><?= htmlspecialchars($usuario['documento_tipo'] . ' ' . $usuario['documento_numero']) ?></span></li>
+                <li><span class="info-label">Teléfono:</span> <span class="info-value"><?= htmlspecialchars((string)$usuario['telefono']) ?: 'No registrado' ?></span></li>
+            </ul>
+        </div>
+
+        <!-- Bloque Información del Sistema -->
+        <div class="drawer-card">
+            <h3 class="drawer-card-title">Datos del Sistema</h3>
+            <ul class="info-list">
+                <li>
+                    <span class="info-label">Rol:</span> 
+                    <span class="role-badge role-<?= strtolower($usuario['rol_nombre']) ?>">
+                        <?= htmlspecialchars(ucfirst($usuario['rol_nombre'])) ?>
+                    </span>
+                </li>
+                <li>
+                    <span class="info-label">Estado:</span> 
+                    <?php if ($usuario['activo']): ?>
+                        <span class="status-badge status-active">Activo</span>
+                    <?php else: ?>
+                        <span class="status-badge status-inactive">Inactivo</span>
+                    <?php endif; ?>
+                </li>
+                <li><span class="info-label">Fecha de Registro:</span> <span class="info-value"><?= htmlspecialchars((string)$usuario['fecha_creacion']) ?></span></li>
+                <li><span class="info-label">Último Login:</span> <span class="info-value"><?= htmlspecialchars((string)$usuario['ultimo_login']) ?: 'Nunca ha iniciado sesión' ?></span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Acciones Administrativas -->
+    <div class="drawer-card mt-2">
+        <h3 class="drawer-card-title">Acciones Administrativas</h3>
+        <p class="drawer-help-text">Las acciones realizadas son registradas obligatoriamente en el log de auditoría del sistema.</p>
+        
+        <div class="action-buttons">
+            <!-- Formulario Activar / Desactivar -->
+            <form action="?route=admin/usuarios/toggle" method="POST" onsubmit="return confirm('¿Está seguro de cambiar el estado operativo de este usuario? Si es un profesional o paciente con solicitudes activas, el sistema bloqueará la acción.');">
+                <?= \Core\Csrf::tokenField() ?>
+                <input type="hidden" name="id" value="<?= htmlspecialchars((string)$usuario['id']) ?>">
+                <?php if ($usuario['activo']): ?>
+                    <button type="submit" class="btn-action btn-danger">Desactivar Usuario</button>
+                <?php else: ?>
+                    <button type="submit" class="btn-action btn-success">Activar Usuario</button>
+                <?php endif; ?>
+            </form>
+
+            <!-- Formulario Restablecer Contraseña -->
+            <form action="?route=admin/usuarios/reset" method="POST" onsubmit="return confirm('¿Está seguro de restablecer la contraseña? Se generará una contraseña criptográficamente segura de forma automática. La contraseña actual se perderá para siempre.');">
+                <?= \Core\Csrf::tokenField() ?>
+                <input type="hidden" name="id" value="<?= htmlspecialchars((string)$usuario['id']) ?>">
+                <button type="submit" class="btn-action btn-warning">Restablecer Contraseña</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Reutilizamos variables del layout principal y agregamos específicas */
+.dashboard-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+.dashboard-title { font-size: 1.8rem; color: var(--color-primary, #0F4C81); margin: 0; }
+.dashboard-subtitle { color: var(--color-text-muted, #64748b); margin-top: 0.5rem; }
+
+.alert {
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+}
+.alert-success { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.alert-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+.user-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+.drawer-card {
+    background: #fff;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.drawer-card-title {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    color: var(--color-text-dark, #334155);
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 0.5rem;
+}
+.info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.info-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed #e2e8f0;
+    padding-bottom: 0.5rem;
+}
+.info-list li:last-child {
+    border-bottom: none;
+}
+.info-label {
+    font-weight: 600;
+    color: var(--color-text-muted, #64748b);
+}
+.info-value {
+    color: var(--color-text-dark, #334155);
+    font-weight: 500;
+}
+
+.role-badge { padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.role-paciente { background: #e0e7ff; color: #4338ca; }
+.role-profesional { background: #dcfce7; color: #15803d; }
+.role-coordinador { background: #fef9c3; color: #a16207; }
+.role-admin { background: #fee2e2; color: #b91c1c; }
+
+.status-badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+.status-active { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.status-inactive { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+.drawer-help-text {
+    font-size: 0.9rem;
+    color: var(--color-text-muted, #64748b);
+    margin-bottom: 1.5rem;
+}
+.action-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.btn-action {
+    display: inline-block;
+    padding: 0.6rem 1.2rem;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+}
+.btn-danger { background-color: #ef4444; }
+.btn-danger:hover { background-color: #dc2626; }
+.btn-success { background-color: #10b981; }
+.btn-success:hover { background-color: #059669; }
+.btn-warning { background-color: #f59e0b; color: #fff; }
+.btn-warning:hover { background-color: #d97706; }
+.mt-2 { margin-top: 1.5rem; }
+</style>

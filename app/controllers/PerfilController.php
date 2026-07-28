@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use Core\Controller;
+use Core\Session;
+use App\Services\PerfilPacienteService;
+
+/**
+ * VitaHome MVP 1.0 — Perfil de Paciente y Dependientes (Épica 08)
+ *
+ * Acciones:
+ *   index()                    → GET  paciente/perfil
+ *   postActualizar()           → POST paciente/perfil/actualizar
+ *   postBeneficiarioCrear()    → POST paciente/beneficiarios/crear
+ *   postBeneficiarioToggle()   → POST paciente/beneficiarios/toggle
+ *   postDireccionCrear()       → POST paciente/direcciones/crear
+ *   postDireccionToggle()      → POST paciente/direcciones/toggle
+ *   postDireccionPrincipal()   → POST paciente/direcciones/principal
+ */
+class PerfilController extends Controller
+{
+    private PerfilPacienteService $perfilService;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->perfilService = new PerfilPacienteService();
+    }
+
+    /**
+     * GET paciente/perfil
+     */
+    public function index(): void
+    {
+        $usuario = Session::getUser();
+        $data = $this->perfilService->getPerfilCompleto((int)$usuario['id']);
+
+        if (!$data) {
+            $this->flash('error', 'No se encontró tu perfil de paciente.');
+            $this->redirect('paciente/dashboard');
+            return;
+        }
+
+        $this->view('paciente/perfil', [
+            'title'         => 'Mi Perfil',
+            'perfil'        => $data['perfil'],
+            'beneficiarios' => $data['beneficiarios'],
+            'direcciones'   => $data['direcciones'],
+            'ciudades'      => $data['ciudades'],
+            'breadcrumb'    => [
+                ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
+                ['label' => 'Mi Perfil']
+            ]
+        ], 'main');
+    }
+
+    /**
+     * POST paciente/perfil/actualizar
+     */
+    public function postActualizar(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->actualizarDatos((int)$usuario['id'], $_POST);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    /**
+     * POST paciente/beneficiarios/crear
+     */
+    public function postBeneficiarioCrear(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->crearBeneficiario((int)$usuario['id'], $_POST);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    /**
+     * POST paciente/beneficiarios/toggle
+     */
+    public function postBeneficiarioToggle(): void
+    {
+        $usuario = Session::getUser();
+        $beneficiarioId = (int)($_POST['id'] ?? 0);
+        $result = $this->perfilService->toggleBeneficiario((int)$usuario['id'], $beneficiarioId);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    /**
+     * POST paciente/direcciones/crear
+     */
+    public function postDireccionCrear(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->crearDireccion((int)$usuario['id'], $_POST);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    /**
+     * POST paciente/direcciones/toggle
+     */
+    public function postDireccionToggle(): void
+    {
+        $usuario = Session::getUser();
+        $direccionId = (int)($_POST['id'] ?? 0);
+        $result = $this->perfilService->toggleDireccion((int)$usuario['id'], $direccionId);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    /**
+     * POST paciente/direcciones/principal
+     */
+    public function postDireccionPrincipal(): void
+    {
+        $usuario = Session::getUser();
+        $direccionId = (int)($_POST['id'] ?? 0);
+        $result = $this->perfilService->marcarDireccionPrincipal((int)$usuario['id'], $direccionId);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+}

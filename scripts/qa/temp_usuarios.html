@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+    <!-- ============================================
+         META BÁSICO
+         ============================================ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <!-- SEO -->
+    <title>VitaHome — VitaHome</title>
+    <meta name="description" content="Plataforma de servicios médicos domiciliarios">
+    <meta name="robots" content="noindex, nofollow">
+
+    <!-- ============================================
+         PWA META
+         ============================================ -->
+    <meta name="theme-color" content="#0F4C81">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VitaHome">
+
+    <!-- Manifest -->
+    <link rel="manifest" href="http://localhost/VitaHome/public/assets/../manifest.json">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="http://localhost/VitaHome/public/assets/img/favicon.svg">
+    <link rel="apple-touch-icon" href="http://localhost/VitaHome/public/assets/icons/icon-192.png">
+
+    <!-- ============================================
+         CSRF META (para JavaScript fetch)
+         ============================================ -->
+    <meta name="csrf-token" content="7e9674f23697aa778cad49502737152190885a46788948370cb04ef988dab2ce">
+    <!-- ============================================
+         CSS — Design System
+         ============================================ -->
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/variables.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/reset.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/layout.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/components.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/forms.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/utilities.css">
+    <link rel="stylesheet" href="http://localhost/VitaHome/public/assets/css/responsive.css">
+
+    <!-- Fuente: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+
+<body>
+
+    <!-- Skip to content — Accesibilidad -->
+    <a href="#main-content" class="skip-link">Ir al contenido principal</a>
+
+    <!-- ============================================
+         APP SHELL
+         ============================================
+         Estructura Desktop (≥1024px):
+         ┌──────────┬───────────────────┐
+         │          │     HEADER        │
+         │ SIDEBAR  ├───────────────────┤
+         │ (260px)  │                   │
+         │          │   MAIN CONTENT    │
+         │          │                   │
+         └──────────┴───────────────────┘
+
+         Estructura Mobile (<768px):
+         ┌──────────────────────┐
+         │      HEADER (64px)   │
+         ├──────────────────────┤
+         │                      │
+         │      MAIN CONTENT    │
+         │                      │
+         ├──────────────────────┤
+         │   BOTTOM NAV (60px)  │
+         └──────────────────────┘
+         ============================================ -->
+
+    <div class="app" id="app">
+
+        <!-- ========================================
+             SIDEBAR
+             ======================================== -->
+        <aside class="app__sidebar" id="sidebar" aria-label="Menú de navegación">
+            
+<div class="sidebar" role="navigation" aria-label="Navegación principal">
+
+    <!-- ==========================================
+         BRAND / LOGO
+         ========================================== -->
+    <a href="http://localhost/VitaHome/public/index.php?route=" class="sidebar__brand" aria-label="VitaHome - Inicio">
+        <svg class="sidebar__brand-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" width="40" height="40" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#0F4C81"/>
+            <path d="M20 8L8 17h2.5v12h7v-7h5v7h7V17H32L20 8z" fill="#FFFFFF"/>
+            <rect x="16" y="13" width="8" height="2" rx="0.5" fill="#0F4C81"/>
+            <rect x="18.5" y="10.5" width="3" height="7" rx="0.5" fill="#0F4C81"/>
+        </svg>
+        <span class="sidebar__brand-text">VitaHome</span>
+    </a>
+
+    <!-- ==========================================
+         NAVEGACIÓN POR ROL
+         ========================================== -->
+    <nav class="sidebar__nav">
+                    <div class="sidebar__nav-section">
+
+                <!-- Título de sección -->
+                <div class="sidebar__nav-label" aria-hidden="true">
+                    Principal                </div>
+
+                <!-- Items de navegación -->
+                                                                                <a
+                            href="http://localhost/VitaHome/public/index.php?route=admin%2Fdashboard"
+                            class="sidebar__nav-item"
+                                                    >
+                            <span class="sidebar__nav-icon" aria-hidden="true">📊</span>
+                            <span class="sidebar__nav-text">Dashboard</span>
+
+                                                    </a>
+                                                                                                    <a
+                            href="http://localhost/VitaHome/public/index.php?route=admin%2Fusuarios"
+                            class="sidebar__nav-item sidebar__nav-item--active"
+                             aria-current="page"                        >
+                            <span class="sidebar__nav-icon" aria-hidden="true">👥</span>
+                            <span class="sidebar__nav-text">Usuarios</span>
+
+                                                    </a>
+                                    
+            </div>
+                    <div class="sidebar__nav-section">
+
+                <!-- Título de sección -->
+                <div class="sidebar__nav-label" aria-hidden="true">
+                    Sistema                </div>
+
+                <!-- Items de navegación -->
+                                                                                <div class="sidebar__nav-item sidebar__nav-item--disabled" style="cursor: not-allowed; opacity: 0.6; padding-right: 8px;" title="Módulo no disponible">
+                            <span class="sidebar__nav-icon" aria-hidden="true" style="filter: grayscale(100%);">⚙️</span>
+                            <span class="sidebar__nav-text" style="flex: 1;">Configuración</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 9px; padding: 2px 4px;">Próximamente</span>
+                        </div>
+                                                                                                    <div class="sidebar__nav-item sidebar__nav-item--disabled" style="cursor: not-allowed; opacity: 0.6; padding-right: 8px;" title="Módulo no disponible">
+                            <span class="sidebar__nav-icon" aria-hidden="true" style="filter: grayscale(100%);">📈</span>
+                            <span class="sidebar__nav-text" style="flex: 1;">Reportes</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 9px; padding: 2px 4px;">Próximamente</span>
+                        </div>
+                                                                                                    <div class="sidebar__nav-item sidebar__nav-item--disabled" style="cursor: not-allowed; opacity: 0.6; padding-right: 8px;" title="Módulo no disponible">
+                            <span class="sidebar__nav-icon" aria-hidden="true" style="filter: grayscale(100%);">🎫</span>
+                            <span class="sidebar__nav-text" style="flex: 1;">Tickets Soporte</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 9px; padding: 2px 4px;">Próximamente</span>
+                        </div>
+                                    
+            </div>
+                    <div class="sidebar__nav-section">
+
+                <!-- Título de sección -->
+                <div class="sidebar__nav-label" aria-hidden="true">
+                    Operación                </div>
+
+                <!-- Items de navegación -->
+                                                                                <div class="sidebar__nav-item sidebar__nav-item--disabled" style="cursor: not-allowed; opacity: 0.6; padding-right: 8px;" title="Módulo no disponible">
+                            <span class="sidebar__nav-icon" aria-hidden="true" style="filter: grayscale(100%);">💳</span>
+                            <span class="sidebar__nav-text" style="flex: 1;">Pagos</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 9px; padding: 2px 4px;">Próximamente</span>
+                        </div>
+                                                                                                    <a
+                            href="http://localhost/VitaHome/public/index.php?route=admin%2Fsolicitudes"
+                            class="sidebar__nav-item"
+                                                    >
+                            <span class="sidebar__nav-icon" aria-hidden="true">📋</span>
+                            <span class="sidebar__nav-text">Solicitudes</span>
+
+                                                    </a>
+                                                                                                    <div class="sidebar__nav-item sidebar__nav-item--disabled" style="cursor: not-allowed; opacity: 0.6; padding-right: 8px;" title="Módulo no disponible">
+                            <span class="sidebar__nav-icon" aria-hidden="true" style="filter: grayscale(100%);">🩺</span>
+                            <span class="sidebar__nav-text" style="flex: 1;">Profesionales</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 9px; padding: 2px 4px;">Próximamente</span>
+                        </div>
+                                    
+            </div>
+            </nav>
+
+    <!-- ==========================================
+         FOOTER DEL SIDEBAR
+         ========================================== -->
+    <div class="sidebar__footer">
+        <form method="POST" action="http://localhost/VitaHome/public/index.php?route=auth%2Flogout" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="7e9674f23697aa778cad49502737152190885a46788948370cb04ef988dab2ce">            <button
+                type="submit"
+                class="sidebar__nav-item"
+                id="sidebar-logout"
+                style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left;padding:inherit;"
+            >
+                <span class="sidebar__nav-icon" aria-hidden="true">🚪</span>
+                <span class="sidebar__nav-text">Cerrar Sesión</span>
+            </button>
+        </form>
+    </div>
+
+</div>
+        </aside>
+
+        <!-- Overlay del sidebar (móvil) -->
+        <div class="app__sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+        <!-- ========================================
+             HEADER
+             ======================================== -->
+        <header class="app__header" role="banner">
+            
+<nav class="header" role="navigation" aria-label="Barra superior">
+
+    <!-- ==========================================
+         TOGGLE SIDEBAR
+         ========================================== -->
+    <button
+        class="header__toggle"
+        id="sidebar-toggle"
+        type="button"
+        aria-label="Abrir menú de navegación"
+        aria-expanded="false"
+        aria-controls="sidebar"
+    >
+        <span class="header__toggle-icon" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+        </span>
+    </button>
+
+    <!-- ==========================================
+         BRAND (visible solo en móvil/tablet)
+         ========================================== -->
+    <a href="http://localhost/VitaHome/public/index.php?route=" class="header__brand" aria-label="VitaHome - Inicio">
+        <svg class="header__brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" width="32" height="32" aria-hidden="true">
+            <path d="M16 2L2 13h3v14h8V19h6v8h8V13h3L16 2z" fill="#0F4C81"/>
+            <rect x="12" y="9" width="8" height="2.5" rx="1" fill="#FFFFFF"/>
+            <rect x="14.75" y="6.25" width="2.5" height="8" rx="1" fill="#FFFFFF"/>
+        </svg>
+        <span>VitaHome</span>
+    </a>
+
+    <!-- ==========================================
+         SPACER (empuja acciones a la derecha)
+         ========================================== -->
+    <div class="header__spacer"></div>
+
+    <!-- ==========================================
+         ACCIONES
+         ========================================== -->
+    <div class="header__actions">
+
+        <!-- Notificaciones -->
+        <button
+            class="header__action-btn"
+            id="notifications-btn"
+            type="button"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+        >
+            <span aria-hidden="true">🔔</span>
+            <!-- Badge: se mostrará dinámicamente vía JS cuando haya notificaciones -->
+            <!-- <span class="header__action-badge">3</span> -->
+        </button>
+
+        <!-- ======================================
+             USER DROPDOWN
+             ====================================== -->
+        <div class="dropdown" id="user-dropdown">
+            <button
+                class="header__user"
+                id="user-dropdown-toggle"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label="Menú de usuario"
+            >
+                <!-- Avatar -->
+                                    <div class="avatar avatar--sm">
+                        AV                    </div>
+                
+                <!-- Nombre + Rol (oculto en móvil) -->
+                <div class="hidden-mobile">
+                    <div class="header__user-name">Administrador VitaHome</div>
+                    <div class="header__user-role">Administrador</div>
+                </div>
+
+                <!-- Chevron -->
+                <span class="hidden-mobile text-muted text-xs" aria-hidden="true">▾</span>
+            </button>
+
+            <!-- Menú dropdown -->
+            <div class="dropdown__menu" id="user-dropdown-menu" role="menu">
+                <!-- Info del usuario -->
+                <div class="dropdown__header">
+                    admin@vitahome.com                </div>
+                <div class="dropdown__divider"></div>
+
+                <!-- Opciones -->
+                <a
+                    href="http://localhost/VitaHome/public/index.php?route=perfil"
+                    class="dropdown__item"
+                    role="menuitem"
+                >
+                    <span aria-hidden="true">👤</span>
+                    Mi Perfil
+                </a>
+
+                <a
+                    href="http://localhost/VitaHome/public/index.php?route=soporte"
+                    class="dropdown__item"
+                    role="menuitem"
+                >
+                    <span aria-hidden="true">🎧</span>
+                    Soporte
+                </a>
+
+                <div class="dropdown__divider"></div>
+
+                <!-- Cerrar sesión -->
+                <form method="POST" action="http://localhost/VitaHome/public/index.php?route=auth%2Flogout" style="display:inline;width:100%;">
+                    <input type="hidden" name="csrf_token" value="7e9674f23697aa778cad49502737152190885a46788948370cb04ef988dab2ce">                    <button
+                        type="submit"
+                        class="dropdown__item dropdown__item--danger"
+                        role="menuitem"
+                        id="logout-btn"
+                        style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left;"
+                    >
+                        <span aria-hidden="true">🚪</span>
+                        Cerrar Sesión
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+</nav>
+        </header>
+
+        <!-- ========================================
+             CONTENIDO PRINCIPAL
+             ======================================== -->
+        <main class="app__main" id="main-content" role="main">
+            <div class="app__content">
+
+                <!-- Breadcrumb (si se proporcionó) -->
+                
+                <!-- Flash messages -->
+                
+                <!-- Contenido de la vista hija -->
+                <div class="dashboard-header">
+    <h1 class="dashboard-title">Gestión de Usuarios</h1>
+    <p class="dashboard-subtitle">Listado general de usuarios del sistema.</p>
+</div>
+
+<div class="users-container">
+    <div class="table-responsive">
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre Completo</th>
+                    <th>Email</th>
+                    <th>Rol</th>
+                    <th>Documento</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                                    <tr>
+                        <td>#<br />
+<b>Warning</b>:  Undefined array key "id" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>23</b><br />
+</td>
+                        <td><br />
+<b>Warning</b>:  Undefined array key "nombre" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+<br />
+<b>Warning</b>:  Undefined array key "apellido" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+ </td>
+                        <td><br />
+<b>Warning</b>:  Undefined array key "email" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>25</b><br />
+</td>
+                        <td><span class="role-badge role-<br />
+<b>Warning</b>:  Undefined array key "rol_nombre" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+"><br />
+<b>Warning</b>:  Undefined array key "rol_nombre" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+</span></td>
+                        <td><br />
+<b>Warning</b>:  Undefined array key "documento_numero" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>27</b><br />
+</td>
+                        <td>
+                            <br />
+<b>Warning</b>:  Undefined array key "activo" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>29</b><br />
+                                <span class="status-badge status-inactive">Inactivo</span>
+                                                    </td>
+                        <td>
+                            <a href="?route=admin/usuarios/ver&id=<br />
+<b>Warning</b>:  Undefined array key "id" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>36</b><br />
+" class="btn-action">Ver / Gestionar</a>
+                        </td>
+                    </tr>
+                                    <tr>
+                        <td>#<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>23</b><br />
+</td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+ </td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>25</b><br />
+</td>
+                        <td><span class="role-badge role-<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+"><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+</span></td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>27</b><br />
+</td>
+                        <td>
+                            <br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>29</b><br />
+                                <span class="status-badge status-inactive">Inactivo</span>
+                                                    </td>
+                        <td>
+                            <a href="?route=admin/usuarios/ver&id=<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>36</b><br />
+" class="btn-action">Ver / Gestionar</a>
+                        </td>
+                    </tr>
+                                    <tr>
+                        <td>#<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>23</b><br />
+</td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+ </td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>25</b><br />
+</td>
+                        <td><span class="role-badge role-<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+"><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+</span></td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>27</b><br />
+</td>
+                        <td>
+                            <br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>29</b><br />
+                                <span class="status-badge status-inactive">Inactivo</span>
+                                                    </td>
+                        <td>
+                            <a href="?route=admin/usuarios/ver&id=<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>36</b><br />
+" class="btn-action">Ver / Gestionar</a>
+                        </td>
+                    </tr>
+                                    <tr>
+                        <td>#<br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>23</b><br />
+</td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+<br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+ </td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>25</b><br />
+</td>
+                        <td><span class="role-badge role-<br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+"><br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+</span></td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>27</b><br />
+</td>
+                        <td>
+                            <br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>29</b><br />
+                                <span class="status-badge status-inactive">Inactivo</span>
+                                                    </td>
+                        <td>
+                            <a href="?route=admin/usuarios/ver&id=<br />
+<b>Warning</b>:  Trying to access array offset on value of type float in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>36</b><br />
+" class="btn-action">Ver / Gestionar</a>
+                        </td>
+                    </tr>
+                                    <tr>
+                        <td>#<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>23</b><br />
+</td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>24</b><br />
+ </td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>25</b><br />
+</td>
+                        <td><span class="role-badge role-<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+"><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>26</b><br />
+</span></td>
+                        <td><br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>27</b><br />
+</td>
+                        <td>
+                            <br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>29</b><br />
+                                <span class="status-badge status-inactive">Inactivo</span>
+                                                    </td>
+                        <td>
+                            <a href="?route=admin/usuarios/ver&id=<br />
+<b>Warning</b>:  Trying to access array offset on value of type int in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>36</b><br />
+" class="btn-action">Ver / Gestionar</a>
+                        </td>
+                    </tr>
+                                            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación (DA-07) -->
+    <div class="pagination-wrapper">
+        <div class="pagination-info">
+            Mostrando 5 de <br />
+<b>Warning</b>:  Undefined array key "total" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>52</b><br />
+ usuarios
+        </div>
+        <div class="pagination-controls">
+            <br />
+<b>Warning</b>:  Undefined array key "current_page" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>55</b><br />
+                <span class="btn-page disabled">&laquo; Anterior</span>
+                        
+            <span class="page-current">Página <br />
+<b>Warning</b>:  Undefined array key "current_page" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>61</b><br />
+ de <br />
+<b>Warning</b>:  Undefined array key "total_pages" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>61</b><br />
+1</span>
+            
+            <br />
+<b>Warning</b>:  Undefined array key "current_page" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>63</b><br />
+<br />
+<b>Warning</b>:  Undefined array key "total_pages" in <b>C:\xampp\htdocs\VitaHome\views\admin\usuarios\index.php</b> on line <b>63</b><br />
+                <span class="btn-page disabled">Siguiente &raquo;</span>
+                    </div>
+    </div>
+</div>
+
+<style>
+.dashboard-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+.dashboard-title {
+    font-size: 1.8rem;
+    color: var(--color-primary, #0F4C81);
+    margin: 0;
+}
+.dashboard-subtitle {
+    color: var(--color-text-muted, #64748b);
+    margin-top: 0.5rem;
+}
+.users-container {
+    background: #fff;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+.table-responsive {
+    overflow-x: auto;
+}
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.users-table th, .users-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+.users-table th {
+    background-color: #f8fafc;
+    font-weight: 600;
+    color: var(--color-text-dark, #334155);
+}
+.users-table tr:hover {
+    background-color: #f1f5f9;
+}
+.role-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.role-paciente { background: #e0e7ff; color: #4338ca; }
+.role-profesional { background: #dcfce7; color: #15803d; }
+.role-coordinador { background: #fef9c3; color: #a16207; }
+.role-admin { background: #fee2e2; color: #b91c1c; }
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+.status-active { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.status-inactive { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+.btn-action {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    background-color: var(--color-primary, #0F4C81);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    transition: background 0.2s;
+}
+.btn-action:hover {
+    background-color: #0c3d66;
+}
+
+.pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background-color: #f8fafc;
+    border-top: 1px solid var(--color-border, #e2e8f0);
+}
+.pagination-info {
+    font-size: 0.9rem;
+    color: var(--color-text-muted, #64748b);
+}
+.pagination-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+.btn-page {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--color-border, #cbd5e1);
+    background: #fff;
+    color: var(--color-text-dark, #334155);
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.btn-page:hover:not(.disabled) {
+    background: #f1f5f9;
+}
+.btn-page.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f8fafc;
+}
+.page-current {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0 0.5rem;
+}
+</style>
+
+            </div>
+        </main>
+
+        <!-- ========================================
+             BOTTOM NAVIGATION (Móvil)
+             ======================================== -->
+        <nav class="app__bottom-nav visible-mobile" id="bottom-nav" aria-label="Navegación principal móvil">
+            
+<div class="bottom-nav">
+                    <a
+            href="http://localhost/VitaHome/public/index.php?route=admin%2Fdashboard"
+            class="bottom-nav__item"
+                        aria-label="Inicio"
+        >
+            <span class="bottom-nav__icon" aria-hidden="true">🏠</span>
+            <span class="bottom-nav__label">Inicio</span>
+        </a>
+                    <a
+            href="http://localhost/VitaHome/public/index.php?route=admin%2Fusuarios"
+            class="bottom-nav__item bottom-nav__item--active"
+             aria-current="page"            aria-label="Usuarios"
+        >
+            <span class="bottom-nav__icon" aria-hidden="true">👥</span>
+            <span class="bottom-nav__label">Usuarios</span>
+        </a>
+                    <a
+            href="http://localhost/VitaHome/public/index.php?route=admin%2Fsolicitudes"
+            class="bottom-nav__item"
+                        aria-label="Solicitudes"
+        >
+            <span class="bottom-nav__icon" aria-hidden="true">📋</span>
+            <span class="bottom-nav__label">Solicitudes</span>
+        </a>
+                    <a
+            href="http://localhost/VitaHome/public/index.php?route=admin%2Freportes"
+            class="bottom-nav__item"
+                        aria-label="Reportes"
+        >
+            <span class="bottom-nav__icon" aria-hidden="true">📈</span>
+            <span class="bottom-nav__label">Reportes</span>
+        </a>
+                    <a
+            href="http://localhost/VitaHome/public/index.php?route=admin%2Fconfiguracion"
+            class="bottom-nav__item"
+                        aria-label="Config"
+        >
+            <span class="bottom-nav__icon" aria-hidden="true">⚙️</span>
+            <span class="bottom-nav__label">Config</span>
+        </a>
+    </div>
+        </nav>
+
+    </div><!-- /.app -->
+
+    <!-- ============================================
+         TOAST CONTAINER (notificaciones flotantes)
+         ============================================ -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ============================================
+         MODAL CONTAINER (modales globales)
+         ============================================ -->
+    <div id="modal-container"></div>
+
+    <!-- ============================================
+         JAVASCRIPT
+         ============================================ -->
+    <!-- Se cargará en bloques posteriores -->
+
+</body>
+</html>

@@ -1,0 +1,291 @@
+/* ============================================================
+ * VitaHome MVP 1.0 — Design Tokens (CSS Custom Properties)
+ * ============================================================
+ * Archivo:     variables.css
+ * Descripción: Todos los tokens del sistema de diseño.
+ *              Cada componente consume SOLO estas variables.
+ *              Nunca usar valores mágicos en otros archivos.
+ *
+ * Secciones:
+ *   1. Colores primarios y variantes
+ *   2. Escala de grises (Slate)
+ *   3. Colores semánticos
+ *   4. Tipografía
+ *   5. Espaciado
+ *   6. Bordes y radios
+ *   7. Sombras
+ *   8. Z-index
+ *   9. Transiciones
+ *  10. Layout (sidebar, header, bottom-nav)
+ *  11. Breakpoints (documentación)
+ *
+ * Metodología: BEM
+ * Mobile First: Sí
+ * Autor: Frontend PWA VitaHome
+ * Versión: 1.0.0
+ * ============================================================ */
+
+:root {
+
+    /* ==========================================================
+     * 1. COLORES PRIMARIOS Y VARIANTES
+     * ========================================================== */
+
+    /* Primario — Azul institucional médico */
+    --color-primary:          #0F4C81;
+    --color-primary-light:    #E3EEF8;
+    --color-primary-dark:     #0B365C;
+    --color-primary-hover:    #0D416F;
+    --color-primary-rgb:      15, 76, 129;
+
+    /* Secundario — Verde azulado / Teal */
+    --color-secondary:        #2A9D8F;
+    --color-secondary-light:  #E0F5F1;
+    --color-secondary-dark:   #207A6E;
+    --color-secondary-hover:  #248B7D;
+    --color-secondary-rgb:    42, 157, 143;
+
+    /* Éxito */
+    --color-success:          #2E7D32;
+    --color-success-light:    #E5F3E6;
+    --color-success-dark:     #1B5E20;
+    --color-success-rgb:      46, 125, 50;
+
+    /* Advertencia */
+    --color-warning:          #ED6C02;
+    --color-warning-light:    #FFF3E0;
+    --color-warning-dark:     #E65100;
+    --color-warning-rgb:      237, 108, 2;
+
+    /* Error */
+    --color-error:            #D32F2F;
+    --color-error-light:      #FDECEA;
+    --color-error-dark:       #B71C1C;
+    --color-error-rgb:        211, 47, 47;
+
+    /* Info */
+    --color-info:             #0288D1;
+    --color-info-light:       #E1F5FE;
+    --color-info-dark:        #01579B;
+    --color-info-rgb:         2, 136, 209;
+
+
+    /* ==========================================================
+     * 2. ESCALA DE GRISES (Slate)
+     * ========================================================== */
+
+    --gray-50:   #F8FAFC;
+    --gray-100:  #F1F5F9;
+    --gray-200:  #E2E8F0;
+    --gray-300:  #CBD5E1;
+    --gray-400:  #94A3B8;
+    --gray-500:  #64748B;
+    --gray-600:  #475569;
+    --gray-700:  #334155;
+    --gray-800:  #1E293B;
+    --gray-900:  #0F172A;
+
+
+    /* ==========================================================
+     * 3. COLORES SEMÁNTICOS (Roles de la interfaz)
+     * ========================================================== */
+
+    /* Fondos */
+    --bg-body:       var(--gray-50);
+    --bg-surface:    #FFFFFF;
+    --bg-elevated:   #FFFFFF;
+    --bg-sidebar:    #FFFFFF;
+    --bg-header:     #FFFFFF;
+    --bg-overlay:    rgba(15, 23, 42, 0.5);
+
+    /* Texto */
+    --text-primary:     #1F2937;
+    --text-secondary:   var(--gray-500);
+    --text-muted:       var(--gray-400);
+    --text-inverse:     #FFFFFF;
+    --text-link:        var(--color-primary);
+    --text-link-hover:  var(--color-primary-dark);
+
+    /* Bordes */
+    --border-color:        var(--gray-200);
+    --border-color-hover:  var(--gray-300);
+    --border-color-focus:  var(--color-primary);
+
+    /* Estados de solicitud (tabla_estados en BD) */
+    --status-pendiente:       #FFA726;
+    --status-aceptada:        #42A5F5;
+    --status-rechazada:       #EF5350;
+    --status-pago-pendiente:  #FF9800;
+    --status-pago-verificado: #66BB6A;
+    --status-pago-rechazado:  #EF5350;
+    --status-en-curso:        #AB47BC;
+    --status-completada:      #4CAF50;
+    --status-cancelada:       #9E9E9E;
+
+
+    /* ==========================================================
+     * 4. TIPOGRAFÍA
+     * ========================================================== */
+
+    /* Familia tipográfica — Stack del sistema */
+    --font-family:      'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-family-mono: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+
+    /* Tamaños */
+    --text-xs:    0.75rem;     /* 12px */
+    --text-sm:    0.8125rem;   /* 13px */
+    --text-base:  0.875rem;    /* 14px */
+    --text-md:    1rem;        /* 16px */
+    --text-lg:    1.125rem;    /* 18px */
+    --text-xl:    1.25rem;     /* 20px */
+    --text-2xl:   1.5rem;      /* 24px */
+    --text-3xl:   1.875rem;    /* 30px */
+    --text-4xl:   2.25rem;     /* 36px */
+
+    /* Pesos */
+    --font-normal:    400;
+    --font-medium:    500;
+    --font-semibold:  600;
+    --font-bold:      700;
+
+    /* Alturas de línea */
+    --leading-tight:    1.25;
+    --leading-normal:   1.5;
+    --leading-relaxed:  1.625;
+
+    /* Espaciado entre letras */
+    --tracking-tight:   -0.025em;
+    --tracking-normal:  0;
+    --tracking-wide:    0.025em;
+
+
+    /* ==========================================================
+     * 5. ESPACIADO (Escala de 4px)
+     * ========================================================== */
+
+    --space-0:   0;
+    --space-1:   0.25rem;   /*  4px */
+    --space-2:   0.5rem;    /*  8px */
+    --space-3:   0.75rem;   /* 12px */
+    --space-4:   1rem;      /* 16px */
+    --space-5:   1.25rem;   /* 20px */
+    --space-6:   1.5rem;    /* 24px */
+    --space-8:   2rem;      /* 32px */
+    --space-10:  2.5rem;    /* 40px */
+    --space-12:  3rem;      /* 48px */
+    --space-16:  4rem;      /* 64px */
+    --space-20:  5rem;      /* 80px */
+    --space-24:  6rem;      /* 96px */
+
+
+    /* ==========================================================
+     * 6. BORDES Y RADIOS
+     * ========================================================== */
+
+    --border-width:  1px;
+    --border-style:  solid;
+    --border:        var(--border-width) var(--border-style) var(--border-color);
+
+    --radius-sm:     4px;
+    --radius-md:     8px;
+    --radius-lg:     12px;
+    --radius-xl:     16px;
+    --radius-2xl:    24px;
+    --radius-full:   9999px;
+
+
+    /* ==========================================================
+     * 7. SOMBRAS
+     * ========================================================== */
+
+    --shadow-xs:   0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-sm:   0 1px 3px rgba(0, 0, 0, 0.08),
+                   0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md:   0 4px 6px rgba(0, 0, 0, 0.07),
+                   0 2px 4px rgba(0, 0, 0, 0.04);
+    --shadow-lg:   0 10px 15px rgba(0, 0, 0, 0.07),
+                   0 4px 6px rgba(0, 0, 0, 0.04);
+    --shadow-xl:   0 20px 25px rgba(0, 0, 0, 0.08),
+                   0 10px 10px rgba(0, 0, 0, 0.03);
+
+    /* Sombra con color primario (para focus rings) */
+    --shadow-focus:    0 0 0 3px rgba(var(--color-primary-rgb), 0.25);
+    --shadow-error:    0 0 0 3px rgba(var(--color-error-rgb), 0.25);
+    --shadow-success:  0 0 0 3px rgba(var(--color-success-rgb), 0.25);
+
+
+    /* ==========================================================
+     * 8. Z-INDEX (Capas del sistema)
+     * ========================================================== */
+
+    --z-base:             1;
+    --z-dropdown:        10;
+    --z-sticky:          20;
+    --z-fixed:           30;
+    --z-sidebar:         35;
+    --z-header:          40;
+    --z-modal-backdrop:  50;
+    --z-modal:           60;
+    --z-toast:           70;
+    --z-tooltip:         80;
+
+
+    /* ==========================================================
+     * 9. TRANSICIONES
+     * ========================================================== */
+
+    --duration-fast:     150ms;
+    --duration-normal:   250ms;
+    --duration-slow:     350ms;
+    --duration-slower:   500ms;
+
+    --easing-default:    cubic-bezier(0.4, 0, 0.2, 1);
+    --easing-in:         cubic-bezier(0.4, 0, 1, 1);
+    --easing-out:        cubic-bezier(0, 0, 0.2, 1);
+    --easing-in-out:     cubic-bezier(0.42, 0, 0.58, 1);
+
+    --transition-fast:   var(--duration-fast) var(--easing-default);
+    --transition-normal: var(--duration-normal) var(--easing-default);
+    --transition-slow:   var(--duration-slow) var(--easing-default);
+
+
+    /* ==========================================================
+     * 10. LAYOUT (Dimensiones fijas del sistema)
+     * ========================================================== */
+
+    /* Header */
+    --header-height:        64px;
+
+    /* Sidebar */
+    --sidebar-width:        260px;
+    --sidebar-collapsed:    72px;
+
+    /* Bottom Navigation (móvil) */
+    --bottom-nav-height:    60px;
+
+    /* Contenedor */
+    --container-max-width:  1280px;
+    --container-padding:    var(--space-4);
+
+    /* Ancho de contenido legible */
+    --content-max-width:    960px;
+}
+
+
+/* ==========================================================
+ * 11. BREAKPOINTS (Referencia para media queries)
+ * ==========================================================
+ * Estos valores se usan en responsive.css.
+ * CSS no soporta variables en media queries,
+ * por lo que se documentan aquí como referencia.
+ *
+ *   --bp-sm:    640px    Móvil grande / Phablet
+ *   --bp-md:    768px    Tablet
+ *   --bp-lg:   1024px    Desktop
+ *   --bp-xl:   1280px    Desktop grande
+ *   --bp-2xl:  1536px    Pantalla ancha
+ *
+ * Uso en responsive.css:
+ *   @media (min-width: 768px) { ... }
+ *
+ * ========================================================== */

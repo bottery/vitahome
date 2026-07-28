@@ -1,0 +1,78 @@
+# ============================================================
+# VitaHome MVP 1.0 — .htaccess del directorio /public/
+# ============================================================
+# Ubicación: /public/.htaccess
+# Propósito:  Servir assets estáticos directamente y redirigir
+#             todo lo demás al front controller (index.php).
+# Servidor:   Apache 2.4+
+# Compatible: XAMPP, cPanel, Hosting Compartido
+# ============================================================
+
+# Activar motor de reescritura
+RewriteEngine On
+
+# ──────────────────────────────────────────────
+# Si el archivo o directorio existe, servirlo directamente
+# (CSS, JS, imágenes, fuentes, etc. en /public/assets/)
+# ──────────────────────────────────────────────
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ──────────────────────────────────────────────
+# Todo lo demás va al front controller
+# ──────────────────────────────────────────────
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# ──────────────────────────────────────────────
+# Seguridad: Ocultar listado de directorios
+# ──────────────────────────────────────────────
+Options -Indexes
+
+# ──────────────────────────────────────────────
+# Seguridad: Headers de protección
+# ──────────────────────────────────────────────
+<IfModule mod_headers.c>
+    # Prevenir MIME type sniffing
+    Header set X-Content-Type-Options "nosniff"
+
+    # Protección XSS del navegador
+    Header set X-XSS-Protection "1; mode=block"
+
+    # Prevenir clickjacking
+    Header set X-Frame-Options "SAMEORIGIN"
+
+    # Referrer policy
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ──────────────────────────────────────────────
+# Charset UTF-8 por defecto
+# ──────────────────────────────────────────────
+AddDefaultCharset UTF-8
+
+# ──────────────────────────────────────────────
+# Compresión GZIP (si mod_deflate está disponible)
+# ──────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/json
+</IfModule>
+
+# ──────────────────────────────────────────────
+# Cache de assets estáticos (1 semana)
+# ──────────────────────────────────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpeg "access plus 1 week"
+    ExpiresByType image/png  "access plus 1 week"
+    ExpiresByType image/webp "access plus 1 week"
+    ExpiresByType image/svg+xml "access plus 1 week"
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+    ExpiresByType font/woff2 "access plus 1 month"
+    ExpiresByType font/woff  "access plus 1 month"
+</IfModule>

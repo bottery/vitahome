@@ -1,0 +1,475 @@
+/* ============================================================
+ * VitaHome MVP 1.0 — Responsive & Media Queries
+ * ============================================================
+ * Archivo:     responsive.css
+ * Descripción: Media queries centralizadas para adaptar la
+ *              interfaz a diferentes tamaños de pantalla.
+ *              Mobile First: todos los estilos base son móvil,
+ *              los breakpoints escalan hacia arriba.
+ *
+ * Breakpoints:
+ *   sm:   640px   — Móvil grande / Phablet
+ *   md:   768px   — Tablet
+ *   lg:  1024px   — Desktop
+ *   xl:  1280px   — Desktop grande
+ *   2xl: 1536px   — Pantalla ancha
+ *
+ * Secciones:
+ *   1.  Visibility (show/hide por breakpoint)
+ *   2.  Responsive typography
+ *   3.  Responsive spacing
+ *   4.  Responsive display
+ *   5.  Responsive flex
+ *   6.  Responsive text alignment
+ *   7.  PWA — Standalone mode
+ *   8.  Safe areas (iOS notch)
+ *   9.  Print
+ *   10. High contrast / forced colors
+ *
+ * Metodología: BEM
+ * Mobile First: Sí
+ * Autor: Frontend PWA VitaHome
+ * Versión: 1.0.0
+ * ============================================================ */
+
+
+/* ==========================================================
+ * 1. VISIBILITY (Show/Hide por breakpoint)
+ * ==========================================================
+ * Convención:
+ *   .hidden-{bp}-up    → Oculto desde breakpoint hacia arriba
+ *   .hidden-{bp}-down  → Oculto desde breakpoint hacia abajo
+ *   .visible-{bp}-up   → Visible solo desde breakpoint hacia arriba
+ *   .visible-{bp}-down → Visible solo hasta breakpoint
+ * ========================================================== */
+
+/* ---- Ocultar en mobile, mostrar en desktop ---- */
+.hidden-mobile {
+    display: none;
+}
+
+/* ---- Mostrar solo en mobile ---- */
+.visible-mobile {
+    display: block;
+}
+
+.visible-mobile-flex {
+    display: flex;
+}
+
+/* ---- sm: ≥640px ---- */
+@media (min-width: 640px) {
+    .hidden-sm-up { display: none; }
+    .visible-sm-up { display: block; }
+    .visible-sm-up-flex { display: flex; }
+    .visible-sm-up-inline { display: inline; }
+}
+
+@media (max-width: 639px) {
+    .hidden-sm-down { display: none; }
+}
+
+/* ---- md: ≥768px ---- */
+@media (min-width: 768px) {
+    .hidden-mobile {
+        display: block;
+    }
+
+    .hidden-mobile-flex {
+        display: flex;
+    }
+
+    .visible-mobile {
+        display: none;
+    }
+
+    .visible-mobile-flex {
+        display: none;
+    }
+
+    .hidden-md-up { display: none; }
+    .visible-md-up { display: block; }
+    .visible-md-up-flex { display: flex; }
+    .visible-md-up-inline { display: inline; }
+    .visible-md-up-inline-flex { display: inline-flex; }
+}
+
+@media (max-width: 767px) {
+    .hidden-md-down { display: none; }
+}
+
+/* ---- lg: ≥1024px ---- */
+@media (min-width: 1024px) {
+    .hidden-lg-up { display: none; }
+    .visible-lg-up { display: block; }
+    .visible-lg-up-flex { display: flex; }
+    .visible-lg-up-inline { display: inline; }
+}
+
+@media (max-width: 1023px) {
+    .hidden-lg-down { display: none; }
+}
+
+/* ---- xl: ≥1280px ---- */
+@media (min-width: 1280px) {
+    .hidden-xl-up { display: none; }
+    .visible-xl-up { display: block; }
+    .visible-xl-up-flex { display: flex; }
+}
+
+@media (max-width: 1279px) {
+    .hidden-xl-down { display: none; }
+}
+
+
+/* ==========================================================
+ * 2. RESPONSIVE TYPOGRAPHY
+ * ========================================================== */
+
+/* Tamaños de texto responsive */
+@media (min-width: 768px) {
+    .text-md-lg { font-size: var(--text-lg); }
+    .text-md-xl { font-size: var(--text-xl); }
+    .text-md-2xl { font-size: var(--text-2xl); }
+    .text-md-3xl { font-size: var(--text-3xl); }
+}
+
+@media (min-width: 1024px) {
+    .text-lg-xl { font-size: var(--text-xl); }
+    .text-lg-2xl { font-size: var(--text-2xl); }
+    .text-lg-3xl { font-size: var(--text-3xl); }
+    .text-lg-4xl { font-size: var(--text-4xl); }
+}
+
+
+/* ==========================================================
+ * 3. RESPONSIVE SPACING
+ * ========================================================== */
+
+@media (min-width: 768px) {
+    .md-mt-0 { margin-top: var(--space-0); }
+    .md-mt-4 { margin-top: var(--space-4); }
+    .md-mt-6 { margin-top: var(--space-6); }
+    .md-mt-8 { margin-top: var(--space-8); }
+
+    .md-mb-0 { margin-bottom: var(--space-0); }
+    .md-mb-4 { margin-bottom: var(--space-4); }
+    .md-mb-6 { margin-bottom: var(--space-6); }
+    .md-mb-8 { margin-bottom: var(--space-8); }
+
+    .md-p-0  { padding: var(--space-0); }
+    .md-p-4  { padding: var(--space-4); }
+    .md-p-6  { padding: var(--space-6); }
+    .md-p-8  { padding: var(--space-8); }
+
+    .md-px-6 { padding-left: var(--space-6); padding-right: var(--space-6); }
+    .md-py-6 { padding-top: var(--space-6); padding-bottom: var(--space-6); }
+
+    .md-gap-4 { gap: var(--space-4); }
+    .md-gap-6 { gap: var(--space-6); }
+    .md-gap-8 { gap: var(--space-8); }
+}
+
+@media (min-width: 1024px) {
+    .lg-mt-0 { margin-top: var(--space-0); }
+    .lg-mt-4 { margin-top: var(--space-4); }
+    .lg-mt-8 { margin-top: var(--space-8); }
+
+    .lg-mb-0 { margin-bottom: var(--space-0); }
+    .lg-mb-4 { margin-bottom: var(--space-4); }
+    .lg-mb-8 { margin-bottom: var(--space-8); }
+
+    .lg-p-0  { padding: var(--space-0); }
+    .lg-p-6  { padding: var(--space-6); }
+    .lg-p-8  { padding: var(--space-8); }
+
+    .lg-gap-6 { gap: var(--space-6); }
+    .lg-gap-8 { gap: var(--space-8); }
+}
+
+
+/* ==========================================================
+ * 4. RESPONSIVE DISPLAY
+ * ========================================================== */
+
+@media (min-width: 768px) {
+    .md-d-none   { display: none; }
+    .md-d-block  { display: block; }
+    .md-d-flex   { display: flex; }
+    .md-d-grid   { display: grid; }
+    .md-d-inline { display: inline; }
+    .md-d-inline-flex { display: inline-flex; }
+}
+
+@media (min-width: 1024px) {
+    .lg-d-none   { display: none; }
+    .lg-d-block  { display: block; }
+    .lg-d-flex   { display: flex; }
+    .lg-d-grid   { display: grid; }
+    .lg-d-inline { display: inline; }
+}
+
+
+/* ==========================================================
+ * 5. RESPONSIVE FLEX
+ * ========================================================== */
+
+@media (min-width: 768px) {
+    .md-flex-row  { flex-direction: row; }
+    .md-flex-col  { flex-direction: column; }
+    .md-flex-wrap { flex-wrap: wrap; }
+    .md-flex-nowrap { flex-wrap: nowrap; }
+
+    .md-justify-start   { justify-content: flex-start; }
+    .md-justify-center  { justify-content: center; }
+    .md-justify-end     { justify-content: flex-end; }
+    .md-justify-between { justify-content: space-between; }
+
+    .md-items-start   { align-items: flex-start; }
+    .md-items-center  { align-items: center; }
+    .md-items-end     { align-items: flex-end; }
+}
+
+@media (min-width: 1024px) {
+    .lg-flex-row  { flex-direction: row; }
+    .lg-flex-col  { flex-direction: column; }
+    .lg-flex-wrap { flex-wrap: wrap; }
+    .lg-flex-nowrap { flex-wrap: nowrap; }
+
+    .lg-justify-start   { justify-content: flex-start; }
+    .lg-justify-center  { justify-content: center; }
+    .lg-justify-end     { justify-content: flex-end; }
+    .lg-justify-between { justify-content: space-between; }
+
+    .lg-items-start   { align-items: flex-start; }
+    .lg-items-center  { align-items: center; }
+    .lg-items-end     { align-items: flex-end; }
+}
+
+
+/* ==========================================================
+ * 6. RESPONSIVE TEXT ALIGNMENT
+ * ========================================================== */
+
+@media (min-width: 768px) {
+    .md-text-left   { text-align: left; }
+    .md-text-center { text-align: center; }
+    .md-text-right  { text-align: right; }
+}
+
+@media (min-width: 1024px) {
+    .lg-text-left   { text-align: left; }
+    .lg-text-center { text-align: center; }
+    .lg-text-right  { text-align: right; }
+}
+
+
+/* ==========================================================
+ * 7. PWA — STANDALONE MODE
+ * ==========================================================
+ * Estilos que se aplican cuando la app se ejecuta
+ * como PWA instalada (sin chrome del navegador).
+ * ========================================================== */
+
+@media (display-mode: standalone) {
+    /* Ocultar elementos que solo tienen sentido en el navegador */
+    .browser-only {
+        display: none;
+    }
+
+    /* Agregar padding superior para la barra de estado del OS */
+    .app__header {
+        padding-top: env(safe-area-inset-top, 0);
+        height: calc(var(--header-height) + env(safe-area-inset-top, 0));
+    }
+
+    .app__main {
+        padding-top: calc(var(--header-height) + env(safe-area-inset-top, 0));
+    }
+
+    /* Sidebar: respetar safe area */
+    .app__sidebar {
+        padding-top: env(safe-area-inset-top, 0);
+    }
+}
+
+/* iOS standalone (fallback para navegadores que no soportan display-mode) */
+@media (display-mode: standalone),
+       (-webkit-device-pixel-ratio: 2) and (orientation: portrait),
+       (-webkit-device-pixel-ratio: 3) and (orientation: portrait) {
+    /* Desactivar el bounce de scroll en iOS */
+    html {
+        overscroll-behavior: none;
+    }
+}
+
+
+/* ==========================================================
+ * 8. SAFE AREAS (iOS Notch / Dynamic Island)
+ * ========================================================== */
+
+/* Bottom nav padding para iPhones con gestos */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .app__bottom-nav {
+        height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0));
+        padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    .app__main {
+        padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0));
+    }
+
+    @media (min-width: 768px) {
+        .app__main {
+            padding-bottom: 0;
+        }
+    }
+}
+
+/* Padding lateral para dispositivos con pantalla curva */
+@supports (padding-left: env(safe-area-inset-left)) {
+    .app__content {
+        padding-left: max(var(--container-padding), env(safe-area-inset-left));
+        padding-right: max(var(--container-padding), env(safe-area-inset-right));
+    }
+}
+
+
+/* ==========================================================
+ * 9. PRINT
+ * ========================================================== */
+
+@media print {
+    /* Ocultar elementos de navegación */
+    .app__header,
+    .app__sidebar,
+    .app__sidebar-overlay,
+    .app__bottom-nav,
+    .btn,
+    .modal,
+    .modal-backdrop,
+    .toast-container,
+    .no-print {
+        display: none !important;
+    }
+
+    /* Reset layout */
+    .app__main {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    /* Fondo blanco */
+    body {
+        background: white;
+        color: black;
+    }
+
+    /* Mostrar URLs de enlaces */
+    a[href]::after {
+        content: ' (' attr(href) ')';
+        font-size: 0.8em;
+        color: #666;
+    }
+
+    /* No cortar elementos entre páginas */
+    .card,
+    .panel,
+    .table-wrapper,
+    .stat-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Tablas legibles */
+    .table th,
+    .table td {
+        border: 1px solid #ccc;
+    }
+
+    /* Badges: usar bordes en lugar de fondos de color */
+    .badge {
+        border: 1px solid currentColor;
+        background: transparent !important;
+    }
+
+    /* Forzar visibilidad de elementos que podrían estar ocultos */
+    .print-only {
+        display: block !important;
+    }
+}
+
+
+/* ==========================================================
+ * 10. HIGH CONTRAST / FORCED COLORS
+ * ==========================================================
+ * Soporte para modo de alto contraste de Windows y
+ * preferencias de contraste elevado.
+ * ========================================================== */
+
+@media (forced-colors: active) {
+    .btn {
+        border: 1px solid ButtonText;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+        border: 1px solid ButtonText;
+    }
+
+    .badge {
+        border: 1px solid currentColor;
+    }
+
+    .card {
+        border: 1px solid CanvasText;
+    }
+
+    .sidebar__nav-item--active {
+        border-left: 3px solid Highlight;
+    }
+
+    /* Focus visible con color del sistema */
+    :focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
+
+@media (prefers-contrast: high) {
+    :root {
+        --border-color: var(--gray-400);
+        --text-secondary: var(--gray-700);
+        --text-muted: var(--gray-600);
+    }
+
+    .btn--ghost:hover {
+        background-color: var(--gray-200);
+    }
+}
+
+
+/* ==========================================================
+ * RESPONSIVE WIDTH UTILITIES
+ * ========================================================== */
+
+@media (min-width: 768px) {
+    .md-w-auto { width: auto; }
+    .md-w-full { width: 100%; }
+    .md-max-w-xs { max-width: 320px; }
+    .md-max-w-sm { max-width: 384px; }
+    .md-max-w-md { max-width: 448px; }
+    .md-max-w-lg { max-width: 512px; }
+    .md-max-w-xl { max-width: 640px; }
+}
+
+@media (min-width: 1024px) {
+    .lg-w-auto { width: auto; }
+    .lg-w-full { width: 100%; }
+    .lg-max-w-xs { max-width: 320px; }
+    .lg-max-w-sm { max-width: 384px; }
+    .lg-max-w-md { max-width: 448px; }
+    .lg-max-w-lg { max-width: 512px; }
+    .lg-max-w-xl { max-width: 640px; }
+}
