@@ -70,11 +70,11 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 > Regla de oro: si cabe en un dominio existente, no se crea un servicio nuevo.
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
-→ `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅
-(detalle en el registro de cambios v2.2–v2.6 más abajo). Siguientes fases
-candidatas: C-3 (antecedentes + prescripciones con fórmula PDF), F-1/F-2
-(reembolsos y ciclo de pago completo), N-2 (preferencias de notificación),
-PR-1 (portal de autogestión del profesional).
+→ `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
+(detalle en el registro de cambios v2.2–v2.7 más abajo). Siguientes fases
+candidatas: C-3 (antecedentes + prescripciones con fórmula PDF — el PdfWriter
+ya existe), N-2 (preferencias de notificación), PR-1 (portal de autogestión
+del profesional), O-4 (reprogramación completa).
 
 ### Motores automáticos (bus de eventos)
 
@@ -121,6 +121,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/014_paciente_contactos.sql
    mysql -u root vitahome_db < database/migrations/015_documentos_profesional.sql
    mysql -u root vitahome_db < database/migrations/016_aptitud_sla.sql
+   mysql -u root vitahome_db < database/migrations/017_pagos_reembolsos.sql
    ```
 
 4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):
@@ -408,6 +409,33 @@ por fase.
   **prioridad** (programada/prioritaria/urgente, editable en la bandeja) que
   **reduce el SLA** (50%/25% del estándar). Job de cron `sla.alertas`: aviso a
   coordinadores al 80% y alerta de incumplimiento al 100%, deduplicados.
+
+### 🧾💸 v2.7 — Fases F-1 y F-2
+- **F-1 · Ciclo de pago completo** (migración 017): todo pago recibe un
+  **código formal `PAY-XXXXXXXX`** (independiente de la referencia bancaria del
+  paciente), snapshot con `descuento`/`impuestos` y registro del **dispositivo
+  de aprobación**. Todo pago Verificado tiene **recibo PDF descargable**
+  (constancia de pago, no factura) generado por un **`PdfWriter` propio** —
+  PDF 1.4 nativo sin Composer, apto para hosting compartido, con acentos
+  (WinAnsi) — que también servirá para las fórmulas médicas de C-3.
+  **Reversa administrativa** (`payments.revert`, crítico): deshace una
+  aprobación errónea (pago→revisión, solicitud→Pago Pendiente) solo si no hay
+  profesional asignado ni liquidación; si ya avanzó, el camino es el reembolso —
+  la historia nunca se reescribe. **Anulación** (`payments.void`): sella como
+  Anulado (26) un pago que nunca debió existir y cancela la solicitud. Ambas
+  desde el detalle admin, con motivo auditado y notificación al paciente.
+- **F-2 · Reembolsos con doble control** (migración 017): tabla `reembolsos`
+  con circuito **solicitado → autorizado → ejecutado | negado**. El coordinador
+  **solicita** (desde su nueva página *Reembolsos*, que lista los casos
+  cancelados/no-show con pago verificado); el administrador **autoriza o niega**
+  (con motivo) y **ejecuta** adjuntando la **evidencia de la transferencia**
+  (storage git-ignorado) y su referencia. Regla de servidor: **quien solicita
+  jamás autoriza**. Al ejecutar: pago → **Reembolsado (25)**, **DEBITO de
+  reversa en el ledger** si había liquidación, correo por plantilla
+  `reembolso_ejecutado` + notificación in-app. El paciente ve el estado de su
+  devolución y descarga su recibo desde el detalle de la solicitud. Las alertas
+  "devolución por gestionar" (cancelación y no-show) ahora enlazan directo al
+  circuito. RBAC: 7 permisos nuevos compuestos en los 6 roles.
 
 ---
 
