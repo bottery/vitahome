@@ -451,7 +451,7 @@ class SolicitudService
                     $notif->notificar(
                         $profUsuarioId,
                         'servicio_cancelado',
-                        'Servicio cancelado ❌',
+                        'Servicio cancelado',
                         "La solicitud {$solicitud['codigo']} del {$solicitud['fecha_solicitud']} fue cancelada por el paciente. Tu agenda quedó libre en esa franja.",
                         'profesional/agenda'
                     );
@@ -469,7 +469,7 @@ class SolicitudService
                 $notif->notificarRol(
                     BusinessConstants::ROL_COORDINADOR,
                     'devolucion_requerida',
-                    'Devolución por gestionar 💰',
+                    'Devolución por gestionar',
                     "La solicitud {$solicitud['codigo']} fue cancelada con un pago verificado de \${$montoFmt}. Solicita el reembolso al paciente.",
                     'coordinador/reembolsos'
                 );
@@ -589,7 +589,7 @@ class SolicitudService
                 (new \App\Services\NotificationService())->notificarRol(
                     BusinessConstants::ROL_COORDINADOR,
                     'solicitud_reprogramada',
-                    'Solicitud reprogramada 📅',
+                    'Solicitud reprogramada',
                     "La solicitud {$solicitud['codigo']} cambió a {$fecha} {$horaInicio}. Sigue pendiente de asignación.",
                     'coordinador/bandeja'
                 );

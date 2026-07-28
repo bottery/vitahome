@@ -11,10 +11,10 @@ $casos      = $casos ?? [];
 $origenes   = $origenes ?? [];
 
 $badgeEstado = [
-    'solicitado' => ['badge--warning', '⏳ Solicitado'],
-    'autorizado' => ['badge--info', '✔ Autorizado'],
-    'ejecutado'  => ['badge--pago-verificado', '💸 Ejecutado'],
-    'negado'     => ['badge--danger', '✖ Negado'],
+    'solicitado' => ['badge--warning',         'hourglass',    'Solicitado'],
+    'autorizado' => ['badge--info',            'check-circle', 'Autorizado'],
+    'ejecutado'  => ['badge--pago-verificado', 'send-money',   'Ejecutado'],
+    'negado'     => ['badge--danger',          'x-circle',     'Negado'],
 ];
 $labelOrigen = [
     'cancelacion'      => 'Cancelación',
@@ -37,7 +37,7 @@ $labelOrigen = [
             <h2 class="text-lg font-bold mb-3">Casos con devolución por gestionar</h2>
             <?php if (empty($casos)): ?>
                 <div class="empty-state py-6">
-                    <div class="empty-state__icon">✅</div>
+                    <div class="empty-state__icon"><span class="icon-chip icon-chip--success icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'check-circle', 'size' => 30]) ?></span></div>
                     <h3 class="empty-state__title">Sin devoluciones pendientes</h3>
                     <p class="empty-state__desc">No hay solicitudes canceladas o cerradas con pago verificado sin reembolso en curso.</p>
                 </div>
@@ -82,7 +82,7 @@ $labelOrigen = [
                                 <input type="text" name="motivo" class="form-input" required minlength="10" maxlength="500"
                                        placeholder="Ej.: Cancelación con pago verificado, procede devolución total">
                             </div>
-                            <button type="submit" class="btn btn--primary btn--sm">Solicitar reembolso</button>
+                            <button type="submit" class="btn btn--primary btn--sm"><?= \Core\View::component('icon', ['name' => 'refund', 'size' => 16]) ?> Solicitar reembolso</button>
                         </form>
                     </div>
                     <?php endforeach; ?>
@@ -112,13 +112,13 @@ $labelOrigen = [
                         </thead>
                         <tbody>
                             <?php foreach ($reembolsos as $r): ?>
-                            <?php [$claseBadge, $textoBadge] = $badgeEstado[$r['estado']] ?? ['badge--secondary', $r['estado']]; ?>
+                            <?php [$claseBadge, $iconBadge, $textoBadge] = $badgeEstado[$r['estado']] ?? ['badge--secondary', 'info', $r['estado']]; ?>
                             <tr>
                                 <td class="font-medium"><?= \Core\View::e($r['solicitud_codigo']) ?></td>
                                 <td><?= \Core\View::e($r['paciente']) ?></td>
                                 <td class="font-bold">$<?= number_format((float)$r['monto'], 0, ',', '.') ?></td>
                                 <td><?= \Core\View::e($labelOrigen[$r['origen']] ?? $r['origen']) ?></td>
-                                <td><span class="badge <?= $claseBadge ?>"><?= $textoBadge ?></span></td>
+                                <td><span class="badge <?= $claseBadge ?>"><?= \Core\View::component('icon', ['name' => $iconBadge, 'size' => 13]) ?> <?= $textoBadge ?></span></td>
                                 <td class="text-sm"><?= \Core\View::e($r['solicitante']) ?></td>
                                 <td class="text-sm"><?= \Core\View::e($r['autorizador'] ?? '—') ?></td>
                                 <td class="text-sm">

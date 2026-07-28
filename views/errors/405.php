@@ -196,7 +196,7 @@ if (empty($message)) {
 <body>
     <div class="error-container">
         <div class="error-code"><?= $code ?></div>
-        <div class="error-icon">⚠️</div>
+        <div class="error-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ED6C02" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5M12 17.5v.01"/></svg></div>
         <h1 class="error-title">Método No Permitido</h1>
         <p class="error-message"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
 

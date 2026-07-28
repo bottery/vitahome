@@ -41,7 +41,7 @@ if (!function_exists('getBadgeClass')) {
     <div class="panel__body">
         <?php if (empty($solicitudes)): ?>
             <div class="empty-state py-8">
-                <div class="empty-state__icon">✨</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--success icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'sparkles', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">Bandeja al día</h3>
                 <p class="empty-state__desc">No hay solicitudes pendientes que requieran tu acción en este momento.</p>
             </div>
@@ -63,7 +63,7 @@ if (!function_exists('getBadgeClass')) {
                                 <?php $prio = $solicitud['prioridad'] ?? 'programada'; ?>
                                 <?php if ($prio !== 'programada'): ?>
                                     <span class="badge <?= $prio === 'urgente' ? 'badge--error' : 'badge--warning' ?>" style="font-size:10px;">
-                                        <?= $prio === 'urgente' ? '🔴 Urgente' : '🟠 Prioritaria' ?>
+                                        <span class="badge__dot"></span> <?= $prio === 'urgente' ? 'Urgente' : 'Prioritaria' ?>
                                     </span>
                                 <?php endif; ?>
                                 <div class="text-xs text-muted mt-1">
@@ -78,12 +78,11 @@ if (!function_exists('getBadgeClass')) {
                                             'ambar' => 'background: var(--color-warning-light); color: var(--color-warning-dark);',
                                             'rojo'  => 'background: var(--color-error-light); color: var(--color-error-dark);',
                                         ];
-                                        $slaIconos = ['verde' => '🟢', 'ambar' => '🟡', 'rojo' => '🔴'];
                                         $slaMetricas = ['verificacion_pago' => 'Verificación de pago', 'asignacion' => 'Asignación'];
                                     ?>
                                     <span class="badge mt-1" style="font-size:10px; <?= $slaColores[$slaInfo['nivel']] ?>"
                                           title="SLA <?= \Core\View::eAttr($slaMetricas[$slaInfo['metrica']] ?? $slaInfo['metrica']) ?>: <?= (int)$slaInfo['consumido_pct'] ?>% consumido">
-                                        <?= $slaIconos[$slaInfo['nivel']] ?> SLA <?= (int)$slaInfo['consumido_pct'] ?>% · <?= \Core\View::e($slaInfo['restante_texto']) ?>
+                                        <span class="badge__dot"></span> SLA <?= (int)$slaInfo['consumido_pct'] ?>% · <?= \Core\View::e($slaInfo['restante_texto']) ?>
                                     </span>
                                 <?php endif; ?>
                             </div>
@@ -164,8 +163,8 @@ if (!function_exists('getBadgeClass')) {
                                         <div class="d-flex justify-between items-center text-sm">
                                             <span class="text-secondary">Comprobante:</span>
                                             <a href="<?= \Core\View::url('pagos/comprobante?id=' . $pagoIdRef) ?>" target="_blank" rel="noopener"
-                                               class="font-medium" style="color: var(--color-primary);">
-                                                <?= $esImagen ? '🖼️ Ver imagen' : '📄 Ver PDF' ?>
+                                               class="font-medium" style="color: var(--color-primary); display:inline-flex; align-items:center; gap:4px;">
+                                                <?= \Core\View::component('icon', ['name' => $esImagen ? 'image' : 'file-text', 'size' => 14]) ?> <?= $esImagen ? 'Ver imagen' : 'Ver PDF' ?>
                                             </a>
                                         </div>
                                         <?php if (!empty($solicitud['pago_actualizado_en'])): ?>
@@ -174,8 +173,8 @@ if (!function_exists('getBadgeClass')) {
                                         </div>
                                         <?php endif; ?>
                                     <?php else: ?>
-                                        <div class="text-sm text-warning font-medium">
-                                            ⏳ El paciente aún no sube el comprobante de transferencia.
+                                        <div class="text-sm text-warning font-medium" style="display:flex; align-items:center; gap:6px;">
+                                            <?= \Core\View::component('icon', ['name' => 'hourglass', 'size' => 14, 'class' => 'icon--warning']) ?> El paciente aún no sube el comprobante de transferencia.
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -194,7 +193,7 @@ if (!function_exists('getBadgeClass')) {
                                     <input type="hidden" name="solicitud_id" value="<?= $id ?>">
                                     <input type="hidden" name="es_valido" value="1">
                                     <input type="hidden" name="motivo" value="Transferencia verificada por el coordinador">
-                                    <button type="submit" class="btn btn--success btn--sm">✅ Aprobar pago y servicio</button>
+                                    <button type="submit" class="btn btn--success btn--sm"><?= \Core\View::component('icon', ['name' => 'check-circle', 'size' => 16]) ?> Aprobar pago y servicio</button>
                                 </form>
                             <?php endif; ?>
 
@@ -207,7 +206,7 @@ if (!function_exists('getBadgeClass')) {
                             <?php elseif ($slugEstado === 'pendiente' && !$pagoPendiente): ?>
                                 <!-- Sin pago aprobado no se puede asignar: regla de negocio -->
                                 <span class="badge badge--warning" style="font-size: 11px;">
-                                    ⏳ Esperando pago del paciente
+                                    <?= \Core\View::component('icon', ['name' => 'hourglass', 'size' => 14, 'class' => 'icon--warning']) ?> Esperando pago del paciente
                                 </span>
                             <?php elseif (!$pagoPendiente && $pagoVerificado): ?>
                                 <a href="<?= \Core\View::url('coordinador/asignar?id=' . $id) ?>" class="btn btn--outline-primary btn--sm">

@@ -211,7 +211,7 @@ EventBus::listen('LiquidationCreated', function (array $payload) {
             (new \App\Services\NotificationService())->notificar(
                 (int)$row['usuario_id'],
                 'liquidacion_generada',
-                'Liquidación generada 💵',
+                'Liquidación generada',
                 "Tu atención {$row['codigo']} generó honorarios por \${$monto}. Quedan pendientes de dispersión.",
                 null
             );

@@ -218,7 +218,7 @@ class AdminFinanzasService
                     (new NotificationService())->notificar(
                         $usuarioId,
                         'liquidacion_pagada',
-                        'Honorarios pagados ✅',
+                        'Honorarios pagados',
                         "Te transferimos \${$monto} por la liquidación #{$liquidacionId}. Referencia: {$referencia}.",
                         null
                     );

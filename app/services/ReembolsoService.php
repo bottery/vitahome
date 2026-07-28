@@ -103,7 +103,7 @@ class ReembolsoService
                 (new NotificationService())->notificarRol(
                     \App\Helpers\BusinessConstants::ROL_ADMIN,
                     'reembolso_por_autorizar',
-                    'Reembolso por autorizar 💰',
+                    'Reembolso por autorizar',
                     "Coordinación solicitó reembolsar \${$montoFmt} de la solicitud {$pago['solicitud_codigo']} (origen: {$origen}). Requiere tu autorización.",
                     'admin/reembolsos'
                 );
@@ -173,7 +173,7 @@ class ReembolsoService
                 (new NotificationService())->notificar(
                     (int)$reembolso['solicitado_por'],
                     $autorizar ? 'reembolso_autorizado' : 'reembolso_negado',
-                    $autorizar ? 'Reembolso autorizado ✅' : 'Reembolso negado',
+                    $autorizar ? 'Reembolso autorizado' : 'Reembolso negado',
                     $autorizar
                         ? "El reembolso de \${$montoFmt} ({$reembolso['solicitud_codigo']}) fue autorizado. El administrador realizará la transferencia."
                         : "El reembolso de \${$montoFmt} ({$reembolso['solicitud_codigo']}) fue negado: " . trim((string)$motivoNegacion),
@@ -412,7 +412,7 @@ class ReembolsoService
             (new NotificationService())->notificar(
                 (int)$dest['id'],
                 'reembolso_ejecutado',
-                'Devolución realizada 💸',
+                'Devolución realizada',
                 "Te devolvimos \${$montoFmt} de la solicitud {$reembolso['solicitud_codigo']}. Referencia: {$referencia}. Puede tardar hasta 2 días hábiles en reflejarse.",
                 'paciente/solicitudes/detalle?id=' . (int)$reembolso['solicitud_id']
             );

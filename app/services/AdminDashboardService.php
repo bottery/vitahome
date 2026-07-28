@@ -257,7 +257,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Usuarios',
                 'descripcion' => 'Pacientes, profesionales y coordinadores',
-                'icono'       => '👥',
+                'icono'       => 'users',
                 'color'       => '#0F4C81',
                 'ruta'        => '?route=admin/usuarios',
                 'disponible'  => true,
@@ -267,7 +267,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Solicitudes',
                 'descripcion' => 'Monitoreo de citas y servicios',
-                'icono'       => '📋',
+                'icono'       => 'clipboard',
                 'color'       => '#E94F37',
                 'ruta'        => '?route=admin/solicitudes',
                 'disponible'  => true,
@@ -277,7 +277,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Finanzas',
                 'descripcion' => 'Aprobación y control de pagos',
-                'icono'       => '💰',
+                'icono'       => 'money',
                 'color'       => '#4CAF50',
                 'ruta'        => '?route=admin/finanzas',
                 'disponible'  => true,
@@ -287,7 +287,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Calidad',
                 'descripcion' => 'Encuestas y calificaciones',
-                'icono'       => '⭐',
+                'icono'       => 'star',
                 'color'       => '#F4D35E',
                 'ruta'        => '?route=admin/calidad',
                 'disponible'  => false,
@@ -297,7 +297,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Configuración',
                 'descripcion' => 'Parámetros generales del sistema',
-                'icono'       => '⚙️',
+                'icono'       => 'dashboard',
                 'color'       => '#64748B',
                 'ruta'        => '?route=admin/configuracion',
                 'disponible'  => false,
@@ -307,7 +307,7 @@ class AdminDashboardService
             [
                 'titulo'      => 'Observabilidad',
                 'descripcion' => 'Logs y auditoría técnica',
-                'icono'       => '📊',
+                'icono'       => 'search',
                 'color'       => '#8B5CF6',
                 'ruta'        => '?route=admin/auditoria',
                 'disponible'  => false,

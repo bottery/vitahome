@@ -135,7 +135,7 @@ class CheckoutService
             (new NotificationService())->notificarRol(
                 BusinessConstants::ROL_COORDINADOR,
                 'comprobante_recibido',
-                'Comprobante por verificar 💸',
+                'Comprobante por verificar',
                 "La solicitud {$pagoInfo['solicitud_codigo']} tiene un comprobante de \${$montoFmt} esperando verificación.",
                 'coordinador/bandeja'
             );

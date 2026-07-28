@@ -105,7 +105,7 @@ class DocumentosProfesionalService
             $this->notif->notificarRol(
                 BusinessConstants::ROL_COORDINADOR,
                 'documento_subido',
-                'Documento por verificar 📄',
+                'Documento por verificar',
                 'Un profesional subió ' . self::TIPOS[$tipo] . '. Revísalo en la cola de verificación.',
                 'coordinador/documentos'
             );
@@ -191,7 +191,7 @@ class DocumentosProfesionalService
             if ($d && $aprobar) {
                 $aptitud = new AptitudService();
                 if ($aptitud->reactivarSiCorresponde((int)$d['profesional_id'])) {
-                    $this->notif->notificar((int)$d['usuario_id'], 'profesional_reactivado', 'Suspensión levantada ✅',
+                    $this->notif->notificar((int)$d['usuario_id'], 'profesional_reactivado', 'Suspensión levantada',
                         'Tu documentación quedó al día y tu estado volvió a Activo. Ya eres elegible para nuevos servicios.', null);
                 }
             }
@@ -199,7 +199,7 @@ class DocumentosProfesionalService
             if ($d) {
                 $tipoLabel = self::TIPOS[$d['tipo_documento']] ?? $d['tipo_documento'];
                 if ($aprobar) {
-                    $this->notif->notificar((int)$d['usuario_id'], 'documento_aprobado', 'Documento aprobado ✅',
+                    $this->notif->notificar((int)$d['usuario_id'], 'documento_aprobado', 'Documento aprobado',
                         "Tu {$tipoLabel} fue verificado y aprobado.", 'profesional/documentos');
                 } else {
                     $this->notif->notificar((int)$d['usuario_id'], 'documento_rechazado', 'Documento rechazado',

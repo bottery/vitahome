@@ -63,13 +63,13 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                     <?= \Core\View::e($cita['estado'] ?? 'Desconocido') ?>
                 </span>
                 <?php if ($esPreferente): ?>
-                    <span class="badge" style="background-color: var(--color-warning-light); color: var(--color-warning);">🌟 Paciente Preferente</span>
+                    <span class="badge" style="background-color: var(--color-warning-light); color: var(--color-warning);"><?= \Core\View::component('icon', ['name' => 'star', 'size' => 13]) ?> Paciente Preferente</span>
                 <?php endif; ?>
                 <?php if ($esPrimeraAten): ?>
-                    <span class="badge" style="background-color: var(--color-success-light); color: var(--color-success);">🟢 1ra Atención</span>
+                    <span class="badge" style="background-color: var(--color-success-light); color: var(--color-success);"><span class="badge__dot"></span> 1ra Atención</span>
                 <?php endif; ?>
                 <?php if ($esReasignado): ?>
-                    <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary);">🔄 Reasignado</span>
+                    <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary);"><?= \Core\View::component('icon', ['name' => 'repeat', 'size' => 13]) ?> Reasignado</span>
                 <?php endif; ?>
             </div>
         </div>
@@ -100,7 +100,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                     <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
                     <input type="hidden" name="hito" value="en_camino">
                     <button type="submit" class="btn btn--outline-primary flex-1 md-flex-none">
-                        🚗 Voy en camino
+                        <?= \Core\View::component('icon', ['name' => 'truck', 'size' => 16]) ?> Voy en camino
                     </button>
                 </form>
             <?php endif; ?>
@@ -111,7 +111,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                     <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
                     <input type="hidden" name="hito" value="llegada">
                     <button type="submit" class="btn btn--outline-primary flex-1 md-flex-none">
-                        📍 Llegué
+                        <?= \Core\View::component('icon', ['name' => 'map-pin', 'size' => 16]) ?> Llegué
                     </button>
                 </form>
             <?php endif; ?>
@@ -119,7 +119,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
             <?php $mostrarNoShow = in_array($estadoStr, ['aceptada', 'aceptado', 'en camino', 'profesional en sitio']); ?>
             <?php if ($mostrarNoShow): ?>
                 <button type="button" class="btn btn--outline-error flex-1 md-flex-none" onclick="document.getElementById('modal-noshow').style.display='flex'">
-                    ⚠️ Reportar novedad
+                    <?= \Core\View::component('icon', ['name' => 'alert-triangle', 'size' => 16]) ?> Reportar novedad
                 </button>
             <?php endif; ?>
 
@@ -128,7 +128,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                     <?= \Core\View::csrf() ?>
                     <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
                     <button type="submit" class="btn btn--success btn--block w-full" aria-label="Iniciar atención para servicio #<?= \Core\View::e($cita['codigo'] ?? 'N/A') ?>">
-                        ▶️ Iniciar Atención
+                        <?= \Core\View::component('icon', ['name' => 'play', 'size' => 16]) ?> Iniciar Atención
                     </button>
                 </form>
             <?php endif; ?>
@@ -191,7 +191,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                 </div>
                 <div class="d-flex justify-between items-center">
                     <span class="text-secondary font-medium">Duración Estimada:</span>
-                    <span class="font-medium text-right">⏱️ <?= \Core\View::e($cita['duracion_estimada'] ?? '60 min') ?></span>
+                    <span class="font-medium text-right" style="display:inline-flex; align-items:center; gap:4px;"><?= \Core\View::component('icon', ['name' => 'clock', 'size' => 14, 'class' => 'icon--muted']) ?> <?= \Core\View::e($cita['duracion_estimada'] ?? '60 min') ?></span>
                 </div>
                 
                 <?php if ($esDomicilio && !empty($cita['direccion'])): ?>
@@ -199,9 +199,9 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                     <div>
                         <span class="text-secondary font-medium d-block mb-1">Dirección de Atención:</span>
                         <p class="text-sm bg-gray-50 p-3 rounded-md m-0">
-                            📍 <?= \Core\View::e($cita['direccion']) ?>
+                            <?= \Core\View::component('icon', ['name' => 'map-pin', 'size' => 14, 'class' => 'icon--muted']) ?> <?= \Core\View::e($cita['direccion']) ?>
                             <?php if (!empty($cita['detalles_adicionales'])): ?>
-                                <br><span class="text-xs text-secondary">🔑 Indicaciones de acceso: <?= \Core\View::e($cita['detalles_adicionales']) ?></span>
+                                <br><span class="text-xs text-secondary"><?= \Core\View::component('icon', ['name' => 'key', 'size' => 12, 'class' => 'icon--muted']) ?> Indicaciones de acceso: <?= \Core\View::e($cita['detalles_adicionales']) ?></span>
                             <?php endif; ?>
                         </p>
                     </div>
@@ -256,7 +256,7 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                 <!-- Info Vacía de Historia Clínica para preparar la UI de la Épica -->
                 <div class="mt-auto pt-4">
                     <div class="empty-state py-4 border rounded-lg border-dashed" style="border-color: var(--border-color);">
-                        <div class="empty-state__icon text-2xl">📋</div>
+                        <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral"><?= \Core\View::component('icon', ['name' => 'clipboard', 'size' => 22]) ?></span></div>
                         <h4 class="text-sm font-semibold mt-2">Historia Clínica No Iniciada</h4>
                         <p class="text-xs text-muted mt-1 px-4 text-center">La sección de evolución, signos vitales y adjuntos se habilitará una vez iniciada la atención.</p>
                     </div>

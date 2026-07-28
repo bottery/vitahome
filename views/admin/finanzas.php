@@ -27,7 +27,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
     <!-- KPIs de dinero -->
     <div class="d-grid gap-4 mb-8" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
         <div class="stat-card">
-            <div class="stat-card__icon stat-card__icon--success">💵</div>
+            <div class="stat-card__icon stat-card__icon--success"><?= \Core\View::component('icon', ['name' => 'money', 'size' => 24]) ?></div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Recaudado (verificado)</div>
                 <div class="stat-card__value"><?= $money($resumen['recaudado'] ?? 0) ?></div>
@@ -35,7 +35,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-card__icon stat-card__icon--warning">⏳</div>
+            <div class="stat-card__icon stat-card__icon--warning"><?= \Core\View::component('icon', ['name' => 'hourglass', 'size' => 24]) ?></div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Por Cobrar</div>
                 <div class="stat-card__value"><?= $money($resumen['por_cobrar'] ?? 0) ?></div>
@@ -43,7 +43,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-card__icon stat-card__icon--info">🏥</div>
+            <div class="stat-card__icon stat-card__icon--info"><?= \Core\View::component('icon', ['name' => 'wallet', 'size' => 24]) ?></div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Margen VitaHome</div>
                 <div class="stat-card__value"><?= $money($resumen['margen_vitahome'] ?? 0) ?></div>
@@ -51,7 +51,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-card__icon stat-card__icon--error">🩺</div>
+            <div class="stat-card__icon stat-card__icon--error"><?= \Core\View::component('icon', ['name' => 'stethoscope', 'size' => 24]) ?></div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Honorarios por Pagar</div>
                 <div class="stat-card__value"><?= $money($resumen['honorarios_por_pagar'] ?? 0) ?></div>
@@ -66,7 +66,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
 
         <?php if (empty($listado['rows'])): ?>
             <div class="empty-state py-8">
-                <div class="empty-state__icon">💤</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'inbox', 'size' => 30]) ?></span></div>
                 <p class="empty-state__desc">Aún no hay movimientos financieros registrados.</p>
             </div>
         <?php else: ?>

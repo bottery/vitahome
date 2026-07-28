@@ -18,7 +18,7 @@ $tipos = $tipos ?? [];
 
     <!-- Subir documento -->
     <details class="mb-6" open>
-        <summary class="btn btn--primary" style="display:inline-block; cursor:pointer;">➕ Subir documento</summary>
+        <summary class="btn btn--primary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'upload', 'size' => 16]) ?> Subir documento</summary>
         <form class="form mt-4 p-4 rounded-lg" style="border: 1px dashed var(--border-color);" method="POST"
               action="<?= \Core\View::url('profesional/documentos/subir') ?>" enctype="multipart/form-data">
             <?= \Core\View::csrf() ?>
@@ -53,7 +53,7 @@ $tipos = $tipos ?? [];
     <!-- Listado -->
     <?php if (empty($documentos)): ?>
         <div class="empty-state py-8">
-            <div class="empty-state__icon">📄</div>
+            <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 30]) ?></span></div>
             <h3 class="empty-state__title">Sin documentos</h3>
             <p class="empty-state__desc">Sube tu tarjeta profesional o RETHUS para completar tu perfil.</p>
         </div>

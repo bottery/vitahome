@@ -4,7 +4,7 @@
         <p class="dashboard-subtitle">Listado general de usuarios del sistema.</p>
     </div>
     <a href="<?= \Core\View::url('admin/usuarios/crear') ?>" class="btn btn--primary">
-        ➕ Crear usuario
+        <?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Crear usuario
     </a>
 </div>
 

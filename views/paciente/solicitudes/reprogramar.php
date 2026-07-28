@@ -79,7 +79,7 @@ $solicitud = $solicitud ?? [];
                 .then(function (res) { return res.json(); })
                 .then(function (data) {
                     if (!data.success || !data.slots || data.slots.length === 0) {
-                        cont.innerHTML = '<p class="text-sm m-0" style="color: var(--color-warning-dark);">😕 No hay profesionales disponibles ese día. Prueba con otra fecha.</p>';
+                        cont.innerHTML = '<p class="text-sm m-0" style="color: var(--color-warning-dark);">No hay profesionales disponibles ese día. Prueba con otra fecha.</p>';
                         return;
                     }
                     var html = '<div class="d-flex flex-wrap gap-2">';

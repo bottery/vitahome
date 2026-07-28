@@ -18,7 +18,7 @@ $motivos = $motivos ?? [];
     <div class="panel__body">
         <?php if (empty($actas)): ?>
             <div class="empty-state py-8">
-                <div class="empty-state__icon">✅</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--success icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'check-circle', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">Sin novedades pendientes</h3>
                 <p class="empty-state__desc">Todas las actas de no-show están resueltas.</p>
             </div>
@@ -50,8 +50,8 @@ $motivos = $motivos ?? [];
 
                     <div class="d-flex flex-wrap items-center gap-3 mb-3 text-sm">
                         <?php if (!empty($acta['evidencia_path'])): ?>
-                            <a href="<?= \Core\View::url('coordinador/novedades/evidencia?id=' . (int)$acta['id']) ?>" target="_blank" rel="noopener" class="font-medium" style="color: var(--color-primary);">
-                                📎 Ver evidencia
+                            <a href="<?= \Core\View::url('coordinador/novedades/evidencia?id=' . (int)$acta['id']) ?>" target="_blank" rel="noopener" class="font-medium" style="color: var(--color-primary); display:inline-flex; align-items:center; gap:4px;">
+                                <?= \Core\View::component('icon', ['name' => 'paperclip', 'size' => 14]) ?> Ver evidencia
                             </a>
                         <?php else: ?>
                             <span class="text-muted">Sin evidencia adjunta</span>

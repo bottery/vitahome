@@ -69,7 +69,7 @@ $_csrf        = $_csrf ?? ''; // Si estuviera disponible
     <div class="panel__body">
         <?php if (empty($candidatos)): ?>
             <div class="empty-state py-6">
-                <div class="empty-state__icon">🔍</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'search', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">No hay candidatos óptimos</h3>
                 <p class="empty-state__desc">El motor MCAI no encontró profesionales que cumplan los criterios. Considera reasignar manualmente.</p>
             </div>
@@ -116,14 +116,14 @@ $_csrf        = $_csrf ?? ''; // Si estuviera disponible
                                 
                                 <div class="d-flex justify-between items-center">
                                     <div class="text-sm">
-                                        <span class="text-warning">⭐</span> 
+                                        <?= \Core\View::component('icon', ['name' => 'star', 'size' => 14, 'class' => 'icon--warning']) ?>
                                         <span class="font-bold"><?= number_format((float)($candidato['icv'] ?? $candidato['calificacion'] ?? 0), 1) ?></span>
                                         <span class="text-muted text-xs">(<?= (int)($candidato['total_atenciones'] ?? 0) ?> atenciones)</span>
                                     </div>
                                     
                                     <?php if ($esPreferente): ?>
                                         <span class="badge" style="background-color: var(--color-primary-light); color: var(--color-primary); font-size: 10px;">
-                                            🌟 Preferente
+                                            <?= \Core\View::component('icon', ['name' => 'star', 'size' => 12]) ?> Preferente
                                         </span>
                                     <?php endif; ?>
                                 </div>

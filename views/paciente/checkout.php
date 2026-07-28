@@ -70,8 +70,9 @@ $yaReportado  = !empty($pago['comprobante']);
                 </div>
             <?php endforeach; ?>
 
-            <p class="text-xs text-muted mt-3 mb-0">
-                💡 Usa el código <strong><?= \Core\View::e($codigo) ?></strong> como referencia o descripción de la transferencia para que podamos identificarla rápido.
+            <p class="text-xs text-muted mt-3 mb-0" style="display:flex; align-items:flex-start; gap:6px;">
+                <?= \Core\View::component('icon', ['name' => 'lightbulb', 'size' => 14, 'class' => 'icon--warning']) ?>
+                <span>Usa el código <strong><?= \Core\View::e($codigo) ?></strong> como referencia o descripción de la transferencia para que podamos identificarla rápido.</span>
             </p>
         </div>
 
@@ -129,7 +130,7 @@ $yaReportado  = !empty($pago['comprobante']);
                 var texto = btn.getAttribute('data-copy') || '';
                 function feedback() {
                     var original = btn.innerHTML;
-                    btn.innerHTML = '✓';
+                    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 7"/></svg>';
                     setTimeout(function () { btn.innerHTML = original; }, 1200);
                 }
                 if (navigator.clipboard && navigator.clipboard.writeText) {

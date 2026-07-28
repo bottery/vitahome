@@ -159,7 +159,7 @@ class NoShowService
             $this->notif->notificarRol(
                 BusinessConstants::ROL_COORDINADOR,
                 'noshow_reportado',
-                'Novedad por resolver ⚠️',
+                'Novedad por resolver',
                 "La cita {$solicitud['codigo']} no pudo ejecutarse ({$this->motivoLabel($motivo)}). Determina responsable y resolución.",
                 'coordinador/novedades'
             );
@@ -328,7 +328,7 @@ class NoShowService
                     $this->notif->notificarRol(
                         BusinessConstants::ROL_COORDINADOR,
                         'devolucion_requerida',
-                        'Devolución por gestionar 💰',
+                        'Devolución por gestionar',
                         "La cita {$d['codigo']} se cerró por no-show con pago verificado de \${$montoFmt}. Solicita el reembolso.",
                         'coordinador/reembolsos'
                     );

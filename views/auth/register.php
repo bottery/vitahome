@@ -258,7 +258,7 @@ $documentTypes = [
             </label>
             <div class="input-group">
                 <span class="input-group__icon input-group__icon--left" aria-hidden="true">
-                    ✉️
+                    <?= \Core\View::component('icon', ['name' => 'mail', 'size' => 18, 'class' => 'icon--muted']) ?>
                 </span>
                 <input
                     class="form-input form-input--icon-left"
@@ -291,7 +291,7 @@ $documentTypes = [
             </label>
             <div class="input-group">
                 <span class="input-group__icon input-group__icon--left" aria-hidden="true">
-                    🔒
+                    <?= \Core\View::component('icon', ['name' => 'lock', 'size' => 18, 'class' => 'icon--muted']) ?>
                 </span>
                 <input
                     class="form-input form-input--icon-left"
@@ -315,11 +315,13 @@ $documentTypes = [
                         var inp = document.getElementById('reg-password');
                         var isPassword = inp.type === 'password';
                         inp.type = isPassword ? 'text' : 'password';
-                        this.textContent = isPassword ? '🙈' : '👁️';
+                        this.querySelector('.icon-eye').style.display = isPassword ? 'none' : '';
+                        this.querySelector('.icon-eye-off').style.display = isPassword ? '' : 'none';
                         this.setAttribute('aria-label', isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña');
                     "
                 >
-                    👁️
+                    <span class="icon-eye"><?= \Core\View::component('icon', ['name' => 'eye', 'size' => 18, 'class' => 'icon--muted']) ?></span>
+                    <span class="icon-eye-off" style="display:none;"><?= \Core\View::component('icon', ['name' => 'eye-off', 'size' => 18, 'class' => 'icon--muted']) ?></span>
                 </button>
             </div>
             <span class="form-hint" id="reg-password-hint">
@@ -339,7 +341,7 @@ $documentTypes = [
             </label>
             <div class="input-group">
                 <span class="input-group__icon input-group__icon--left" aria-hidden="true">
-                    🔒
+                    <?= \Core\View::component('icon', ['name' => 'lock', 'size' => 18, 'class' => 'icon--muted']) ?>
                 </span>
                 <input
                     class="form-input form-input--icon-left"
@@ -363,11 +365,13 @@ $documentTypes = [
                         var inp = document.getElementById('reg-password-confirm');
                         var isPassword = inp.type === 'password';
                         inp.type = isPassword ? 'text' : 'password';
-                        this.textContent = isPassword ? '🙈' : '👁️';
+                        this.querySelector('.icon-eye').style.display = isPassword ? 'none' : '';
+                        this.querySelector('.icon-eye-off').style.display = isPassword ? '' : 'none';
                         this.setAttribute('aria-label', isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña');
                     "
                 >
-                    👁️
+                    <span class="icon-eye"><?= \Core\View::component('icon', ['name' => 'eye', 'size' => 18, 'class' => 'icon--muted']) ?></span>
+                    <span class="icon-eye-off" style="display:none;"><?= \Core\View::component('icon', ['name' => 'eye-off', 'size' => 18, 'class' => 'icon--muted']) ?></span>
                 </button>
             </div>
             <?php if (!empty($errors['password_confirm'])): ?>

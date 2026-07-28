@@ -45,7 +45,7 @@ if (!function_exists('getBadgeClass')) {
         <!-- Mostrar Empty State si no hay solicitudes -->
         <?php if (empty($solicitudes)): ?>
             <div class="empty-state">
-                <div class="empty-state__icon" aria-hidden="true">📋</div>
+                <div class="empty-state__icon" aria-hidden="true"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'clipboard', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">Aún no tienes solicitudes</h3>
                 <p class="empty-state__desc">Cuando programes una atención domiciliaria o videoconsulta, aparecerá aquí.</p>
                 <div class="mt-4">

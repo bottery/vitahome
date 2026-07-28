@@ -9,10 +9,10 @@
 $reembolsos = $reembolsos ?? [];
 
 $badgeEstado = [
-    'solicitado' => ['badge--warning', '⏳ Solicitado'],
-    'autorizado' => ['badge--info', '✔ Autorizado'],
-    'ejecutado'  => ['badge--pago-verificado', '💸 Ejecutado'],
-    'negado'     => ['badge--danger', '✖ Negado'],
+    'solicitado' => ['badge--warning',         'hourglass',    'Solicitado'],
+    'autorizado' => ['badge--info',            'check-circle', 'Autorizado'],
+    'ejecutado'  => ['badge--pago-verificado', 'send-money',   'Ejecutado'],
+    'negado'     => ['badge--danger',          'x-circle',     'Negado'],
 ];
 $labelOrigen = [
     'cancelacion'     => 'Cancelación',
@@ -63,7 +63,7 @@ $historial   = array_filter($reembolsos, fn($r) => in_array($r['estado'], ['ejec
                                 <?= \Core\View::csrf() ?>
                                 <input type="hidden" name="reembolso_id" value="<?= (int)$r['id'] ?>">
                                 <input type="hidden" name="decision" value="autorizar">
-                                <button type="submit" class="btn btn--primary btn--sm">✔ Autorizar</button>
+                                <button type="submit" class="btn btn--primary btn--sm"><?= \Core\View::component('icon', ['name' => 'check', 'size' => 16]) ?> Autorizar</button>
                             </form>
                             <form method="POST" action="<?= \Core\View::url('admin/reembolsos/decidir') ?>"
                                   class="d-flex gap-2 items-end"
@@ -73,7 +73,7 @@ $historial   = array_filter($reembolsos, fn($r) => in_array($r['estado'], ['ejec
                                 <input type="hidden" name="decision" value="negar">
                                 <input type="text" name="motivo" class="form-input" required minlength="5" maxlength="500"
                                        placeholder="Motivo de la negación" style="min-width: 220px;">
-                                <button type="submit" class="btn btn--danger btn--sm">✖ Negar</button>
+                                <button type="submit" class="btn btn--danger btn--sm"><?= \Core\View::component('icon', ['name' => 'x', 'size' => 16]) ?> Negar</button>
                             </form>
                         </div>
                     </div>
@@ -113,7 +113,7 @@ $historial   = array_filter($reembolsos, fn($r) => in_array($r['estado'], ['ejec
                                 <label class="form-label text-xs">Comprobante (JPG, PNG o PDF)</label>
                                 <input type="file" name="evidencia" class="form-input" required accept=".jpg,.jpeg,.png,.pdf">
                             </div>
-                            <button type="submit" class="btn btn--primary btn--sm">💸 Registrar ejecución</button>
+                            <button type="submit" class="btn btn--primary btn--sm"><?= \Core\View::component('icon', ['name' => 'send-money', 'size' => 16]) ?> Registrar ejecución</button>
                         </form>
                     </div>
                     <?php endforeach; ?>
@@ -143,17 +143,17 @@ $historial   = array_filter($reembolsos, fn($r) => in_array($r['estado'], ['ejec
                         </thead>
                         <tbody>
                             <?php foreach ($historial as $r): ?>
-                            <?php [$claseBadge, $textoBadge] = $badgeEstado[$r['estado']] ?? ['badge--secondary', $r['estado']]; ?>
+                            <?php [$claseBadge, $iconBadge, $textoBadge] = $badgeEstado[$r['estado']] ?? ['badge--secondary', 'info', $r['estado']]; ?>
                             <tr>
                                 <td class="font-medium"><?= \Core\View::e($r['solicitud_codigo']) ?></td>
                                 <td><?= \Core\View::e($r['paciente']) ?></td>
                                 <td class="font-bold">$<?= number_format((float)$r['monto'], 0, ',', '.') ?></td>
-                                <td><span class="badge <?= $claseBadge ?>"><?= $textoBadge ?></span></td>
+                                <td><span class="badge <?= $claseBadge ?>"><?= \Core\View::component('icon', ['name' => $iconBadge, 'size' => 13]) ?> <?= $textoBadge ?></span></td>
                                 <td class="text-sm"><?= \Core\View::e($r['autorizador'] ?? '—') ?></td>
                                 <td class="text-sm"><?= \Core\View::e($r['referencia_transferencia'] ?? ($r['negado_motivo'] ?? '—')) ?></td>
                                 <td class="text-sm">
                                     <?php if (!empty($r['evidencia'])): ?>
-                                        <a href="<?= \Core\View::url('admin/reembolsos/evidencia?id=' . (int)$r['id']) ?>" target="_blank" rel="noopener" style="color: var(--color-primary);">📎 Ver</a>
+                                        <a href="<?= \Core\View::url('admin/reembolsos/evidencia?id=' . (int)$r['id']) ?>" target="_blank" rel="noopener" style="color: var(--color-primary); display:inline-flex; align-items:center; gap:4px;"><?= \Core\View::component('icon', ['name' => 'paperclip', 'size' => 14]) ?> Ver</a>
                                     <?php else: ?>
                                         —
                                     <?php endif; ?>

@@ -35,7 +35,7 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
         </div>
         <div class="d-flex flex-col items-end gap-1">
             <span class="badge" style="background-color: <?= $firmada ? 'var(--color-success-light); color: var(--color-success-dark)' : 'var(--color-primary-light); color: var(--color-primary)' ?>;">
-                <?= $firmada ? '🔒 Firmada' : \Core\View::e($estado) ?>
+                <?= $firmada ? \Core\View::component('icon', ['name' => 'lock', 'size' => 13]) . ' Firmada' : \Core\View::e($estado) ?>
             </span>
             <?php if ($firmada && !empty($evolucion['hash_integridad'])): ?>
                 <span class="text-xs text-muted" title="Huella de integridad SHA-256">
@@ -47,7 +47,7 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
 
     <!-- Identificación y Motivo -->
     <div class="mb-6 p-4 bg-gray-50 rounded-lg" style="border: 1px solid var(--border-color);">
-        <h2 class="text-lg font-bold mb-3">👤 Identificación del Paciente</h2>
+        <h2 class="text-lg font-bold mb-3" style="display:flex; align-items:center; gap:8px;"><?= \Core\View::component('icon', ['name' => 'user', 'size' => 18, 'class' => 'icon--primary']) ?> Identificación del Paciente</h2>
         <div class="d-grid md-gap-4 gap-2" style="grid-template-columns: 1fr 1fr;">
             <div>
                 <span class="text-secondary text-sm font-medium">Nombre:</span>
@@ -59,7 +59,7 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
             </div>
         </div>
         <div class="divider-h my-3"></div>
-        <h2 class="text-lg font-bold mb-2">📝 Motivo de Consulta</h2>
+        <h2 class="text-lg font-bold mb-2" style="display:flex; align-items:center; gap:8px;"><?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 18, 'class' => 'icon--primary']) ?> Motivo de Consulta</h2>
         <p class="m-0"><?= nl2br(\Core\View::e($motivoConsulta)) ?></p>
     </div>
 
@@ -290,13 +290,13 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
 
         <div class="d-flex flex-wrap gap-3 mt-4">
             <button type="submit" class="btn btn--primary flex-1 md-flex-none" aria-label="Guardar Borrador">
-                💾 Guardar Borrador
+                <?= \Core\View::component('icon', ['name' => 'download', 'size' => 16]) ?> Guardar Borrador
             </button>
             <a href="<?= \Core\View::url('profesional/agenda') ?>" class="btn btn--outline-secondary flex-1 md-flex-none text-center">
                 Volver a la Agenda
             </a>
             <button type="submit" formaction="<?= \Core\View::url('profesional/historia_clinica/finalizar') ?>" class="btn btn--success ml-auto flex-1 md-flex-none" aria-label="Cierre clínico" onclick="return confirm('¿Está seguro de cerrar la historia clínica? Esta acción es irreversible y sellará el documento con su huella de integridad.');">
-                🔒 Firmar y Cerrar
+                <?= \Core\View::component('icon', ['name' => 'lock', 'size' => 16]) ?> Firmar y Cerrar
             </button>
         </div>
     </form>
@@ -332,7 +332,7 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
                         + '<span class="badge ' + (esPrincipal ? 'badge--primary' : '') + '" style="' + (esPrincipal ? '' : 'background:var(--gray-200);color:var(--text-secondary);') + 'font-size:10px;">' + (tipoLabels[d.tipo] || d.tipo) + '</span>'
                         + '<code class="font-bold">' + d.codigo + '</code>'
                         + '<span class="text-sm flex-1">' + d.descripcion + '</span>'
-                        + '<button type="button" class="btn btn--icon btn--sm" data-idx="' + i + '" aria-label="Quitar diagnóstico">✕</button>'
+                        + '<button type="button" class="btn btn--icon btn--sm" data-idx="' + i + '" aria-label="Quitar diagnóstico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
                         + '</div>';
                 }).join('');
                 cont.querySelectorAll('button[data-idx]').forEach(function (b) {
@@ -433,7 +433,7 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
                     var alertMsg = document.createElement('div');
                     alertMsg.id = 'offline-alert';
                     alertMsg.className = 'alert alert--warning mb-4';
-                    alertMsg.innerHTML = '<strong>⚠️ Sin conexión:</strong> tus datos se están guardando localmente (borrador automático).';
+                    alertMsg.innerHTML = '<strong>Sin conexión:</strong> tus datos se están guardando localmente (borrador automático).';
                     form.parentNode.insertBefore(alertMsg, form);
                 }
                 botones.forEach(function (b) { b.disabled = true; });

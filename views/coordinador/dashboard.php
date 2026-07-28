@@ -41,7 +41,7 @@ $icv = $metrics['icv'] ?? null;
         <!-- KPI 1: Pagos Pendientes -->
         <div class="stat-card">
             <div class="stat-card__icon stat-card__icon--warning">
-                💲
+                <?= \Core\View::component('icon', ['name' => 'money', 'size' => 24]) ?>
             </div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Pagos Pendientes</div>
@@ -52,7 +52,7 @@ $icv = $metrics['icv'] ?? null;
         <!-- KPI 2: Pendientes de Asignación -->
         <div class="stat-card">
             <div class="stat-card__icon stat-card__icon--error">
-                ⚠️
+                <?= \Core\View::component('icon', ['name' => 'alert-triangle', 'size' => 24]) ?>
             </div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Sin Asignar</div>
@@ -63,7 +63,7 @@ $icv = $metrics['icv'] ?? null;
         <!-- KPI 3: Profesionales Atendiendo -->
         <div class="stat-card">
             <div class="stat-card__icon stat-card__icon--info">
-                🧑‍⚕️
+                <?= \Core\View::component('icon', ['name' => 'stethoscope', 'size' => 24]) ?>
             </div>
             <div class="stat-card__content">
                 <div class="stat-card__label">En Atención</div>
@@ -74,7 +74,7 @@ $icv = $metrics['icv'] ?? null;
         <!-- KPI 4: Servicios Hoy -->
         <div class="stat-card">
             <div class="stat-card__icon stat-card__icon--success">
-                📅
+                <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 24]) ?>
             </div>
             <div class="stat-card__content">
                 <div class="stat-card__label">Programados Hoy</div>
@@ -86,7 +86,7 @@ $icv = $metrics['icv'] ?? null;
         <?php if (is_array($icv)): ?>
         <div class="stat-card">
             <div class="stat-card__icon stat-card__icon--info">
-                ⭐
+                <?= \Core\View::component('icon', ['name' => 'star', 'size' => 24]) ?>
             </div>
             <div class="stat-card__content">
                 <div class="stat-card__label">ICV Global</div>
@@ -113,7 +113,7 @@ $icv = $metrics['icv'] ?? null;
         <div class="panel__body">
             <?php if (empty($actividadReciente)): ?>
                 <div class="empty-state py-8">
-                    <div class="empty-state__icon">📭</div>
+                    <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'inbox', 'size' => 30]) ?></span></div>
                     <h3 class="empty-state__title">No hay actividad reciente</h3>
                     <p class="empty-state__desc">El registro de operaciones aparecerá aquí.</p>
                 </div>

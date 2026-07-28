@@ -463,7 +463,7 @@ class ProfesionalService
                     $notif->notificar(
                         (int)$dest['usuario_id'],
                         'profesional_en_camino',
-                        'Tu profesional va en camino 🚗',
+                        'Tu profesional va en camino',
                         "El profesional de la solicitud {$dest['codigo']} inició el desplazamiento hacia tu dirección.",
                         'paciente/solicitudes/detalle?id=' . $solicitudId
                     );
@@ -471,7 +471,7 @@ class ProfesionalService
                     $notif->notificar(
                         (int)$dest['usuario_id'],
                         'profesional_llego',
-                        'Tu profesional llegó 📍',
+                        'Tu profesional llegó',
                         "El profesional de la solicitud {$dest['codigo']} está en el sitio del servicio.",
                         'paciente/solicitudes/detalle?id=' . $solicitudId
                     );

@@ -71,6 +71,7 @@ $_csrf_meta  = $_csrf_meta ?? '';
     <link rel="stylesheet" href="<?= \Core\View::asset('css/forms.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/utilities.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/responsive.css') ?>">
+    <link rel="stylesheet" href="<?= \Core\View::asset('css/modern.css') ?>">
 
     <!-- Fuente: Inter (system fallback si no carga) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

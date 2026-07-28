@@ -36,12 +36,12 @@ if (!in_array($type, $validTypes, true)) {
     $type = 'info';
 }
 
-// Mapeo de iconos por tipo
+// Mapeo de iconos por tipo (R1: SVG con color semántico, nunca emoji)
 $icons = [
-    'success' => '✅',
-    'error'   => '❌',
-    'warning' => '⚠️',
-    'info'    => 'ℹ️',
+    'success' => ['check-circle',   'icon--success'],
+    'error'   => ['x-circle',       'icon--danger'],
+    'warning' => ['alert-triangle', 'icon--warning'],
+    'info'    => ['info',           'icon--info'],
 ];
 
 // Mapeo de roles ARIA
@@ -52,7 +52,7 @@ $ariaRoles = [
     'info'    => 'status',
 ];
 
-$icon     = $icons[$type];
+[$iconName, $iconClass] = $icons[$type];
 $ariaRole = $ariaRoles[$type];
 ?>
 
@@ -63,7 +63,7 @@ $ariaRole = $ariaRoles[$type];
     aria-live="<?= $type === 'error' || $type === 'warning' ? 'assertive' : 'polite' ?>"
 >
     <!-- Icono -->
-    <span class="alert__icon" aria-hidden="true"><?= $icon ?></span>
+    <span class="alert__icon" aria-hidden="true"><?= \Core\View::component('icon', ['name' => $iconName, 'size' => 20, 'class' => $iconClass]) ?></span>
 
     <!-- Contenido -->
     <div class="alert__content">
@@ -81,7 +81,7 @@ $ariaRole = $ariaRoles[$type];
             aria-label="Cerrar alerta"
             onclick="this.closest('.alert').remove()"
         >
-            ✕
+            <?= \Core\View::component('icon', ['name' => 'x', 'size' => 16]) ?>
         </button>
     <?php endif; ?>
 </div>

@@ -66,13 +66,13 @@ if (!function_exists('renderCitaCard')) {
                     <span class="font-bold text-md text-primary">#<?= \Core\View::e($codigo) ?></span>
                     <div class="d-flex flex-wrap gap-1 mt-1">
                         <?php if ($esPreferente): ?>
-                            <span class="badge" style="background-color: var(--color-warning-light); color: var(--color-warning); font-size: 10px;">🌟 Preferente</span>
+                            <span class="badge" style="background-color: var(--color-warning-light); color: var(--color-warning); font-size: 10px;"><?= \Core\View::component('icon', ['name' => 'star', 'size' => 12]) ?> Preferente</span>
                         <?php endif; ?>
                         <?php if ($esPrimeraAten): ?>
-                            <span class="badge" style="background-color: var(--color-success-light); color: var(--color-success); font-size: 10px;">🟢 1ra Atención</span>
+                            <span class="badge" style="background-color: var(--color-success-light); color: var(--color-success); font-size: 10px;"><span class="badge__dot"></span> 1ra Atención</span>
                         <?php endif; ?>
                         <?php if ($esReasignado): ?>
-                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 10px;">🔄 Reasignado</span>
+                            <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary); font-size: 10px;"><?= \Core\View::component('icon', ['name' => 'repeat', 'size' => 12]) ?> Reasignado</span>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -103,14 +103,14 @@ if (!function_exists('renderCitaCard')) {
                 
                 <div class="d-flex justify-between items-center text-sm">
                     <span class="text-secondary">Duración:</span>
-                    <span class="font-medium">⏱️ <?= \Core\View::e($duracion) ?></span>
+                    <span class="font-medium" style="display:inline-flex; align-items:center; gap:4px;"><?= \Core\View::component('icon', ['name' => 'clock', 'size' => 14, 'class' => 'icon--muted']) ?> <?= \Core\View::e($duracion) ?></span>
                 </div>
 
                 <?php if ($esDomicilio && $direccion): ?>
                     <div class="d-flex justify-between items-center text-sm">
                         <span class="text-secondary">Dirección:</span>
                         <span class="font-medium text-right" style="max-width: 60%; line-height: 1.2;">
-                            📍 <?= \Core\View::e($direccion) ?>
+                            <?= \Core\View::component('icon', ['name' => 'map-pin', 'size' => 14, 'class' => 'icon--muted']) ?> <?= \Core\View::e($direccion) ?>
                         </span>
                     </div>
                 <?php endif; ?>
@@ -137,13 +137,13 @@ if (!function_exists('renderCitaCard')) {
     <!-- BLOQUE 1: HOY -->
     <div class="mb-8">
         <h2 class="text-xl font-bold mb-4 d-flex items-center gap-2">
-            ☀️ Agenda para Hoy
+            <?= \Core\View::component('icon', ['name' => 'sun', 'size' => 20, 'class' => 'icon--warning']) ?> Agenda para Hoy
             <span class="badge badge--primary"><?= count($hoy) ?></span>
         </h2>
         
         <?php if (empty($hoy)): ?>
             <div class="empty-state py-6 bg-gray-50 rounded-lg">
-                <div class="empty-state__icon">☕</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'sun', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">Día libre</h3>
                 <p class="empty-state__desc">No tienes servicios programados para hoy.</p>
             </div>
@@ -157,13 +157,13 @@ if (!function_exists('renderCitaCard')) {
     <!-- BLOQUE 2: PRÓXIMOS -->
     <div>
         <h2 class="text-xl font-bold mb-4 d-flex items-center gap-2">
-            📅 Próximos Servicios
+            <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 20, 'class' => 'icon--primary']) ?> Próximos Servicios
             <span class="badge" style="background-color: var(--gray-200); color: var(--text-secondary);"><?= count($proximos) ?></span>
         </h2>
         
         <?php if (empty($proximos)): ?>
             <div class="empty-state py-6 bg-gray-50 rounded-lg">
-                <div class="empty-state__icon">🔭</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 30]) ?></span></div>
                 <h3 class="empty-state__title">Agenda despejada</h3>
                 <p class="empty-state__desc">No hay servicios programados para los próximos días.</p>
             </div>

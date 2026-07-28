@@ -45,7 +45,7 @@ $token    = $token ?? '';
             Nueva contraseña
         </label>
         <div class="input-group">
-            <span class="input-group__icon input-group__icon--left" aria-hidden="true">🔒</span>
+            <span class="input-group__icon input-group__icon--left" aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'lock', 'size' => 18, 'class' => 'icon--muted']) ?></span>
             <input
                 class="form-input form-input--icon-left"
                 type="password"
@@ -65,7 +65,7 @@ $token    = $token ?? '';
             Confirmar contraseña
         </label>
         <div class="input-group">
-            <span class="input-group__icon input-group__icon--left" aria-hidden="true">🔒</span>
+            <span class="input-group__icon input-group__icon--left" aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'lock', 'size' => 18, 'class' => 'icon--muted']) ?></span>
             <input
                 class="form-input form-input--icon-left"
                 type="password"

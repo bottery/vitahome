@@ -127,7 +127,7 @@ function renderKpiCard(array $kpiData, bool $highlight = false): void {
         ?>
             <?php if (empty($link['coming_soon'])): ?>
                 <a href="<?= htmlspecialchars($link['ruta']) ?>" class="quick-card" style="border-left: 4px solid <?= htmlspecialchars($link['color']) ?>;">
-                    <span class="icon"><?= htmlspecialchars($link['icono']) ?></span> 
+                    <span class="icon-chip" style="background: <?= htmlspecialchars($link['color']) ?>1A; color: <?= htmlspecialchars($link['color']) ?>;"><?= \Core\View::component('icon', ['name' => $link['icono'], 'size' => 22]) ?></span>
                     <div class="quick-card-content">
                         <strong><?= htmlspecialchars($link['titulo']) ?></strong>
                         <small><?= htmlspecialchars($link['descripcion']) ?></small>

@@ -56,7 +56,7 @@ $historial = $solicitud['historial_estados'] ?? [];
     <div class="d-flex gap-2 hidden-mobile">
         <?php if (!empty($solicitud['puede_reprogramar'])): ?>
             <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary">
-                📅 Reprogramar
+                <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 16]) ?> Reprogramar
             </a>
         <?php endif; ?>
         <?php if (!empty($solicitud['puede_cancelar'])): ?>
@@ -191,7 +191,7 @@ $historial = $solicitud['historial_estados'] ?? [];
                     <div class="mt-2">
                         <a href="<?= \Core\View::url('pagos/recibo?solicitud_id=' . (int)$solicitud['id']) ?>"
                            target="_blank" rel="noopener" class="btn btn--outline-primary btn--block text-center">
-                            🧾 Descargar recibo de pago (PDF)
+                            <?= \Core\View::component('icon', ['name' => 'receipt', 'size' => 16]) ?> Descargar recibo de pago (PDF)
                         </a>
                     </div>
                 <?php endif; ?>
@@ -200,13 +200,21 @@ $historial = $solicitud['historial_estados'] ?? [];
                     <!-- F-2 (06 §3.3): estado de la devolución visible para el paciente -->
                     <?php
                         $reembolsoTexto = [
-                            'solicitado' => '⏳ Devolución en trámite: tu reembolso está en revisión.',
-                            'autorizado' => '✔ Devolución autorizada: pronto recibirás la transferencia.',
-                            'ejecutado'  => '💸 Devolución realizada' . (!empty($reembolso['referencia_transferencia']) ? ' (ref. ' . $reembolso['referencia_transferencia'] . ')' : '') . '. Puede tardar hasta 2 días hábiles en reflejarse.',
+                            'solicitado' => 'Devolución en trámite: tu reembolso está en revisión.',
+                            'autorizado' => 'Devolución autorizada: pronto recibirás la transferencia.',
+                            'ejecutado'  => 'Devolución realizada' . (!empty($reembolso['referencia_transferencia']) ? ' (ref. ' . $reembolso['referencia_transferencia'] . ')' : '') . '. Puede tardar hasta 2 días hábiles en reflejarse.',
                         ];
+                        $reembolsoIcono = [
+                            'solicitado' => ['hourglass', 'icon--warning'],
+                            'autorizado' => ['check-circle', 'icon--info'],
+                            'ejecutado'  => ['send-money', 'icon--success'],
+                        ][$reembolso['estado']] ?? ['info', 'icon--muted'];
                     ?>
                     <div class="mt-2 p-3 rounded-lg text-sm" style="background: var(--gray-50); border: 1px solid var(--border-color);">
-                        <div class="font-semibold mb-1">Reembolso: $<?= number_format((float)$reembolso['monto'], 0, ',', '.') ?></div>
+                        <div class="font-semibold mb-1" style="display:flex; align-items:center; gap:6px;">
+                            <?= \Core\View::component('icon', ['name' => $reembolsoIcono[0], 'size' => 15, 'class' => $reembolsoIcono[1]]) ?>
+                            Reembolso: $<?= number_format((float)$reembolso['monto'], 0, ',', '.') ?>
+                        </div>
                         <?= \Core\View::e($reembolsoTexto[$reembolso['estado']] ?? $reembolso['estado']) ?>
                     </div>
                 <?php endif; ?>
@@ -255,7 +263,7 @@ $historial = $solicitud['historial_estados'] ?? [];
 <div class="mt-6 visible-mobile d-flex flex-col gap-2">
     <?php if (!empty($solicitud['puede_reprogramar'])): ?>
         <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary btn--block text-center">
-            📅 Reprogramar
+            <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 16]) ?> Reprogramar
         </a>
     <?php endif; ?>
     <?php if (!empty($solicitud['puede_cancelar'])): ?>

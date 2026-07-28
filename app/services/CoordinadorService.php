@@ -257,7 +257,7 @@ class CoordinadorService
                 $notif->notificar(
                     (int)$dest['usuario_id'],
                     'pago_aprobado',
-                    'Pago confirmado ✅',
+                    'Pago confirmado',
                     "Confirmamos tu transferencia de \${$montoFmt} ({$dest['codigo']}). Estamos asignando a tu profesional.",
                     'paciente/solicitudes/detalle?id=' . $solicitudId
                 );
@@ -411,14 +411,14 @@ class CoordinadorService
                     $notif->notificar(
                         (int)$info['paciente_usuario_id'],
                         'profesional_asignado',
-                        'Profesional confirmado 🩺',
+                        'Profesional confirmado',
                         "{$info['profesional_nombre']} atenderá tu solicitud {$info['codigo']} el {$cuando}.",
                         'paciente/solicitudes/detalle?id=' . $solicitudId
                     );
                     $notif->notificar(
                         (int)$info['profesional_usuario_id'],
                         'servicio_asignado',
-                        'Nuevo servicio asignado 📅',
+                        'Nuevo servicio asignado',
                         "Se te asignó la solicitud {$info['codigo']} para el {$cuando}. Revisa tu agenda.",
                         'profesional/cita/detalle?id=' . $solicitudId
                     );

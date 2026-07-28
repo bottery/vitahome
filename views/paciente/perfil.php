@@ -115,7 +115,7 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
 
         <?php if (empty($beneficiarios)): ?>
             <div class="empty-state py-6">
-                <div class="empty-state__icon">👨‍👩‍👧</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'users', 'size' => 30]) ?></span></div>
                 <p class="empty-state__desc">Aún no has registrado dependientes. Agrégalos para solicitar servicios en su nombre.</p>
             </div>
         <?php else: ?>
@@ -160,7 +160,7 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
         <?php endif; ?>
 
         <details class="mt-4">
-            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar dependiente</summary>
+            <summary class="btn btn--secondary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Agregar dependiente</summary>
             <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/beneficiarios/crear') ?>">
                 <?= \Core\View::csrf() ?>
                 <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
@@ -223,7 +223,7 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
 
         <?php if (empty($direcciones)): ?>
             <div class="empty-state py-6">
-                <div class="empty-state__icon">📍</div>
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'map-pin', 'size' => 30]) ?></span></div>
                 <p class="empty-state__desc">Registra al menos una dirección para solicitar servicios a domicilio.</p>
             </div>
         <?php else: ?>
@@ -280,7 +280,7 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
         <?php endif; ?>
 
         <details class="mt-4">
-            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar dirección</summary>
+            <summary class="btn btn--secondary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Agregar dirección</summary>
             <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/direcciones/crear') ?>">
                 <?= \Core\View::csrf() ?>
                 <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
@@ -372,7 +372,7 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
         <?php endif; ?>
 
         <details>
-            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar contacto</summary>
+            <summary class="btn btn--secondary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Agregar contacto</summary>
             <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/contactos/crear') ?>">
                 <?= \Core\View::csrf() ?>
                 <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">

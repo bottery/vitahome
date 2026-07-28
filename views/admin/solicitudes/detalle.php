@@ -110,7 +110,7 @@
                         <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
                         <input type="text" name="motivo" class="form-input" required minlength="10" maxlength="255"
                                placeholder="Motivo de la reversa (auditado)" style="flex:1; min-width:200px;">
-                        <button type="submit" class="btn btn--outline-error btn--sm">↩ Revertir aprobación</button>
+                        <button type="submit" class="btn btn--outline-error btn--sm"><?= \Core\View::component('icon', ['name' => 'undo', 'size' => 15]) ?> Revertir aprobación</button>
                     </form>
                 <?php endif; ?>
                 <?php if ($puedeAnular): ?>
@@ -121,7 +121,7 @@
                         <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
                         <input type="text" name="motivo" class="form-input" required minlength="10" maxlength="255"
                                placeholder="Motivo de la anulación (auditado)" style="flex:1; min-width:200px;">
-                        <button type="submit" class="btn btn--outline-error btn--sm">🚫 Anular pago</button>
+                        <button type="submit" class="btn btn--outline-error btn--sm"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 15]) ?> Anular pago</button>
                     </form>
                 <?php endif; ?>
             <?php endif; ?>

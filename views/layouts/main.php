@@ -96,6 +96,7 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
     <link rel="stylesheet" href="<?= \Core\View::asset('css/forms.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/utilities.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/responsive.css') ?>">
+    <link rel="stylesheet" href="<?= \Core\View::asset('css/modern.css') ?>">
 
     <!-- Fuente: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

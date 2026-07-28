@@ -40,7 +40,7 @@ $_flashes = $_flashes ?? [];
             Correo electrónico
         </label>
         <div class="input-group">
-            <span class="input-group__icon input-group__icon--left" aria-hidden="true">✉️</span>
+            <span class="input-group__icon input-group__icon--left" aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'mail', 'size' => 18, 'class' => 'icon--muted']) ?></span>
             <input
                 class="form-input form-input--icon-left"
                 type="email"

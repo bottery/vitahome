@@ -192,7 +192,7 @@ class CronJobsService
                 $this->notif->notificar(
                     (int)$row['paciente_usuario_id'],
                     'recordatorio_cita',
-                    'Tu cita es mañana 📅',
+                    'Tu cita es mañana',
                     "Mañana a las {$hora}: {$row['especialidad']} ({$row['modalidad']}) con {$row['profesional_nombre']} — solicitud {$row['codigo']}.",
                     'paciente/solicitudes/detalle?id=' . (int)$row['id']
                 );
@@ -203,7 +203,7 @@ class CronJobsService
                 $this->notif->notificar(
                     (int)$row['profesional_usuario_id'],
                     'recordatorio_cita',
-                    'Servicio programado mañana 📅',
+                    'Servicio programado mañana',
                     "Mañana a las {$hora}: {$row['especialidad']} ({$row['modalidad']}) — solicitud {$row['codigo']}. Revisa tu agenda.",
                     'profesional/cita/detalle?id=' . (int)$row['id']
                 );
@@ -286,7 +286,7 @@ class CronJobsService
                 $this->notif->notificar(
                     (int)$prof['usuario_id'],
                     'profesional_suspendido',
-                    'Suspensión por documentación ⚠️',
+                    'Suspensión por documentación',
                     'Tu licencia profesional venció y tu estado pasó a Suspendido. Sube el documento renovado para reactivarte automáticamente.',
                     'profesional/documentos'
                 );
@@ -345,7 +345,7 @@ class CronJobsService
                     $this->notif->notificarRol(
                         \App\Helpers\BusinessConstants::ROL_COORDINADOR,
                         'sla_incumplido',
-                        'SLA incumplido 🔴',
+                        'SLA incumplido',
                         "La {$metricaLabel} de {$fila['codigo']} superó su SLA ({$marca}). Atiéndela de inmediato.",
                         'coordinador/bandeja'
                     );
@@ -357,7 +357,7 @@ class CronJobsService
                     $this->notif->notificarRol(
                         \App\Helpers\BusinessConstants::ROL_COORDINADOR,
                         'sla_advertencia',
-                        'SLA por vencer 🟡',
+                        'SLA por vencer',
                         "La {$metricaLabel} de {$fila['codigo']} lleva {$e['consumido_pct']}% del SLA ({$marca}). {$e['restante_texto']}.",
                         'coordinador/bandeja'
                     );
