@@ -69,8 +69,11 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 > cuestionario de admisión del documento 10 (§7.1) antes de implementarse.
 > Regla de oro: si cabe en un dominio existente, no se crea un servicio nuevo.
 
-**Ruta crítica de implementación:** `I-1 (RBAC)` → `Config + Feature Flags + cron`
-→ `O-1 / C-1 / N-1` en paralelo según prioridad de negocio.
+**Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
+→ `O-1 / C-1 / N-1` ✅ → segunda tanda `O-2 / C-2 / P-1 / PR-2` ✅
+(detalle en el registro de cambios v2.2–v2.5 más abajo). Siguientes fases
+candidatas: PR-3 (compuerta de aptitud), O-3 (semáforos SLA), C-3
+(antecedentes + prescripciones), F-2 (reembolsos).
 
 ### Motores automáticos (bus de eventos)
 
@@ -309,6 +312,83 @@ Primera ola del plan de evolución hacia la plataforma completa
   (misma API `api/paciente/slots`, doble validación en servidor).
 - El cambio queda en el historial de estados y notifica a los coordinadores
   cuando la solicitud ya estaba autorizada.
+
+---
+
+## 📜 Registro de cambios — Versiones 2.2 a 2.5 (28/07/2026) · Implementación del corpus de arquitectura
+
+Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
+la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
+dominio. Todo verificado con el E2E (hoy **40 checks**) más suites de servicio
+por fase.
+
+### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
+- **Migración 008**: catálogo de **51 permisos** en notación `dominio.accion`
+  (con flag de crítico), composición de **6 roles** — los 4 existentes conservan
+  sus ids y nacen `superadministrador` (5) y `auditor` (6) —, `usuario_roles`
+  (multi-rol real) y `usuario_permisos` (conceder/denegar con expiración).
+- `AuthorizationService` con resolución estricta **denegar > conceder > rol >
+  default-deny** y caché por petición (nunca en sesión: una revocación aplica
+  de inmediato).
+- Middleware **`can:permiso`** en el Router, conviviendo con los middleware de
+  rol; módulo piloto migrado: `admin/usuarios` (por diseño, el coordinador ahora
+  consulta usuarios, activa/suspende y restablece contraseñas; crear sigue
+  siendo de admin).
+- Prueba reina verificada: un *deny* individual bloquea aunque el rol conceda.
+
+### ⚙️ v2.3 — Configuration Service, Feature Flags y Cron (dominio 10 §4)
+- **Migración 009**: `feature_flags` con los 8 flags comprometidos por la serie
+  (telemedicina, laboratorio, farmacia, insurance, IA, dispatch D2 — apagados al
+  nacer), estados de pago **25 Reembolsado / 26 Anulado / 27 Expirado**, tabla
+  `cron_jobs` (heartbeat) y la cuenta admin como **multi-rol** (admin +
+  superadministrador) para gestionar flags críticos.
+- `ConfigService` (precedencia BD > `config/app.php` > default) y
+  `FeatureFlagService` (default-deny, ventana de vigencia, evento
+  `FeatureFlagChanged`; **un flag jamás salta el RBAC**).
+- **`scripts/cron.php`** idempotente con dos jobs: `pagos.expiracion`
+  (aviso previo + expiración de pagos sin comprobante → cancela con motivo de
+  sistema; con comprobante nunca expira) y `citas.recordatorios` (paciente y
+  profesional, con deduplicación). Pantalla **Admin → Feature Flags** con toggle
+  auditado y estado del cron.
+
+### 🚗🏥📧 v2.4 — Fases O-1, C-1 y N-1
+- **O-1 · Estados de despacho** (migración 010): nacen **22 En Camino / 23
+  Profesional en Sitio / 24 No Show**; botones "Voy en camino"/"Llegué" del
+  profesional (solo domicilio, solo el día del servicio) con notificación al
+  paciente; **saneado el bug del timeline** (el estado 5 —Pago Verificado— se
+  trataba como "en camino"); timeline del paciente ahora de 6 pasos.
+- **C-1 · Evolución clínica estructurada** (migración 011): tabla `evoluciones`
+  (muere el hack JSON en `atenciones.observaciones`; 12 registros legados
+  migrados y sellados), **signos vitales estructurados con IMC calculado**,
+  catálogo **CIE-10** (80 códigos curados; el oficial completo se importa sin
+  cambio de esquema) con buscador type-ahead, y las reglas del diseño 04:
+  la firma exige análisis + plan + **exactamente un diagnóstico principal**,
+  sella con **hash SHA-256** y una evolución firmada es **inmutable**.
+- **N-1 · Correo real**: `SmtpClient` nativo sin Composer (SSL/STARTTLS/AUTH),
+  `MailService` con drivers `smtp`/`mail`/`log` y **plantillas editables** en
+  `email_templates` con variables `{{...}}`; correos de pago migrados a
+  plantilla. El E2E ahora elige su franja con los **slots reales** (fin de las
+  colisiones aleatorias).
+
+### ⚠️📝🆘📄 v2.5 — Fases O-2, C-2, P-1 y PR-2
+- **O-2 · Actas de No Show** (migración 012): el profesional reporta la novedad
+  desde el detalle (motivo + evidencia opcional); nueva bandeja **Novedades**
+  del coordinador que resuelve con **responsable** y **desenlace** (reagendar
+  libera al profesional; cerrar con devolución dispara la alerta del circuito
+  de devoluciones). Sin acta resuelta, la cita no se cierra.
+- **C-2 · Adendas y lecturas clínicas** (migración 013): la HC firmada se abre
+  en **solo lectura** con su cadena de **adendas** (solo el firmante, firma en
+  un acto, hash propio) y **toda apertura de expediente queda registrada** en
+  `accesos_clinicos` con motivo.
+- **P-1 · Contactos de emergencia** (migración 014): tabla normalizada (hasta 5
+  contactos, principal exclusivo, CRUD en el perfil; datos planos migrados);
+  el profesional ve **indicaciones de acceso** y el **contacto de emergencia**
+  en su detalle de cita.
+- **PR-2 · Ciclo de documentos del profesional** (migración 015): página
+  **Mis Documentos** (subida de tarjeta profesional, RETHUS, certificaciones con
+  vencimiento) y **cola de verificación** del coordinador (aprobar/rechazar con
+  motivo obligatorio); "vencido" se deriva de la fecha; archivos fuera del
+  docroot por ruta autenticada. Base directa de la compuerta de aptitud (PR-3).
 
 ---
 
