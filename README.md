@@ -71,7 +71,7 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-(detalle en el registro de cambios v2.2–v2.7 más abajo). Siguientes fases
+(detalle en el registro de cambios v2.2–v2.8 más abajo). Siguientes fases
 candidatas: C-3 (antecedentes + prescripciones con fórmula PDF — el PdfWriter
 ya existe), N-2 (preferencias de notificación), PR-1 (portal de autogestión
 del profesional), O-4 (reprogramación completa).
@@ -436,6 +436,26 @@ por fase.
   devolución y descarga su recibo desde el detalle de la solicitud. Las alertas
   "devolución por gestionar" (cancelación y no-show) ahora enlazan directo al
   circuito. RBAC: 7 permisos nuevos compuestos en los 6 roles.
+
+### 🎨 v2.8 — Refresh visual con reglas estrictas
+- Nueva capa `public/assets/css/modern.css` (siempre de última) con **7 reglas
+  estrictas de visualización**: R1 cero emojis en el cromo de la UI (solo SVG
+  de `components/icon.php` vía `currentColor` — se ven idénticos en todos los
+  sistemas operativos); R2 icono+texto siempre `inline-flex` con gap; R3
+  colores de icono solo con tokens (`.icon--success/danger/…`); R4 cifras de
+  dinero con `tabular-nums`; R5 `:focus-visible` en todo elemento interactivo;
+  R6 elevación contenida (reposo→hover máx. 1px); R7 respeto a
+  `prefers-reduced-motion`.
+- Set de iconos ampliado de 13 a 45+ (finanzas, estados, clínicos, despacho,
+  archivos, auth) con clases de color semántico e `icon-chip` circular para
+  encabezados y estados vacíos.
+- **Barrido de 70+ emojis de UI en 27 vistas**: KPIs, botones de acción,
+  badges de estado (los semáforos SLA/prioridad ahora usan `badge__dot` con
+  el color del token), inputs de autenticación (mail/lock/eye SVG con toggle
+  accesible), alertas flash con icono SVG semántico. Los títulos de
+  notificación se limpiaron en 10 servicios y en los 99 registros históricos.
+- Verificado con navegación real por los 4 roles (200 en todas las páginas,
+  0 emojis) y E2E de 40 checks en verde.
 
 ---
 
