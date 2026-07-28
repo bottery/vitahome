@@ -16,6 +16,8 @@ $estado = $solicitud['estado'] ?? 'En Curso';
 $evolucion = $evolucion ?? [];
 $signos = $signos ?? [];
 $diagnosticos = $diagnosticos ?? [];
+$adendas = $adendas ?? [];
+$firmada = ($evolucion['estado'] ?? '') === 'firmada';
 
 $v = fn($k) => \Core\View::e($evolucion[$k] ?? '');
 $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
@@ -24,13 +26,22 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
 <div class="panel">
     <div class="panel__header mb-6 d-flex justify-between items-center flex-wrap gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-primary">Historia Clínica (Borrador)</h1>
-            <p class="text-muted mt-1">Evolución estructurada de la atención en curso.</p>
+            <h1 class="text-2xl font-bold text-primary">Historia Clínica<?= $firmada ? '' : ' (Borrador)' ?></h1>
+            <p class="text-muted mt-1">
+                <?= $firmada
+                    ? 'Documento firmado e inmutable. Las modificaciones se registran como adendas.'
+                    : 'Evolución estructurada de la atención en curso.' ?>
+            </p>
         </div>
-        <div>
-            <span class="badge" style="background-color: var(--color-primary-light); color: var(--color-primary);">
-                <?= \Core\View::e($estado) ?>
+        <div class="d-flex flex-col items-end gap-1">
+            <span class="badge" style="background-color: <?= $firmada ? 'var(--color-success-light); color: var(--color-success-dark)' : 'var(--color-primary-light); color: var(--color-primary)' ?>;">
+                <?= $firmada ? '🔒 Firmada' : \Core\View::e($estado) ?>
             </span>
+            <?php if ($firmada && !empty($evolucion['hash_integridad'])): ?>
+                <span class="text-xs text-muted" title="Huella de integridad SHA-256">
+                    Huella: <?= \Core\View::e(substr($evolucion['hash_integridad'], 0, 16)) ?>…
+                </span>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -52,6 +63,115 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
         <p class="m-0"><?= nl2br(\Core\View::e($motivoConsulta)) ?></p>
     </div>
 
+    <?php if ($firmada): ?>
+        <!-- ==========================================
+             DOCUMENTO FIRMADO — SOLO LECTURA + ADENDAS (C-2)
+             ========================================== -->
+        <?php
+            $secciones = [
+                'Enfermedad Actual' => $evolucion['enfermedad_actual'] ?? '',
+                'Examen Físico' => $evolucion['examen_fisico'] ?? '',
+                'Análisis y Evolución' => $evolucion['analisis_evolucion'] ?? '',
+                'Plan de Manejo' => $evolucion['plan_manejo'] ?? '',
+                'Recomendaciones' => $evolucion['recomendaciones'] ?? '',
+                'Observaciones' => $evolucion['observaciones'] ?? '',
+            ];
+        ?>
+
+        <?php if ($signos): ?>
+        <div class="mb-4 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+            <h3 class="font-bold mb-2">Signos Vitales</h3>
+            <div class="d-flex flex-wrap gap-4 text-sm">
+                <?php
+                $labels = ['peso_kg' => 'Peso', 'talla_cm' => 'Talla', 'imc' => 'IMC', 'ta_sistolica' => 'TAS', 'ta_diastolica' => 'TAD',
+                           'frecuencia_cardiaca' => 'FC', 'frecuencia_respiratoria' => 'FR', 'saturacion_o2' => 'SpO₂',
+                           'temperatura_c' => 'Temp', 'glucemia_mg_dl' => 'Glucemia', 'dolor_escala' => 'Dolor'];
+                foreach ($labels as $k => $label):
+                    if (($signos[$k] ?? null) === null) continue; ?>
+                    <span><strong><?= $label ?>:</strong> <?= \Core\View::e((string)$signos[$k]) ?></span>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($diagnosticos)): ?>
+        <div class="mb-4 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+            <h3 class="font-bold mb-2">Diagnósticos (CIE-10)</h3>
+            <?php foreach ($diagnosticos as $dx): ?>
+                <div class="d-flex items-center gap-2 mb-1 text-sm">
+                    <span class="badge <?= $dx['tipo'] === 'principal' ? 'badge--primary' : '' ?>" style="<?= $dx['tipo'] === 'principal' ? '' : 'background:var(--gray-200);color:var(--text-secondary);' ?>font-size:10px;">
+                        <?= \Core\View::e(ucfirst(str_replace('_', ' ', $dx['tipo']))) ?>
+                    </span>
+                    <code class="font-bold"><?= \Core\View::e($dx['cie10_codigo']) ?></code>
+                    <span><?= \Core\View::e($dx['descripcion']) ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php foreach ($secciones as $titulo => $texto): ?>
+            <?php if (trim((string)$texto) === '') continue; ?>
+            <div class="mb-4">
+                <h3 class="font-bold mb-1"><?= $titulo ?></h3>
+                <p class="m-0 p-3 rounded-lg text-sm" style="background: var(--gray-50); white-space: pre-wrap;"><?= \Core\View::e($texto) ?></p>
+            </div>
+        <?php endforeach; ?>
+
+        <p class="text-xs text-muted mb-6">
+            Firmada el <?= \Core\View::e(substr((string)$evolucion['firmada_en'], 0, 16)) ?>.
+        </p>
+
+        <!-- Adendas -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-primary mb-3">Adendas (<?= count($adendas) ?>)</h2>
+            <?php if (empty($adendas)): ?>
+                <p class="text-sm text-muted">Sin adendas.</p>
+            <?php else: ?>
+                <?php foreach ($adendas as $ad): ?>
+                    <div class="mb-3 p-3 rounded-lg" style="border-left: 3px solid var(--color-secondary); background: var(--gray-50);">
+                        <div class="d-flex justify-between flex-wrap gap-2 mb-1">
+                            <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary-dark); font-size: 10px;">
+                                <?= \Core\View::e(ucfirst(str_replace('_', ' ', $ad['tipo']))) ?>
+                            </span>
+                            <span class="text-xs text-muted">
+                                <?= \Core\View::e($ad['autor_nombre']) ?> · <?= \Core\View::e(substr((string)$ad['firmada_en'], 0, 16)) ?>
+                            </span>
+                        </div>
+                        <p class="m-0 text-sm" style="white-space: pre-wrap;"><?= \Core\View::e($ad['contenido']) ?></p>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+
+            <!-- Nueva adenda (solo el firmante) -->
+            <form method="POST" action="<?= \Core\View::url('profesional/historia_clinica/adenda') ?>" class="mt-4 p-4 rounded-lg" style="border: 1px dashed var(--border-color);">
+                <?= \Core\View::csrf() ?>
+                <input type="hidden" name="atencion_id" value="<?= (int)$atencionId ?>">
+                <h3 class="font-bold mb-3">Agregar adenda</h3>
+                <div class="d-flex flex-wrap gap-3 items-end">
+                    <div>
+                        <label class="form-label text-xs" for="adenda-tipo">Tipo</label>
+                        <select class="form-select" id="adenda-tipo" name="tipo" required>
+                            <option value="ampliacion">Ampliación</option>
+                            <option value="correccion">Corrección</option>
+                            <option value="aclaracion">Aclaración</option>
+                            <option value="nota_seguimiento">Nota de seguimiento</option>
+                        </select>
+                    </div>
+                    <div class="flex-1" style="min-width: 260px;">
+                        <label class="form-label text-xs" for="adenda-contenido">Contenido</label>
+                        <textarea class="form-textarea" id="adenda-contenido" name="contenido" rows="2" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--sm"
+                            onclick="return confirm('La adenda se firma en este acto y no podrá editarse. ¿Continuar?');">
+                        Firmar adenda
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <a href="<?= \Core\View::url('profesional/agenda') ?>" class="btn btn--outline-secondary">Volver a la Agenda</a>
+
+    <?php else: ?>
     <form action="<?= \Core\View::url('profesional/historia_clinica/guardar') ?>" method="POST" id="form-hc">
         <?= \Core\View::csrf() ?>
         <input type="hidden" name="atencion_id" value="<?= \Core\View::e($atencionId) ?>">
@@ -180,8 +300,10 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
             </button>
         </div>
     </form>
+    <?php endif; ?>
 </div>
 
+<?php if (!$firmada): ?>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var atencionId = document.querySelector('input[name="atencion_id"]').value;
@@ -326,3 +448,5 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
         updateNetworkStatus();
     });
 </script>
+
+<?php endif; ?>

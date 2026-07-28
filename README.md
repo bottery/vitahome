@@ -41,8 +41,8 @@ No hay pasarela de pago. El flujo real de dinero es:
 | Rol | Capacidades |
 |---|---|
 | 🧑 **Paciente** | Dashboard con estado en vivo, solicitar servicio eligiendo **solo horarios con disponibilidad real** y viendo el **precio antes de confirmar**, checkout por transferencia con comprobante, **reprogramar y cancelar con motivo**, historial, encuestas de calidad, perfil con dependientes y direcciones |
-| 🩺 **Profesional** | Agenda (hoy/próximos), gestión de disponibilidad y bloqueos, historia clínica con borrador offline y firma de cierre (solo desde el día programado del servicio) |
-| 🗂️ **Coordinador** | Centro operativo con KPIs, **Bandeja de Trabajo** (verificar transferencias con evidencia, autorizar servicios, asignar/reasignar con recomendador MCAI), Centro de Alertas priorizado |
+| 🩺 **Profesional** | Agenda (hoy/próximos), despacho **"Voy en camino"/"Llegué"** con aviso al paciente, reporte de **no-show con evidencia**, gestión de disponibilidad y bloqueos, **subida de certificaciones** (ciclo de verificación), historia clínica estructurada (signos vitales con IMC, **diagnósticos CIE-10**, firma con hash de integridad, **adendas** post-firma) |
+| 🗂️ **Coordinador** | Centro operativo con KPIs, **Bandeja de Trabajo** (verificar transferencias con evidencia, autorizar servicios, asignar/reasignar con recomendador MCAI), **Novedades** (resolver actas de no-show con responsable y desenlace), **cola de verificación de documentos**, Centro de Alertas priorizado |
 | 👑 **Admin** | Dashboard ejecutivo con jerarquía "Requiere Atención", **alta de profesionales y coordinadores** (con contraseña temporal y perfil operativo completo), panel financiero con **dispersión de honorarios** (marcar liquidaciones pagadas con referencia), monitor de solicitudes, gestión de usuarios, ranking ICV, auditoría |
 
 ### 🏛️ Arquitectura de dominios (serie de diseño completa)
@@ -112,6 +112,10 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/009_config_flags_cron.sql
    mysql -u root vitahome_db < database/migrations/010_estados_despacho.sql
    mysql -u root vitahome_db < database/migrations/011_clinico_estructurado.sql
+   mysql -u root vitahome_db < database/migrations/012_no_show.sql
+   mysql -u root vitahome_db < database/migrations/013_adendas_accesos.sql
+   mysql -u root vitahome_db < database/migrations/014_paciente_contactos.sql
+   mysql -u root vitahome_db < database/migrations/015_documentos_profesional.sql
    ```
 
 4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):

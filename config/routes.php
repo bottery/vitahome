@@ -98,6 +98,9 @@ return [
     'post:paciente/direcciones/crear'      => ['PerfilController', 'postDireccionCrear', 'POST', ['auth', 'paciente', 'csrf']],
     'post:paciente/direcciones/toggle'     => ['PerfilController', 'postDireccionToggle', 'POST', ['auth', 'paciente', 'csrf']],
     'post:paciente/direcciones/principal'  => ['PerfilController', 'postDireccionPrincipal', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/contactos/crear'        => ['PerfilController', 'postContactoCrear', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/contactos/eliminar'     => ['PerfilController', 'postContactoEliminar', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/contactos/principal'    => ['PerfilController', 'postContactoPrincipal', 'POST', ['auth', 'paciente', 'csrf']],
 
     // ================================================================
     // COORDINADOR
@@ -108,6 +111,11 @@ return [
     'get:coordinador/alertas'        => ['CoordinadorController', 'alertas', 'GET', ['auth', 'coordinador']],
     'get:coordinador/asignar'        => ['CoordinadorController', 'showAsignar', 'GET', ['auth', 'coordinador']],
     'post:coordinador/pagos/validar' => ['CoordinadorController', 'validarPago', 'POST', ['auth', 'coordinador', 'csrf']],
+    'get:coordinador/documentos'           => ['CoordinadorController', 'documentos', 'GET', ['auth', 'coordinador']],
+    'post:coordinador/documentos/decidir'  => ['CoordinadorController', 'decidirDocumento', 'POST', ['auth', 'coordinador', 'csrf']],
+    'get:coordinador/novedades'            => ['CoordinadorController', 'novedades', 'GET', ['auth', 'coordinador']],
+    'post:coordinador/novedades/resolver'  => ['CoordinadorController', 'resolverNovedad', 'POST', ['auth', 'coordinador', 'csrf']],
+    'get:coordinador/novedades/evidencia'  => ['CoordinadorController', 'evidenciaNovedad', 'GET', ['auth', 'coordinador']],
     'post:coordinador/asignar'       => ['CoordinadorController', 'asignar', 'POST', ['auth', 'coordinador', 'csrf']],
     'post:coordinador/reasignar'     => ['CoordinadorController', 'reasignar', 'POST', ['auth', 'coordinador', 'csrf']],
 
@@ -121,12 +129,19 @@ return [
     'post:profesional/cita/rechazar' => ['ProfesionalController', 'postRechazar', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/iniciar'  => ['ProfesionalController', 'postIniciar', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/despacho' => ['ProfesionalController', 'postDespacho', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/cita/noshow'   => ['ProfesionalController', 'postNoShow', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/finalizar'=> ['ProfesionalController', 'postFinalizar', 'POST', ['auth', 'profesional', 'csrf']],
 
     // Historia Clínica (Slice 5.3 / 5.4)
     'get:profesional/historia_clinica'            => ['ProfesionalController', 'historiaClinica', 'GET', ['auth', 'profesional']],
     'post:profesional/historia_clinica/guardar'   => ['ProfesionalController', 'postGuardarHistoriaClinica', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/historia_clinica/finalizar' => ['ProfesionalController', 'postFinalizarHistoriaClinica', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/historia_clinica/adenda'    => ['ProfesionalController', 'postAdenda', 'POST', ['auth', 'profesional', 'csrf']],
+
+    // Ciclo de documentos del profesional (PR-2)
+    'get:profesional/documentos'          => ['ProfesionalController', 'documentos', 'GET', ['auth', 'profesional']],
+    'post:profesional/documentos/subir'   => ['ProfesionalController', 'postDocumentoSubir', 'POST', ['auth', 'profesional', 'csrf']],
+    'get:profesional/documentos/archivo'  => ['ProfesionalController', 'documentoArchivo', 'GET', ['auth']],
 
     'get:profesional/disponibilidad'           => ['AvailabilityController', 'disponibilidad', 'GET', ['auth', 'profesional']],
     'post:profesional/disponibilidad/guardar'  => ['AvailabilityController', 'guardarDisponibilidad', 'POST', ['auth', 'profesional', 'csrf']],

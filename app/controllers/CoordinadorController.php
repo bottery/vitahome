@@ -37,6 +37,107 @@ class CoordinadorController extends Controller
         $this->view('coordinador/alertas', ['alertas' => $result['data']], 'main');
     }
 
+    /**
+     * GET /coordinador/documentos — cola de verificación de documentos (PR-2).
+     */
+    public function documentos(): void
+    {
+        $service = new \App\Services\DocumentosProfesionalService();
+        $this->view('coordinador/documentos', [
+            'title' => 'Documentos por Verificar',
+            'documentos' => $service->pendientes(),
+            'tipos' => \App\Services\DocumentosProfesionalService::TIPOS,
+        ], 'main');
+    }
+
+    /**
+     * POST /coordinador/documentos/decidir
+     */
+    public function decidirDocumento(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Csrf::isValid($_POST['csrf_token'] ?? '')) {
+            $this->redirect('/coordinador/documentos');
+            return;
+        }
+        $usuario = \Core\Session::getUser();
+        $result = (new \App\Services\DocumentosProfesionalService())->decidir(
+            (int)($_POST['documento_id'] ?? 0),
+            (int)$usuario['id'],
+            ($_POST['decision'] ?? '') === 'aprobar',
+            (string)($_POST['motivo'] ?? '')
+        );
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/documentos');
+    }
+
+    /**
+     * GET /coordinador/novedades — bandeja de actas de no-show por resolver (O-2).
+     */
+    public function novedades(): void
+    {
+        $service = new \App\Services\NoShowService();
+        $this->view('coordinador/novedades', [
+            'title'   => 'Novedades por Resolver',
+            'actas'   => $service->abiertas(),
+            'motivos' => \App\Services\NoShowService::motivos(),
+        ], 'main');
+    }
+
+    /**
+     * POST /coordinador/novedades/resolver
+     */
+    public function resolverNovedad(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Csrf::isValid($_POST['csrf_token'] ?? '')) {
+            $this->redirect('/coordinador/novedades');
+            return;
+        }
+
+        $usuario = \Core\Session::getUser();
+        $result = (new \App\Services\NoShowService())->resolver(
+            (int)($_POST['acta_id'] ?? 0),
+            (int)$usuario['id'],
+            (string)($_POST['responsable'] ?? ''),
+            (string)($_POST['resolucion'] ?? ''),
+            (string)($_POST['comentario'] ?? '')
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/novedades');
+    }
+
+    /**
+     * GET /coordinador/novedades/evidencia?id= — sirve la evidencia del acta.
+     */
+    public function evidenciaNovedad(): void
+    {
+        $actaId = (int)($_GET['id'] ?? 0);
+        $db = \Core\Database::getInstance();
+        $stmt = $db->prepare("SELECT evidencia_path, evidencia_mime FROM actas_no_show WHERE id = :id");
+        $stmt->execute([':id' => $actaId]);
+        $acta = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$acta || empty($acta['evidencia_path'])) {
+            http_response_code(404);
+            echo 'Evidencia no encontrada.';
+            return;
+        }
+
+        $base = realpath(dirname(__DIR__, 2) . '/storage/novedades');
+        $real = realpath(dirname(__DIR__, 2) . '/' . ltrim($acta['evidencia_path'], '/'));
+        if ($base === false || $real === false || strpos($real, $base) !== 0 || !is_file($real)) {
+            http_response_code(404);
+            echo 'Evidencia no disponible.';
+            return;
+        }
+
+        header('Content-Type: ' . ($acta['evidencia_mime'] ?: 'application/octet-stream'));
+        header('Content-Length: ' . filesize($real));
+        header('X-Content-Type-Options: nosniff');
+        readfile($real);
+        exit;
+    }
+
     public function showAsignar(): void
     {
         $id = (int)$this->get('id');

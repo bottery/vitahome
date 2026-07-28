@@ -80,6 +80,7 @@ $navByRole = [
             'items' => [
                 ['icon' => 'calendar', 'label' => 'Mi Agenda',           'route' => 'profesional/agenda'],
                 ['icon' => 'clock', 'label' => 'Disponibilidad',      'route' => 'profesional/disponibilidad'],
+                ['icon' => 'clipboard', 'label' => 'Mis Documentos',      'route' => 'profesional/documentos'],
             ],
         ],
     ],
@@ -93,6 +94,8 @@ $navByRole = [
             'items' => [
                 ['icon' => 'dashboard', 'label' => 'Dashboard',           'route' => 'coordinador/dashboard'],
                 ['icon' => 'inbox', 'label' => 'Bandeja de Trabajo',  'route' => 'coordinador/bandeja'],
+                ['icon' => 'star', 'label' => 'Novedades',           'route' => 'coordinador/novedades'],
+                ['icon' => 'clipboard', 'label' => 'Documentos',         'route' => 'coordinador/documentos'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],
         ],

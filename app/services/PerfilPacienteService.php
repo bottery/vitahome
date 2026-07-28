@@ -81,11 +81,18 @@ class PerfilPacienteService
             "SELECT id, nombre FROM ciudades ORDER BY nombre ASC"
         )->fetchAll(PDO::FETCH_ASSOC);
 
+        // Contactos de emergencia normalizados (P-1)
+        $stmtC = $this->db->prepare(
+            "SELECT * FROM contactos_emergencia WHERE paciente_id = :pid ORDER BY es_principal DESC, nombre ASC"
+        );
+        $stmtC->execute([':pid' => $pacienteId]);
+
         return [
             'perfil'        => $perfil,
             'beneficiarios' => $stmtB->fetchAll(PDO::FETCH_ASSOC),
             'direcciones'   => $stmtD->fetchAll(PDO::FETCH_ASSOC),
             'ciudades'      => $ciudades,
+            'contactos'     => $stmtC->fetchAll(PDO::FETCH_ASSOC),
         ];
     }
 
@@ -373,5 +380,94 @@ class PerfilPacienteService
         }
 
         return ['success' => true, 'message' => 'Dirección principal actualizada.'];
+    }
+
+    // ================================================================
+    // Contactos de emergencia (Dominio 02, Fase P-1)
+    // ================================================================
+
+    public function crearContacto(int $usuarioId, array $data): array
+    {
+        $paciente = $this->pacienteModel->findByUsuarioId($usuarioId);
+        if (!$paciente) {
+            return ['success' => false, 'message' => 'Perfil de paciente no encontrado.'];
+        }
+        $pacienteId = (int)$paciente['id'];
+
+        $nombre   = trim((string)($data['nombre'] ?? ''));
+        $telefono = trim((string)($data['telefono'] ?? ''));
+        if ($nombre === '' || $telefono === '') {
+            return ['success' => false, 'message' => 'Nombre y teléfono del contacto son obligatorios.'];
+        }
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM contactos_emergencia WHERE paciente_id = :pid");
+        $stmt->execute([':pid' => $pacienteId]);
+        $existentes = (int)$stmt->fetchColumn();
+        if ($existentes >= 5) {
+            return ['success' => false, 'message' => 'Máximo 5 contactos de emergencia.'];
+        }
+
+        try {
+            $stmtI = $this->db->prepare(
+                "INSERT INTO contactos_emergencia (paciente_id, nombre, parentesco, telefono, telefono_alt, es_principal)
+                 VALUES (:pid, :nombre, :parentesco, :tel, :tel_alt, :principal)"
+            );
+            $stmtI->execute([
+                ':pid'        => $pacienteId,
+                ':nombre'     => $nombre,
+                ':parentesco' => trim((string)($data['parentesco'] ?? '')) ?: null,
+                ':tel'        => $telefono,
+                ':tel_alt'    => trim((string)($data['telefono_alt'] ?? '')) ?: null,
+                ':principal'  => $existentes === 0 ? 1 : 0,
+            ]);
+            $this->solicitudModel->logAuditoria($usuarioId, 'crear_contacto_emergencia', 'contactos_emergencia', (int)$this->db->lastInsertId(), [
+                'paciente_id' => $pacienteId
+            ]);
+        } catch (Throwable $e) {
+            error_log('PerfilPaciente crearContacto: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Error interno al registrar el contacto.'];
+        }
+
+        return ['success' => true, 'message' => 'Contacto de emergencia registrado.'];
+    }
+
+    public function eliminarContacto(int $usuarioId, int $contactoId): array
+    {
+        $paciente = $this->pacienteModel->findByUsuarioId($usuarioId);
+        if (!$paciente) {
+            return ['success' => false, 'message' => 'Perfil de paciente no encontrado.'];
+        }
+
+        $stmt = $this->db->prepare(
+            "DELETE FROM contactos_emergencia WHERE id = :id AND paciente_id = :pid"
+        );
+        $stmt->execute([':id' => $contactoId, ':pid' => (int)$paciente['id']]);
+
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'message' => 'Contacto no encontrado.'];
+        }
+
+        $this->solicitudModel->logAuditoria($usuarioId, 'eliminar_contacto_emergencia', 'contactos_emergencia', $contactoId, []);
+        return ['success' => true, 'message' => 'Contacto eliminado.'];
+    }
+
+    public function contactoPrincipal(int $usuarioId, int $contactoId): array
+    {
+        $paciente = $this->pacienteModel->findByUsuarioId($usuarioId);
+        if (!$paciente) {
+            return ['success' => false, 'message' => 'Perfil de paciente no encontrado.'];
+        }
+        $pacienteId = (int)$paciente['id'];
+
+        $this->db->prepare("UPDATE contactos_emergencia SET es_principal = 0 WHERE paciente_id = :pid")
+            ->execute([':pid' => $pacienteId]);
+        $stmt = $this->db->prepare(
+            "UPDATE contactos_emergencia SET es_principal = 1 WHERE id = :id AND paciente_id = :pid"
+        );
+        $stmt->execute([':id' => $contactoId, ':pid' => $pacienteId]);
+
+        return $stmt->rowCount() > 0
+            ? ['success' => true, 'message' => 'Contacto principal actualizado.']
+            : ['success' => false, 'message' => 'Contacto no encontrado.'];
     }
 }

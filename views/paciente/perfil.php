@@ -318,6 +318,85 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
             </form>
         </details>
     </div>
+
+    <!-- ==========================================
+         CONTACTOS DE EMERGENCIA (P-1)
+         ========================================== -->
+    <?php $contactos = $contactos ?? []; ?>
+    <div class="panel p-6 mt-6">
+        <h2 class="text-xl font-semibold text-primary mb-1">Contactos de Emergencia</h2>
+        <p class="text-muted text-sm mb-4">A quién llamamos si algo ocurre durante una atención.</p>
+
+        <?php if (empty($contactos)): ?>
+            <div class="alert alert--warning mb-4">
+                Aún no tienes contactos de emergencia registrados. Te recomendamos agregar al menos uno.
+            </div>
+        <?php else: ?>
+            <div class="table-responsive mb-4">
+                <table class="perfil-table">
+                    <thead>
+                        <tr><th>Nombre</th><th>Parentesco</th><th>Teléfono</th><th>Alterno</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($contactos as $ct): ?>
+                        <tr>
+                            <td>
+                                <?= \Core\View::e($ct['nombre']) ?>
+                                <?php if ((int)$ct['es_principal'] === 1): ?>
+                                    <span class="badge badge--primary" style="font-size:10px;">Principal</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= \Core\View::e($ct['parentesco'] ?? '—') ?></td>
+                            <td><?= \Core\View::e($ct['telefono']) ?></td>
+                            <td><?= \Core\View::e($ct['telefono_alt'] ?? '—') ?></td>
+                            <td class="text-right" style="white-space:nowrap;">
+                                <?php if ((int)$ct['es_principal'] !== 1): ?>
+                                    <form method="POST" action="<?= \Core\View::url('paciente/contactos/principal') ?>" style="display:inline;">
+                                        <?= \Core\View::csrf() ?>
+                                        <input type="hidden" name="id" value="<?= (int)$ct['id'] ?>">
+                                        <button type="submit" class="btn btn--outline-primary btn--sm">Hacer principal</button>
+                                    </form>
+                                <?php endif; ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/contactos/eliminar') ?>" style="display:inline;"
+                                      onsubmit="return confirm('¿Eliminar este contacto de emergencia?');">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$ct['id'] ?>">
+                                    <button type="submit" class="btn btn--outline-error btn--sm">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <details>
+            <summary class="btn btn--secondary" style="display:inline-block; cursor:pointer;">➕ Agregar contacto</summary>
+            <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/contactos/crear') ?>">
+                <?= \Core\View::csrf() ?>
+                <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Nombre</label>
+                        <input class="form-input" type="text" name="nombre" required maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Parentesco</label>
+                        <input class="form-input" type="text" name="parentesco" placeholder="Hijo, cónyuge..." maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Teléfono</label>
+                        <input class="form-input" type="tel" name="telefono" required maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Teléfono alterno</label>
+                        <input class="form-input" type="tel" name="telefono_alt" maxlength="20">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary mt-4">Registrar contacto</button>
+            </form>
+        </details>
+    </div>
 </div>
 
 <style>

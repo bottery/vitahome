@@ -369,7 +369,11 @@ class Solicitud extends BaseModel
                 CONCAT(u.nombre, ' ', u.apellido) AS paciente_nombre,
                 u.telefono AS paciente_telefono,
                 d.direccion,
-                c.nombre AS ciudad, d.barrio AS comuna_barrio, d.indicaciones AS detalles_adicionales
+                c.nombre AS ciudad, d.barrio AS comuna_barrio, d.indicaciones AS detalles_adicionales,
+                (SELECT CONCAT(ce.nombre, ' — ', ce.telefono)
+                 FROM contactos_emergencia ce
+                 WHERE ce.paciente_id = s.paciente_id
+                 ORDER BY ce.es_principal DESC, ce.id ASC LIMIT 1) AS contacto_emergencia
             FROM solicitudes s
             INNER JOIN pacientes p ON s.paciente_id = p.id
             INNER JOIN usuarios u ON p.usuario_id = u.id

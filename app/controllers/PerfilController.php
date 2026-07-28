@@ -50,6 +50,7 @@ class PerfilController extends Controller
             'beneficiarios' => $data['beneficiarios'],
             'direcciones'   => $data['direcciones'],
             'ciudades'      => $data['ciudades'],
+            'contactos'     => $data['contactos'] ?? [],
             'breadcrumb'    => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
                 ['label' => 'Mi Perfil']
@@ -122,6 +123,34 @@ class PerfilController extends Controller
         $usuario = Session::getUser();
         $direccionId = (int)($_POST['id'] ?? 0);
         $result = $this->perfilService->marcarDireccionPrincipal((int)$usuario['id'], $direccionId);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    // ================================================================
+    // Contactos de emergencia (P-1)
+    // ================================================================
+
+    public function postContactoCrear(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->crearContacto((int)$usuario['id'], $_POST);
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    public function postContactoEliminar(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->eliminarContacto((int)$usuario['id'], (int)($_POST['id'] ?? 0));
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    public function postContactoPrincipal(): void
+    {
+        $usuario = Session::getUser();
+        $result = $this->perfilService->contactoPrincipal((int)$usuario['id'], (int)($_POST['id'] ?? 0));
         $this->flash($result['success'] ? 'success' : 'error', $result['message']);
         $this->redirect('paciente/perfil');
     }

@@ -217,6 +217,77 @@ class Evolucion extends Model
         );
     }
 
+    // ================================================================
+    // Adendas y lecturas (Fase C-2)
+    // ================================================================
+
+    /**
+     * Agrega una adenda firmada a una evolución YA firmada, del propio
+     * autor. La adenda se escribe y firma en un solo acto (04 §3).
+     */
+    public function agregarAdenda(int $evolucionId, int $autorUsuarioId, string $tipo, string $contenido): bool
+    {
+        if (!in_array($tipo, ['ampliacion', 'correccion', 'aclaracion', 'nota_seguimiento'], true)) {
+            return false;
+        }
+        $contenido = trim($contenido);
+        if ($contenido === '') {
+            return false;
+        }
+
+        // Solo sobre evoluciones firmadas cuyo firmante sea el autor
+        $evo = $this->queryOne(
+            "SELECT id, uuid_publico, firmada_por FROM evoluciones WHERE id = :id AND estado = 'firmada'",
+            [':id' => $evolucionId]
+        );
+        if (!$evo || (int)$evo['firmada_por'] !== $autorUsuarioId) {
+            return false;
+        }
+
+        $hash = hash('sha256', implode('|', [
+            $evo['uuid_publico'], $evolucionId, $tipo, $contenido, $autorUsuarioId, date('Y-m-d H:i:s')
+        ]));
+
+        return $this->execute(
+            "INSERT INTO evolucion_adendas (evolucion_id, tipo, contenido, autor_usuario_id, hash_integridad)
+             VALUES (:eid, :tipo, :contenido, :autor, :hash)",
+            [':eid' => $evolucionId, ':tipo' => $tipo, ':contenido' => $contenido, ':autor' => $autorUsuarioId, ':hash' => $hash]
+        );
+    }
+
+    public function getAdendas(int $evolucionId): array
+    {
+        return $this->query(
+            "SELECT a.*, CONCAT(u.nombre, ' ', u.apellido) AS autor_nombre
+             FROM evolucion_adendas a
+             INNER JOIN usuarios u ON a.autor_usuario_id = u.id
+             WHERE a.evolucion_id = :id
+             ORDER BY a.firmada_en ASC",
+            [':id' => $evolucionId]
+        );
+    }
+
+    /**
+     * Registra una lectura de contenido clínico (04 §1.3). Nunca rompe
+     * el flujo del llamador.
+     */
+    public function registrarAcceso(int $usuarioId, string $rol, int $pacienteId, ?int $evolucionId, string $motivo): void
+    {
+        try {
+            $this->execute(
+                "INSERT INTO accesos_clinicos (usuario_id, rol_en_acceso, paciente_id, evolucion_id, motivo_acceso, ip)
+                 VALUES (:uid, :rol, :pid, :eid, :motivo, :ip)",
+                [
+                    ':uid' => $usuarioId, ':rol' => $rol, ':pid' => $pacienteId,
+                    ':eid' => $evolucionId, ':motivo' => $motivo,
+                    ':ip' => $_SERVER['REMOTE_ADDR'] ?? null
+                ]
+            );
+        } catch (\Throwable $e) {
+            error_log('registrarAcceso clínico: ' . $e->getMessage());
+        }
+    }
+
     /**
      * Búsqueda type-ahead en el catálogo CIE-10.
      */

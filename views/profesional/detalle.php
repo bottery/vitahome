@@ -116,6 +116,13 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                 </form>
             <?php endif; ?>
 
+            <?php $mostrarNoShow = in_array($estadoStr, ['aceptada', 'aceptado', 'en camino', 'profesional en sitio']); ?>
+            <?php if ($mostrarNoShow): ?>
+                <button type="button" class="btn btn--outline-error flex-1 md-flex-none" onclick="document.getElementById('modal-noshow').style.display='flex'">
+                    ⚠️ Reportar novedad
+                </button>
+            <?php endif; ?>
+
             <?php if ($mostrarIniciar): ?>
                 <form action="<?= \Core\View::url('profesional/cita/iniciar') ?>" method="POST" class="d-inline flex-1 md-flex-none" style="min-width: 200px;" onsubmit="return confirm('¿Estás seguro de INICIAR la atención? El tiempo comenzará a correr y se creará el contexto clínico.');">
                     <?= \Core\View::csrf() ?>
@@ -193,6 +200,18 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
                         <span class="text-secondary font-medium d-block mb-1">Dirección de Atención:</span>
                         <p class="text-sm bg-gray-50 p-3 rounded-md m-0">
                             📍 <?= \Core\View::e($cita['direccion']) ?>
+                            <?php if (!empty($cita['detalles_adicionales'])): ?>
+                                <br><span class="text-xs text-secondary">🔑 Indicaciones de acceso: <?= \Core\View::e($cita['detalles_adicionales']) ?></span>
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($cita['contacto_emergencia'])): ?>
+                    <div class="mt-3">
+                        <span class="text-secondary font-medium d-block mb-1">Contacto de emergencia:</span>
+                        <p class="text-sm bg-gray-50 p-3 rounded-md m-0">
+                            🆘 <?= \Core\View::e($cita['contacto_emergencia']) ?>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -248,3 +267,52 @@ $mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado',
 
     </div>
 </div>
+
+<!-- Modal: Reportar novedad de No Show (O-2) -->
+<div id="modal-noshow" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:var(--bg-surface); border-radius:var(--radius-lg); max-width:480px; width:100%; padding:var(--space-6); box-shadow:var(--shadow-xl);">
+        <h2 class="text-xl font-bold text-error mb-2">Reportar novedad — <?= \Core\View::e($cita['codigo'] ?? '') ?></h2>
+        <p class="text-sm text-muted mb-4">
+            Usa esto cuando la cita no pueda ejecutarse (paciente ausente, dirección
+            errónea, emergencia…). La coordinación resolverá el caso.
+        </p>
+
+        <form method="POST" action="<?= \Core\View::url('profesional/cita/noshow') ?>" enctype="multipart/form-data">
+            <?= \Core\View::csrf() ?>
+            <input type="hidden" name="id" value="<?= (int)($cita['id'] ?? 0) ?>">
+
+            <div class="form-group mb-3">
+                <label class="form-label form-label--required" for="ns-motivo">Motivo</label>
+                <select class="form-select" id="ns-motivo" name="motivo" required>
+                    <option value="">Selecciona el motivo</option>
+                    <option value="paciente_ausente">Paciente ausente</option>
+                    <option value="direccion_incorrecta">Dirección incorrecta</option>
+                    <option value="cancelacion_tardia">Cancelación tardía del paciente</option>
+                    <option value="emergencia">Emergencia</option>
+                    <option value="clima">Condiciones climáticas</option>
+                    <option value="incidente_operativo">Incidente operativo</option>
+                </select>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-label" for="ns-obs">¿Qué pasó?</label>
+                <textarea class="form-textarea" id="ns-obs" name="observaciones" rows="3" maxlength="1000" placeholder="Describe brevemente la situación"></textarea>
+            </div>
+
+            <div class="form-group mb-4">
+                <label class="form-label" for="ns-evidencia">Evidencia <span class="text-muted">(foto o PDF, opcional)</span></label>
+                <input type="file" class="form-control" id="ns-evidencia" name="evidencia" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+            </div>
+
+            <div class="d-flex justify-end gap-2">
+                <button type="button" class="btn btn--outline-primary" onclick="document.getElementById('modal-noshow').style.display='none'">Volver</button>
+                <button type="submit" class="btn btn--outline-error" onclick="return confirm('¿Confirmas el reporte de novedad? La cita pasará a No Show.');">Reportar</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.getElementById('modal-noshow')?.addEventListener('click', function (e) {
+        if (e.target === this) this.style.display = 'none';
+    });
+</script>
