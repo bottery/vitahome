@@ -93,6 +93,9 @@
 
 ## 5. Appointment Platform → `appointment-service`
 
+> 📐 **Diseño detallado del dominio (incluye §6 Dispatch, No Show y SLA):** [docs/dominios/05-operaciones.md](docs/dominios/05-operaciones.md)
+> (máquina de estados reconciliada con En Camino/Llegó/No Show, dispatch por score explicable D1→D3, actas de novedad, semáforos SLA — fases O-1 a O-6).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Appointment Requests | ✅ | `SolicitudService` (triaje de red flags incluido) |
