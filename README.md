@@ -269,8 +269,8 @@ Primera ola del plan de evolución hacia la plataforma completa
 ## 🗺️ Pendientes conocidos
 
 - Envío SMTP real — `MailService` registra en `notificaciones_email` y `storage/logs/mail.log` en local.
-- Decidir el destino del dominio `payment_*` (arquitectura alternativa de pagos, actualmente sin uso).
 - Edición de perfil del profesional desde el admin (hoy: alta completa + el profesional gestiona su disponibilidad).
+- ~~Destino del dominio `payment_*`~~ — **resuelto por diseño**: designado como sustrato multi-pasarela y Wallet ([docs/dominios/06-financiero.md](docs/dominios/06-financiero.md) §5); permanece dormido hasta contratar la primera pasarela.
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).
 El plan de mejoras que originó la versión 2.0 está en [MEJORAS.md](MEJORAS.md).

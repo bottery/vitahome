@@ -122,12 +122,15 @@
 
 ## 7. Payment Platform → `payment-service`
 
+> 📐 **Diseño detallado del ecosistema financiero (incluye §8 Financial y §9 Insurance):** [docs/dominios/06-financiero.md](docs/dominios/06-financiero.md)
+> (estados de pago ampliados, reembolsos con doble control, cierres contables, rol Contabilidad, Insurance latente, destino del dominio `payment_*` — fases F-1 a F-6).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Payment Intent / Transaction | ✅ | `pagos` (intención + comprobante + verificación) |
 | Payment Gateway | 🚫 (por decisión) | **El modelo actual es transferencia bancaria con aprobación manual** — la interface `PaymentGatewayInterface` queda para el futuro |
 | Payment Methods | 🟡 | `metodos_pago` catálogo; el flujo activo es transferencia |
-| Wallet / Refunds / Webhooks | ⬜ | Dominio `payment_*` (payment_intents, payment_methods, payment_transactions, payments) reservado para esto |
+| Wallet / Refunds / Webhooks | 📐 | Dominio `payment_*` **designado oficialmente como sustrato multi-pasarela y Wallet** (decisión: 06-financiero.md §5); dormido hasta contratar la primera pasarela |
 | Invoice Generation | ⬜ | — |
 | Payment Reconciliation | 🟡 | Verificación manual del coordinador = conciliación 1 a 1 |
 | Financial Ledger | ✅ | `ledger` append-only |
