@@ -110,6 +110,8 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/007_notificaciones_inapp.sql
    mysql -u root vitahome_db < database/migrations/008_rbac_base.sql
    mysql -u root vitahome_db < database/migrations/009_config_flags_cron.sql
+   mysql -u root vitahome_db < database/migrations/010_estados_despacho.sql
+   mysql -u root vitahome_db < database/migrations/011_clinico_estructurado.sql
    ```
 
 4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):
