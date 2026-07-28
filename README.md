@@ -109,7 +109,18 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/006_financial_alignment.sql
    mysql -u root vitahome_db < database/migrations/007_notificaciones_inapp.sql
    mysql -u root vitahome_db < database/migrations/008_rbac_base.sql
+   mysql -u root vitahome_db < database/migrations/009_config_flags_cron.sql
    ```
+
+4b. **Programar el cron** (expiración de pagos, recordatorios de cita, futuros radares):
+
+   ```bash
+   C:\xampp\php\php.exe C:\xampp\htdocs\VitaHome\scripts\cron.php
+   ```
+
+   En hosting compartido: programarlo cada 15 minutos (cPanel → Cron Jobs).
+   En Windows local: Programador de tareas, o ejecutarlo manualmente.
+   El estado de cada job se consulta en **Admin → Feature Flags** (heartbeat).
 
 4. **Configurar la cuenta bancaria** que verán los pacientes en el checkout:
    editar la clave `banco` en `config/app.php` (entidad, tipo y número de cuenta,

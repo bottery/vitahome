@@ -116,6 +116,12 @@ $navByRole = [
                 ['icon' => 'clipboard', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],
             ],
         ],
+        [
+            'title' => 'Sistema',
+            'items' => [
+                ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
+            ],
+        ],
     ],
 ];
 

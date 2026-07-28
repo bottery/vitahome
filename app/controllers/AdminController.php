@@ -90,6 +90,58 @@ class AdminController extends Controller
     }
 
     /**
+     * Gestión de Feature Flags (Dominio 10 §4.2).
+     *
+     * GET admin/flags — requiere el permiso crítico feature_flags.manage
+     */
+    public function flags(): void
+    {
+        $service = new \App\Services\FeatureFlagService();
+
+        $db = \Core\Database::getInstance();
+        $cron = $db->query(
+            "SELECT job, ultima_corrida, ultimo_estado, ultimo_detalle, duracion_ms, corridas_total
+             FROM cron_jobs ORDER BY job"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+
+        $this->view('admin/flags', [
+            'title' => 'Feature Flags',
+            'flags' => $service->todos(),
+            'cron'  => $cron,
+        ]);
+    }
+
+    /**
+     * POST admin/flags/toggle
+     */
+    public function flagsToggle(): void
+    {
+        $clave  = trim((string)($_POST['clave'] ?? ''));
+        $activo = (bool)($_POST['activo'] ?? false);
+        $adminId = \Core\Session::getUserId();
+
+        $service = new \App\Services\FeatureFlagService();
+
+        if ($clave !== '' && $service->setActivo($clave, $activo, $adminId)) {
+            (new \App\Models\Auditoria())->log(
+                $adminId,
+                $activo ? 'activar_flag' : 'desactivar_flag',
+                'feature_flags',
+                null,
+                null,
+                ['clave' => $clave, 'activo' => $activo],
+                $_SERVER['REMOTE_ADDR'] ?? null,
+                'Sistema Admin'
+            );
+            $this->flash('success', "Flag «{$clave}» " . ($activo ? 'activado' : 'desactivado') . '.');
+        } else {
+            $this->flash('error', 'Flag no encontrado.');
+        }
+
+        $this->redirect('admin/flags');
+    }
+
+    /**
      * Dispersión de honorarios: marca una liquidación como pagada.
      *
      * POST admin/finanzas/liquidacion/pagar

@@ -155,6 +155,10 @@ return [
     'get:admin/dashboard'            => ['AdminController', 'dashboard', 'GET', ['auth', 'admin']],
     'get:admin/finanzas'             => ['AdminController', 'finanzas', 'GET', ['auth', 'admin']],
     'post:admin/finanzas/liquidacion/pagar' => ['AdminController', 'pagarLiquidacion', 'POST', ['auth', 'admin', 'csrf']],
+
+    // Feature Flags + estado del cron (Dominio 10 §4.1-4.2) — permiso crítico
+    'get:admin/flags'         => ['AdminController', 'flags', 'GET', ['auth', 'can:feature_flags.manage']],
+    'post:admin/flags/toggle' => ['AdminController', 'flagsToggle', 'POST', ['auth', 'can:feature_flags.manage', 'csrf']],
     
     // Slice 6.2 - Gestión de Usuarios
     // Módulo PILOTO del RBAC (Fase I-1): rutas gobernadas por permiso, no por rol.

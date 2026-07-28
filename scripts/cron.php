@@ -1,0 +1,85 @@
+<?php
+
+/**
+ * VitaHome — Runner de trabajos programados
+ * ============================================================
+ * Dominio 10 §4.1 (heartbeat del Health Check) + jobs de la
+ * ruta crítica. Idempotente: puede ejecutarse cada 5-15 minutos.
+ *
+ * Programación recomendada:
+ *   - Hosting compartido (cPanel), cada 15 min:
+ *       [asterisco]/15 en el campo de minutos -> php /ruta/scripts/cron.php
+ *   - Windows local (Task Scheduler o manual):
+ *       C:\xampp\php\php.exe C:\xampp\htdocs\VitaHome\scripts\cron.php
+ *
+ * Cada job registra su corrida en `cron_jobs` (estado, detalle,
+ * duración) — la fuente del heartbeat para el Health Check.
+ */
+
+if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__));
+if (!defined('CONFIG_PATH')) define('CONFIG_PATH', ROOT_PATH . '/config');
+if (!defined('VIEWS_PATH')) define('VIEWS_PATH', ROOT_PATH . '/views');
+
+require_once ROOT_PATH . '/core/Autoloader.php';
+\Core\Autoloader::register();
+require_once ROOT_PATH . '/app/events.php';
+
+use App\Services\CronJobsService;
+use App\Services\FeatureFlagService;
+
+$db = \Core\Database::getInstance();
+
+/**
+ * Ejecuta un job registrando resultado y duración en cron_jobs.
+ */
+function runJob(string $nombre, callable $fn): void
+{
+    global $db;
+    $inicio = microtime(true);
+
+    try {
+        $resultado = $fn();
+        $estado = $resultado === null ? 'omitido' : 'ok';
+        $detalle = $resultado === null ? 'Deshabilitado por feature flag' : json_encode($resultado, JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $e) {
+        $estado = 'error';
+        $detalle = substr($e->getMessage(), 0, 480);
+        error_log("Cron [{$nombre}]: " . $e->getMessage());
+    }
+
+    $duracionMs = (int) round((microtime(true) - $inicio) * 1000);
+
+    $stmt = $db->prepare(
+        "INSERT INTO cron_jobs (job, ultima_corrida, ultimo_estado, ultimo_detalle, duracion_ms, corridas_total)
+         VALUES (:job, NOW(), :estado, :detalle, :dur, 1)
+         ON DUPLICATE KEY UPDATE
+            ultima_corrida = NOW(), ultimo_estado = VALUES(ultimo_estado),
+            ultimo_detalle = VALUES(ultimo_detalle), duracion_ms = VALUES(duracion_ms),
+            corridas_total = corridas_total + 1"
+    );
+    $stmt->execute([':job' => $nombre, ':estado' => $estado, ':detalle' => $detalle, ':dur' => $duracionMs]);
+
+    echo sprintf("[%s] %-22s %-8s %s (%d ms)\n", date('H:i:s'), $nombre, strtoupper($estado), $detalle, $duracionMs);
+}
+
+echo "VitaHome cron — " . date('Y-m-d H:i:s') . "\n";
+
+$jobs = new CronJobsService();
+$flags = new FeatureFlagService();
+
+// Heartbeat global (para el Health Check)
+runJob('heartbeat', fn() => ['vivo' => true]);
+
+// Expiración de pagos sin comprobante (06 §3.4) — gobernado por flag
+runJob('pagos.expiracion', function () use ($jobs, $flags) {
+    if (!$flags->isEnabled('payments.expiracion')) {
+        return null;
+    }
+    return $jobs->expirarPagos();
+});
+
+// Recordatorios de citas de mañana (09 N-4)
+runJob('citas.recordatorios', fn() => $jobs->recordatoriosCitas());
+
+echo "Fin.\n";
+exit(0);
