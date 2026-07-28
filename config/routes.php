@@ -78,6 +78,7 @@ return [
     'get:pagos/checkout'                => ['CheckoutController', 'checkout', 'GET', ['auth', 'paciente']],
     'post:pagos/checkout'               => ['CheckoutController', 'processPayment', 'POST', ['auth', 'paciente', 'csrf']],
     'get:pagos/comprobante'             => ['CheckoutController', 'comprobante', 'GET', ['auth']],
+    'get:pagos/recibo'                  => ['CheckoutController', 'recibo', 'GET', ['auth']],
     'get:paciente/solicitudes'          => ['SolicitudController', 'index', 'GET', ['auth', 'paciente']],
     'get:paciente/solicitudes/detalle'  => ['SolicitudController', 'show', 'GET', ['auth', 'paciente']],
     'get:paciente/solicitar'          => ['SolicitudController', 'showCreateForm', 'GET', ['auth', 'paciente']],
@@ -119,6 +120,10 @@ return [
     'get:coordinador/novedades/evidencia'  => ['CoordinadorController', 'evidenciaNovedad', 'GET', ['auth', 'coordinador']],
     'post:coordinador/asignar'       => ['CoordinadorController', 'asignar', 'POST', ['auth', 'coordinador', 'csrf']],
     'post:coordinador/reasignar'     => ['CoordinadorController', 'reasignar', 'POST', ['auth', 'coordinador', 'csrf']],
+
+    // Circuito de reembolsos F-2 (06 §3.3) — el coordinador SOLICITA
+    'get:coordinador/reembolsos'            => ['CoordinadorController', 'reembolsos', 'GET', ['auth', 'can:refunds.view']],
+    'post:coordinador/reembolsos/solicitar' => ['CoordinadorController', 'solicitarReembolso', 'POST', ['auth', 'can:refunds.request', 'csrf']],
 
     // ================================================================
     // PROFESIONAL
@@ -193,5 +198,15 @@ return [
     // Slice 6.3 - Gestión de Solicitudes Operativas
     'get:admin/solicitudes'          => ['AdminSolicitudesController', 'index', 'GET', ['auth', 'admin']],
     'get:admin/solicitudes/ver'      => ['AdminSolicitudesController', 'show', 'GET', ['auth', 'admin']],
+
+    // F-2: doble control del reembolso — el admin AUTORIZA y EJECUTA
+    'get:admin/reembolsos'            => ['AdminController', 'reembolsos', 'GET', ['auth', 'can:refunds.authorize']],
+    'post:admin/reembolsos/decidir'   => ['AdminController', 'decidirReembolso', 'POST', ['auth', 'can:refunds.authorize', 'csrf']],
+    'post:admin/reembolsos/ejecutar'  => ['AdminController', 'ejecutarReembolso', 'POST', ['auth', 'can:refunds.execute', 'csrf']],
+    'get:admin/reembolsos/evidencia'  => ['AdminController', 'evidenciaReembolso', 'GET', ['auth', 'can:refunds.view']],
+
+    // F-1: reversa administrativa y anulación — permisos críticos, solo Admin
+    'post:admin/pagos/revertir'       => ['AdminController', 'revertirPago', 'POST', ['auth', 'can:payments.revert', 'csrf']],
+    'post:admin/pagos/anular'         => ['AdminController', 'anularPago', 'POST', ['auth', 'can:payments.void', 'csrf']],
 
 ];

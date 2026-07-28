@@ -329,8 +329,8 @@ class NoShowService
                         BusinessConstants::ROL_COORDINADOR,
                         'devolucion_requerida',
                         'Devolución por gestionar 💰',
-                        "La cita {$d['codigo']} se cerró por no-show con pago verificado de \${$montoFmt}. Gestiona la devolución.",
-                        'coordinador/bandeja'
+                        "La cita {$d['codigo']} se cerró por no-show con pago verificado de \${$montoFmt}. Solicita el reembolso.",
+                        'coordinador/reembolsos'
                     );
                 }
             }

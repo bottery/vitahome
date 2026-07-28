@@ -87,6 +87,44 @@
                 <hr style="border:none; border-top:1px solid #e2e8f0; margin:.5rem 0;">
                 <p class="text-muted" style="font-size:.85rem;">Sin liquidación generada (la atención aún no cierra).</p>
             <?php endif; ?>
+
+            <?php
+                // ── F-1 (06 §3.6 / §3.1): acciones administrativas del pago ──
+                // Los guards duros viven en PagoAdminService; aquí solo se
+                // ofrece la acción cuando el escenario aplica a simple vista.
+                $ultimoPago      = $finanzas['pagos'][0] ?? null;
+                $estadoUltPago   = $ultimoPago['estado'] ?? '';
+                $sinLiquidacion  = empty($finanzas['liquidacion']);
+                $sinProfesional  = ($solicitud['professional']['name'] ?? '') === 'Sin asignar';
+                $puedeRevertir   = $ultimoPago && $estadoUltPago === 'Verificado' && $sinLiquidacion && $sinProfesional;
+                $puedeAnular     = $ultimoPago && in_array($estadoUltPago, ['Pendiente', 'Rechazado'], true)
+                                   && ($solicitud['status']['name'] ?? '') === 'Pago Pendiente';
+            ?>
+            <?php if ($puedeRevertir || $puedeAnular): ?>
+                <hr style="border:none; border-top:1px solid #e2e8f0; margin:.5rem 0;">
+                <?php if ($puedeRevertir): ?>
+                    <form method="POST" action="<?= \Core\View::url('admin/pagos/revertir') ?>"
+                          style="display:flex; gap:.5rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.5rem;"
+                          onsubmit="return confirm('¿Revertir la aprobación de este pago? Volverá a revisión y la solicitud a Pago Pendiente.');">
+                        <?= \Core\View::csrf() ?>
+                        <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+                        <input type="text" name="motivo" class="form-input" required minlength="10" maxlength="255"
+                               placeholder="Motivo de la reversa (auditado)" style="flex:1; min-width:200px;">
+                        <button type="submit" class="btn btn--outline-error btn--sm">↩ Revertir aprobación</button>
+                    </form>
+                <?php endif; ?>
+                <?php if ($puedeAnular): ?>
+                    <form method="POST" action="<?= \Core\View::url('admin/pagos/anular') ?>"
+                          style="display:flex; gap:.5rem; align-items:flex-end; flex-wrap:wrap;"
+                          onsubmit="return confirm('¿Anular este pago? La solicitud quedará cancelada por error operativo.');">
+                        <?= \Core\View::csrf() ?>
+                        <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+                        <input type="text" name="motivo" class="form-input" required minlength="10" maxlength="255"
+                               placeholder="Motivo de la anulación (auditado)" style="flex:1; min-width:200px;">
+                        <button type="submit" class="btn btn--outline-error btn--sm">🚫 Anular pago</button>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 

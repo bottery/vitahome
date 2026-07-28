@@ -470,8 +470,8 @@ class SolicitudService
                     BusinessConstants::ROL_COORDINADOR,
                     'devolucion_requerida',
                     'Devolución por gestionar 💰',
-                    "La solicitud {$solicitud['codigo']} fue cancelada con un pago verificado de \${$montoFmt}. Gestiona la devolución al paciente.",
-                    'coordinador/bandeja'
+                    "La solicitud {$solicitud['codigo']} fue cancelada con un pago verificado de \${$montoFmt}. Solicita el reembolso al paciente.",
+                    'coordinador/reembolsos'
                 );
             }
         } catch (\Throwable $e) {

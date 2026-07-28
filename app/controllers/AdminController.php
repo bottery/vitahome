@@ -166,4 +166,117 @@ class AdminController extends Controller
 
         $this->redirect('admin/finanzas');
     }
+
+    /**
+     * GET admin/reembolsos — doble control del circuito (F-2):
+     * autorizar/negar solicitudes de coordinación y ejecutar con evidencia.
+     */
+    public function reembolsos(): void
+    {
+        $service = new \App\Services\ReembolsoService();
+        $this->view('admin/reembolsos', [
+            'title'      => 'Reembolsos',
+            'reembolsos' => $service->listar(),
+        ], 'main');
+    }
+
+    /**
+     * POST admin/reembolsos/decidir — autorizar o negar (refunds.authorize).
+     */
+    public function decidirReembolso(): void
+    {
+        $usuarioId = \Core\Session::getUserId();
+        $result = (new \App\Services\ReembolsoService())->decidir(
+            (int)($_POST['reembolso_id'] ?? 0),
+            ($_POST['decision'] ?? '') === 'autorizar',
+            (string)($_POST['motivo'] ?? ''),
+            $usuarioId,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('admin/reembolsos');
+    }
+
+    /**
+     * POST admin/reembolsos/ejecutar — evidencia + referencia (refunds.execute).
+     */
+    public function ejecutarReembolso(): void
+    {
+        $usuarioId = \Core\Session::getUserId();
+        $result = (new \App\Services\ReembolsoService())->ejecutar(
+            (int)($_POST['reembolso_id'] ?? 0),
+            $_FILES['evidencia'] ?? [],
+            (string)($_POST['referencia'] ?? ''),
+            $usuarioId,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('admin/reembolsos');
+    }
+
+    /**
+     * GET admin/reembolsos/evidencia?id= — sirve la evidencia de la devolución.
+     */
+    public function evidenciaReembolso(): void
+    {
+        $reembolso = (new \App\Services\ReembolsoService())->porId((int)($_GET['id'] ?? 0));
+
+        if (!$reembolso || empty($reembolso['evidencia'])) {
+            http_response_code(404);
+            echo 'Evidencia no encontrada.';
+            return;
+        }
+
+        $ruta = dirname(__DIR__, 2) . '/' . ltrim($reembolso['evidencia'], '/');
+        $base = realpath(dirname(__DIR__, 2) . '/storage/reembolsos');
+        $real = realpath($ruta);
+        if ($base === false || $real === false || strpos($real, $base) !== 0 || !is_file($real)) {
+            http_response_code(404);
+            echo 'Evidencia no disponible.';
+            return;
+        }
+
+        header('Content-Type: ' . ($reembolso['evidencia_mime'] ?: 'application/octet-stream'));
+        header('Content-Length: ' . filesize($real));
+        header('Content-Disposition: inline; filename="' . basename($reembolso['evidencia_nombre'] ?: $real) . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($real);
+        exit;
+    }
+
+    /**
+     * POST admin/pagos/revertir — reversa administrativa (F-1, payments.revert).
+     */
+    public function revertirPago(): void
+    {
+        $usuarioId = \Core\Session::getUserId();
+        $result = (new \App\Services\PagoAdminService())->revertirAprobacion(
+            (int)($_POST['solicitud_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            $usuarioId,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('admin/solicitudes/ver?id=' . (int)($_POST['solicitud_id'] ?? 0));
+    }
+
+    /**
+     * POST admin/pagos/anular — anulación por error operativo (F-1, payments.void).
+     */
+    public function anularPago(): void
+    {
+        $usuarioId = \Core\Session::getUserId();
+        $result = (new \App\Services\PagoAdminService())->anularPago(
+            (int)($_POST['solicitud_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            $usuarioId,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('admin/solicitudes/ver?id=' . (int)($_POST['solicitud_id'] ?? 0));
+    }
 }

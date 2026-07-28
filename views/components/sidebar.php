@@ -96,6 +96,7 @@ $navByRole = [
                 ['icon' => 'inbox', 'label' => 'Bandeja de Trabajo',  'route' => 'coordinador/bandeja'],
                 ['icon' => 'star', 'label' => 'Novedades',           'route' => 'coordinador/novedades'],
                 ['icon' => 'clipboard', 'label' => 'Documentos',         'route' => 'coordinador/documentos'],
+                ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],
         ],
@@ -116,6 +117,7 @@ $navByRole = [
             'title' => 'Operación',
             'items' => [
                 ['icon' => 'money', 'label' => 'Finanzas',            'route' => 'admin/finanzas'],
+                ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'admin/reembolsos'],
                 ['icon' => 'clipboard', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],
             ],
         ],

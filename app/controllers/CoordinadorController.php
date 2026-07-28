@@ -221,12 +221,51 @@ class CoordinadorController extends Controller
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
         $res = $this->coordinadorService->reasignar($solicitudId, (int)$usuario['id'], $ip);
-        
+
         if ($res['success']) {
             $this->flash('success', $res['message']);
         } else {
             $this->flash('error', $res['message']);
         }
         $this->redirect('/coordinador/bandeja');
+    }
+
+    /**
+     * GET /coordinador/reembolsos — circuito de devoluciones (F-2).
+     * El coordinador SOLICITA; autoriza y ejecuta el administrador.
+     */
+    public function reembolsos(): void
+    {
+        $service = new \App\Services\ReembolsoService();
+        $this->view('coordinador/reembolsos', [
+            'title'      => 'Reembolsos',
+            'reembolsos' => $service->listar(),
+            'casos'      => $service->casosReembolsables(),
+            'origenes'   => \App\Services\ReembolsoService::ORIGENES,
+        ], 'main');
+    }
+
+    /**
+     * POST /coordinador/reembolsos/solicitar
+     */
+    public function solicitarReembolso(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Csrf::isValid($_POST['csrf_token'] ?? '')) {
+            $this->redirect('/coordinador/reembolsos');
+            return;
+        }
+
+        $usuario = \Core\Session::getUser();
+        $result = (new \App\Services\ReembolsoService())->solicitar(
+            (int)($_POST['solicitud_id'] ?? 0),
+            (float)($_POST['monto'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            (string)($_POST['origen'] ?? ''),
+            (int)$usuario['id'],
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/reembolsos');
     }
 }

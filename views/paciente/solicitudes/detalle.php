@@ -185,6 +185,31 @@ $historial = $solicitud['historial_estados'] ?? [];
                         <button class="btn btn--primary btn--block">Pagar Saldo</button>
                     </div>
                 <?php endif; ?>
+
+                <?php if (in_array($estadoPagoNom, ['Verificado', 'Reembolsado'], true)): ?>
+                    <!-- F-1 (06 §3.5): todo pago aprobado tiene recibo descargable -->
+                    <div class="mt-2">
+                        <a href="<?= \Core\View::url('pagos/recibo?solicitud_id=' . (int)$solicitud['id']) ?>"
+                           target="_blank" rel="noopener" class="btn btn--outline-primary btn--block text-center">
+                            🧾 Descargar recibo de pago (PDF)
+                        </a>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($reembolso)): ?>
+                    <!-- F-2 (06 §3.3): estado de la devolución visible para el paciente -->
+                    <?php
+                        $reembolsoTexto = [
+                            'solicitado' => '⏳ Devolución en trámite: tu reembolso está en revisión.',
+                            'autorizado' => '✔ Devolución autorizada: pronto recibirás la transferencia.',
+                            'ejecutado'  => '💸 Devolución realizada' . (!empty($reembolso['referencia_transferencia']) ? ' (ref. ' . $reembolso['referencia_transferencia'] . ')' : '') . '. Puede tardar hasta 2 días hábiles en reflejarse.',
+                        ];
+                    ?>
+                    <div class="mt-2 p-3 rounded-lg text-sm" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                        <div class="font-semibold mb-1">Reembolso: $<?= number_format((float)$reembolso['monto'], 0, ',', '.') ?></div>
+                        <?= \Core\View::e($reembolsoTexto[$reembolso['estado']] ?? $reembolso['estado']) ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
 

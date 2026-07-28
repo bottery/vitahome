@@ -9,33 +9,46 @@ class Pago extends BaseModel
      */
     public function create(array $data): int
     {
-        $sql = "INSERT INTO pagos (solicitud_id, monto, metodo_pago_id, estado_id, referencia_pago) 
-                VALUES (:sol_id, :monto, :metodo, :estado, :ref)";
+        $sql = "INSERT INTO pagos (solicitud_id, monto, descuento, impuestos, metodo_pago_id, estado_id, referencia_pago)
+                VALUES (:sol_id, :monto, :descuento, :impuestos, :metodo, :estado, :ref)";
         $this->execute($sql, [
-            ':sol_id' => $data['solicitud_id'],
-            ':monto'  => $data['monto'],
-            ':metodo' => $data['metodo_pago_id'],
-            ':estado' => $data['estado_id'],
-            ':ref'    => $data['referencia_pago']
+            ':sol_id'    => $data['solicitud_id'],
+            ':monto'     => $data['monto'],
+            ':descuento' => $data['descuento'] ?? 0,
+            ':impuestos' => $data['impuestos'] ?? 0,
+            ':metodo'    => $data['metodo_pago_id'],
+            ':estado'    => $data['estado_id'],
+            ':ref'       => $data['referencia_pago']
         ]);
-        return $this->lastInsertId();
+        $id = $this->lastInsertId();
+
+        // Código formal del pago (F-1, 06 §3.2): propio e inmutable,
+        // independiente de la referencia bancaria que digite el paciente.
+        $this->execute(
+            "UPDATE pagos SET codigo = :codigo WHERE id = :id",
+            [':codigo' => 'PAY-' . str_pad((string)$id, 8, '0', STR_PAD_LEFT), ':id' => $id]
+        );
+
+        return $id;
     }
 
     /**
      * Actualiza el estado de un pago
      */
-    public function updateEstado(int $solicitudId, int $nuevoEstadoId, ?string $notasVerificacion = null, ?int $verificadoPor = null): void
+    public function updateEstado(int $solicitudId, int $nuevoEstadoId, ?string $notasVerificacion = null, ?int $verificadoPor = null, ?string $dispositivo = null): void
     {
-        $sql = "UPDATE pagos 
-                SET estado_id = :estado_id, 
-                    notas_verificacion = :notas, 
+        $sql = "UPDATE pagos
+                SET estado_id = :estado_id,
+                    notas_verificacion = :notas,
                     verificado_por = :verificado_por,
+                    dispositivo_aprobacion = COALESCE(:dispositivo, dispositivo_aprobacion),
                     fecha_verificacion = CURRENT_TIMESTAMP
                 WHERE solicitud_id = :solicitud_id";
         $this->execute($sql, [
             ':estado_id' => $nuevoEstadoId,
             ':notas' => $notasVerificacion,
             ':verificado_por' => $verificadoPor,
+            ':dispositivo' => $dispositivo !== null ? substr($dispositivo, 0, 255) : null,
             ':solicitud_id' => $solicitudId
         ]);
     }

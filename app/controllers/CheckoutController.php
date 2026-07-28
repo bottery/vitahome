@@ -146,4 +146,40 @@ class CheckoutController extends Controller
         readfile($real);
         exit;
     }
+
+    /**
+     * Recibo de pago en PDF (F-1, 06 §3.5).
+     * Acceso: el paciente dueño de la solicitud, o roles internos
+     * (coordinador/admin/auditor) que ya ven todos los pagos.
+     */
+    public function recibo(): void
+    {
+        $usuario = Session::getUser();
+        if (!$usuario) {
+            $this->redirect('auth/login');
+            return;
+        }
+
+        $solicitudId = isset($_GET['solicitud_id']) ? (int)$_GET['solicitud_id'] : 0;
+        $esPaciente  = (int)$usuario['rol_id'] === 1;
+
+        $reciboService = new \App\Services\ReciboService();
+        $recibo = $reciboService->datosRecibo($solicitudId, (int)$usuario['id'], $esPaciente);
+
+        if (!$recibo) {
+            http_response_code(404);
+            $this->flash('error', 'El recibo no está disponible: el pago aún no ha sido aprobado o la solicitud no es tuya.');
+            $this->redirect($esPaciente ? 'paciente/solicitudes' : 'coordinador/bandeja');
+            return;
+        }
+
+        $pdf = $reciboService->generarPdf($recibo);
+
+        header('Content-Type: application/pdf');
+        header('Content-Length: ' . strlen($pdf));
+        header('Content-Disposition: inline; filename="recibo-' . $recibo['codigo'] . '.pdf"');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+        exit;
+    }
 }

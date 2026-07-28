@@ -156,8 +156,9 @@ class CoordinadorService
             }
 
             // 11 = Verificado, 12 = Rechazado
+            // F-1 (06 §3.2): junto a quién aprueba se registra desde qué dispositivo
             $nuevoEstadoPago = $esValido ? 11 : 12;
-            $this->pagoModel->updateEstado($solicitudId, $nuevoEstadoPago, $motivo, $coordinadorId);
+            $this->pagoModel->updateEstado($solicitudId, $nuevoEstadoPago, $motivo, $coordinadorId, $_SERVER['HTTP_USER_AGENT'] ?? 'cli');
 
             if ($esValido) {
                 // Aprobación = autorización del servicio: la solicitud pasa a

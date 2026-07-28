@@ -36,3 +36,7 @@ storage/documentos_profesional/*
 !storage/documentos_profesional/.gitkeep
 storage/novedades/*
 !storage/novedades/.gitkeep
+
+# Evidencias de transferencias de reembolso (datos sensibles)
+storage/reembolsos/*
+!storage/reembolsos/.gitkeep
