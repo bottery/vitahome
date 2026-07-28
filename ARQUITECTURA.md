@@ -146,10 +146,16 @@
 
 ## 9-12. Insurance / Pharmacy / Laboratory / Telemedicine
 
-⬜ **No iniciadas.** Requieren integraciones externas (aseguradoras, farmacias,
-laboratorios, WebRTC). La modalidad "Virtual" existe en el catálogo y `profesionales`
-tiene `enlace_consulta_virtual` — la telemedicina MVP puede arrancar con enlaces
-externos (Meet/Zoom) sin infraestructura propia.
+> 📐 **Diseños detallados:** Insurance en [docs/dominios/06-financiero.md](docs/dominios/06-financiero.md) §7;
+> Pharmacy, Laboratory y Telemedicine en [docs/dominios/07-farmacia-laboratorio-telemedicina.md](docs/dominios/07-farmacia-laboratorio-telemedicina.md)
+> (dominios de proceso aguas abajo del Clinical Service, feature flags independientes; orden recomendado TM-1 → LB-1 → PH-1).
+
+⬜ **No implementadas.** Requieren terceros (aseguradoras, farmacias,
+laboratorios, WebRTC). Decisiones clave ya tomadas: la toma de muestras
+domiciliaria se programa como cita con la especialidad "Laboratorio Clínico"
+existente (reutiliza todo el motor operativo), y la telemedicina TM-1 reemplaza
+el enlace estático del profesional por salas por sesión con compuerta de
+consentimiento.
 
 ## 13. Artificial Intelligence Platform
 
