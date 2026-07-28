@@ -2503,3 +2503,8 @@ body.modal-open {
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
 }
+
+/* Estados de despacho (O-1) */
+.badge--en-camino           { background-color: #E3F2FD; color: #0D47A1; }
+.badge--profesional-en-sitio{ background-color: #E0F2F1; color: #00695C; }
+.badge--no-show             { background-color: #FBE9E7; color: #BF360C; }

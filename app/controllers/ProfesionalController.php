@@ -134,6 +134,30 @@ class ProfesionalController extends Controller
     /**
      * POST /profesional/cita/iniciar
      */
+    /**
+     * POST /profesional/cita/despacho — marca "en camino" o "llegada" (O-1).
+     */
+    public function postDespacho()
+    {
+        $user = Session::getUser();
+        if (!$user || !isset($user['id'])) {
+            Session::flash('error', 'Sesión no válida.');
+            $this->redirect('auth/login');
+        }
+
+        $solicitudId = (int)($_POST['id'] ?? 0);
+        $hito        = (string)($_POST['hito'] ?? '');
+
+        if ($solicitudId <= 0) {
+            Session::flash('error', 'Solicitud inválida.');
+            $this->redirect('profesional/agenda');
+        }
+
+        $result = $this->profesionalService->marcarDespacho($solicitudId, (int)$user['id'], $hito);
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/cita/detalle?id=' . $solicitudId);
+    }
+
     public function postIniciar()
     {
         $user = Session::getUser();
@@ -187,11 +211,38 @@ class ProfesionalController extends Controller
             $this->redirect('profesional/agenda');
         }
 
+        // Evolución estructurada (C-1)
+        $evolucionModel = new \App\Models\Evolucion();
+        $atencionId = (int)$result['data']['atencion']['id'];
+        $evolucion = $evolucionModel->findByAtencion($atencionId);
+        if (!$evolucion) {
+            $evolucionModel->crearDesdeAtencion($atencionId);
+            $evolucion = $evolucionModel->findByAtencion($atencionId);
+        }
+
         $this->view('profesional/historia_clinica', [
             'title' => 'Historia Clínica',
             'atencion' => $result['data']['atencion'],
-            'solicitud' => $result['data']['solicitud']
+            'solicitud' => $result['data']['solicitud'],
+            'evolucion' => $evolucion,
+            'signos' => $evolucion ? $evolucionModel->getSignos((int)$evolucion['id']) : null,
+            'diagnosticos' => $evolucion ? $evolucionModel->getDiagnosticos((int)$evolucion['id']) : [],
         ]);
+    }
+
+    /**
+     * GET /api/profesional/cie10?q= — búsqueda type-ahead del catálogo.
+     */
+    public function apiCie10()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $q = trim((string)($_GET['q'] ?? ''));
+        if (mb_strlen($q) < 2) {
+            echo json_encode(['success' => true, 'resultados' => []]);
+            return;
+        }
+        $resultados = (new \App\Models\Evolucion())->buscarCie10($q);
+        echo json_encode(['success' => true, 'resultados' => $resultados], JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -212,13 +263,16 @@ class ProfesionalController extends Controller
             $this->redirect('profesional/agenda');
         }
 
+        // Evolución estructurada (C-1)
         $data = [
-            'anamnesis'      => $_POST['anamnesis'] ?? '',
-            'signos_vitales' => $_POST['signos_vitales'] ?? '',
-            'examen_fisico'  => $_POST['examen_fisico'] ?? '',
-            'diagnostico'    => $_POST['diagnostico'] ?? '',
-            'tratamiento'    => $_POST['tratamiento'] ?? '', // Conducta
-            'observaciones'  => $_POST['observaciones'] ?? ''
+            'enfermedad_actual'  => $_POST['enfermedad_actual'] ?? '',
+            'examen_fisico'      => $_POST['examen_fisico'] ?? '',
+            'analisis_evolucion' => $_POST['analisis_evolucion'] ?? '',
+            'plan_manejo'        => $_POST['plan_manejo'] ?? '',
+            'recomendaciones'    => $_POST['recomendaciones'] ?? '',
+            'observaciones'      => $_POST['observaciones'] ?? '',
+            'signos'             => $_POST['signos'] ?? [],
+            'diagnosticos_json'  => $_POST['diagnosticos_json'] ?? '[]',
         ];
 
         $result = $this->profesionalService->guardarBorradorHistoriaClinica($atencionId, $usuarioId, $data);

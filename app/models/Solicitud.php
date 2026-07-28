@@ -296,7 +296,7 @@ class Solicitud extends BaseModel
             LEFT JOIN direcciones d ON s.direccion_id = d.id
             LEFT JOIN ciudades c ON d.ciudad_id = c.id
             WHERE s.profesional_id = :profesional_id
-              AND s.estado_id IN (2, 7, 8)
+              AND s.estado_id IN (2, 7, 8, 22, 23)
               AND s.fecha_solicitud = CURDATE()
             ORDER BY 
                 s.fecha_solicitud ASC, 
@@ -336,7 +336,7 @@ class Solicitud extends BaseModel
             LEFT JOIN direcciones d ON s.direccion_id = d.id
             LEFT JOIN ciudades c ON d.ciudad_id = c.id
             WHERE s.profesional_id = :profesional_id
-              AND s.estado_id IN (2, 7)
+              AND s.estado_id IN (2, 7, 22, 23)
               AND s.fecha_solicitud > CURDATE()
             ORDER BY 
                 s.fecha_solicitud ASC, 
@@ -416,7 +416,7 @@ class Solicitud extends BaseModel
         $sql = "SELECT 1 FROM solicitudes 
                 WHERE profesional_id = :profesional_id 
                   AND fecha_solicitud = :fecha
-                  AND estado_id IN (2, 7)
+                  AND estado_id IN (2, 7, 22, 23)
                   AND id != :excluir_id
                   AND hora_inicio < :hora_fin
                   AND hora_fin > :hora_inicio

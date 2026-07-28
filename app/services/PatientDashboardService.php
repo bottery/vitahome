@@ -170,7 +170,7 @@ class PatientDashboardService
                 LEFT JOIN profesionales p_prof ON s.profesional_id = p_prof.id
                 LEFT JOIN usuarios u_prof ON p_prof.usuario_id = u_prof.id
                 WHERE s.paciente_id = :pid
-                  AND s.estado_id IN (1, 2, 4, 5, 7)
+                  AND s.estado_id IN (1, 2, 4, 7, 22, 23)
                 ORDER BY s.estado_id DESC, s.id DESC
                 LIMIT 1";
 
@@ -310,15 +310,22 @@ class PatientDashboardService
      */
     private function calculateTimeline(int $estadoId): array
     {
-        // 1=Pendiente (1/5), 4=Pago Pendiente(1/5), 2=Asignado/Aceptado (2/5), 6=En camino (3/5), 7=En Curso (4/5), 8=Finalizado (5/5)
+        // Máquina reconciliada (O-1, 05 §2):
+        // 4=Pago Pendiente (1/6), 1=Pendiente asignación (1/6),
+        // 2=Asignada (2/6), 22=En Camino (3/6), 23=Profesional en Sitio (4/6),
+        // 7=En Curso (5/6), 8=Completada (6/6)
+        // (Saneado: el antiguo mapeo usaba el estado 5 —Pago Verificado—
+        //  como "en camino" por error.)
         $actual = 1;
         $desc = "Buscando profesional";
-        if ($estadoId == 4) { $desc = "Esperando pago del paciente"; }
-        if ($estadoId == 2) { $actual = 2; $desc = "Profesional asignado"; }
-        if ($estadoId == 5) { $actual = 3; $desc = "El profesional va en camino"; }
-        if ($estadoId == 7) { $actual = 4; $desc = "Atención en curso"; }
+        if ($estadoId == 4)  { $desc = "Esperando pago del paciente"; }
+        if ($estadoId == 2)  { $actual = 2; $desc = "Profesional asignado"; }
+        if ($estadoId == 22) { $actual = 3; $desc = "El profesional va en camino"; }
+        if ($estadoId == 23) { $actual = 4; $desc = "El profesional llegó"; }
+        if ($estadoId == 7)  { $actual = 5; $desc = "Atención en curso"; }
+        if ($estadoId == 8)  { $actual = 6; $desc = "Atención finalizada"; }
 
-        return ['actual' => $actual, 'total' => 5, 'desc' => $desc];
+        return ['actual' => $actual, 'total' => 6, 'desc' => $desc];
     }
 
     /**
@@ -345,7 +352,7 @@ class PatientDashboardService
         $sql = "SELECT s.id, te.codigo, te.nombre 
                 FROM solicitudes s 
                 INNER JOIN tabla_estados te ON s.estado_id = te.id 
-                WHERE s.paciente_id = :pid AND s.estado_id IN (1, 2, 4, 5, 7) 
+                WHERE s.paciente_id = :pid AND s.estado_id IN (1, 2, 4, 7, 22, 23) 
                 ORDER BY s.estado_id DESC, s.id DESC LIMIT 1";
         
         $stmt = $this->db->prepare($sql);

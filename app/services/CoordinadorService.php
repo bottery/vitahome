@@ -191,23 +191,19 @@ class CoordinadorService
                 return;
             }
 
+            // Correo por plantilla (N-1): editable desde email_templates sin tocar código
             $montoFmt = number_format($monto, 0, ',', '.');
-            if ($esValido) {
-                $asunto = "Pago confirmado — solicitud {$dest['codigo']}";
-                $cuerpo = "<p>Hola {$dest['nombre']},</p>"
-                        . "<p>Confirmamos tu transferencia de <strong>\${$montoFmt}</strong> para la solicitud <strong>{$dest['codigo']}</strong>.</p>"
-                        . "<p>Tu servicio fue autorizado y ya estamos asignando al profesional. Te avisaremos apenas esté confirmado.</p>"
-                        . "<p>— Equipo VitaHome</p>";
-            } else {
-                $asunto = "Comprobante rechazado — solicitud {$dest['codigo']}";
-                $cuerpo = "<p>Hola {$dest['nombre']},</p>"
-                        . "<p>No pudimos verificar tu transferencia de <strong>\${$montoFmt}</strong> para la solicitud <strong>{$dest['codigo']}</strong>.</p>"
-                        . "<p><strong>Motivo:</strong> " . htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') . "</p>"
-                        . "<p>Ingresa a VitaHome y sube nuevamente el comprobante correcto para continuar.</p>"
-                        . "<p>— Equipo VitaHome</p>";
-            }
-
-            (new MailService())->enviar($dest['email'], $asunto, $cuerpo, (int)$dest['usuario_id']);
+            (new MailService())->enviarPlantilla(
+                $esValido ? 'pago_confirmado' : 'comprobante_rechazado',
+                $dest['email'],
+                [
+                    'nombre' => $dest['nombre'],
+                    'codigo' => $dest['codigo'],
+                    'monto'  => $montoFmt,
+                    'motivo' => $motivo,
+                ],
+                (int)$dest['usuario_id']
+            );
 
             // Notificación in-app (Notification Center)
             $notif = new NotificationService();

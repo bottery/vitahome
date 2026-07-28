@@ -120,6 +120,7 @@ return [
     'post:profesional/cita/aceptar'  => ['ProfesionalController', 'postAceptar', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/rechazar' => ['ProfesionalController', 'postRechazar', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/iniciar'  => ['ProfesionalController', 'postIniciar', 'POST', ['auth', 'profesional', 'csrf']],
+    'post:profesional/cita/despacho' => ['ProfesionalController', 'postDespacho', 'POST', ['auth', 'profesional', 'csrf']],
     'post:profesional/cita/finalizar'=> ['ProfesionalController', 'postFinalizar', 'POST', ['auth', 'profesional', 'csrf']],
 
     // Historia Clínica (Slice 5.3 / 5.4)
@@ -144,6 +145,7 @@ return [
     'get:paciente/encuestas'             => ['CalidadController', 'indexPaciente', 'GET', ['auth', 'paciente']],
     'post:paciente/encuestas/responder'  => ['CalidadController', 'postResponderForm', 'POST', ['auth', 'paciente', 'csrf']],
 
+    'get:api/profesional/cie10'          => ['ProfesionalController', 'apiCie10', 'GET', ['auth', 'profesional']],
     'get:profesional/calidad/preguntas'  => ['CalidadController', 'getPreguntas', 'GET', ['auth', 'profesional']],
     'get:profesional/calidad/pendientes' => ['CalidadController', 'getPendientes', 'GET', ['auth', 'profesional']],
     'post:profesional/calidad/encuesta'  => ['CalidadController', 'postResponder', 'POST', ['auth', 'profesional', 'csrf']],

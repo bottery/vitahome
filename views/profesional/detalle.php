@@ -29,10 +29,14 @@ $esDomicilio = (strpos(strtolower($cita['modalidad'] ?? ''), 'domicilio') !== fa
 $estadoStr = strtolower(trim($cita['estado'] ?? ''));
 
 // Botones según estado (nombres reales de tabla_estados):
-// 'Pendiente' (1)  -> el profesional debe Aceptar / Rechazar
-// 'Aceptada'  (2)  -> puede Iniciar Atención
-$mostrarAceptar = in_array($estadoStr, ['pendiente', 'asignado', 'pendiente de confirmacion']);
-$mostrarIniciar = in_array($estadoStr, ['aceptada', 'aceptado', 'confirmado', 'programado']);
+// 'Pendiente' (1)             -> el profesional debe Aceptar / Rechazar
+// 'Aceptada'  (2)             -> Iniciar Atención (+ despacho si es domicilio)
+// 'En Camino' (22)            -> Llegué / Iniciar Atención
+// 'Profesional en Sitio' (23) -> Iniciar Atención
+$mostrarAceptar  = in_array($estadoStr, ['pendiente', 'asignado', 'pendiente de confirmacion']);
+$mostrarIniciar  = in_array($estadoStr, ['aceptada', 'aceptado', 'confirmado', 'programado', 'en camino', 'profesional en sitio']);
+$mostrarEnCamino = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado']);
+$mostrarLlegada  = $esDomicilio && in_array($estadoStr, ['aceptada', 'aceptado', 'en camino']);
 ?>
 
 <!-- Breadcrumb -->
@@ -86,6 +90,28 @@ $mostrarIniciar = in_array($estadoStr, ['aceptada', 'aceptado', 'confirmado', 'p
                     <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
                     <button type="submit" class="btn btn--primary flex-1 md-flex-none" aria-label="Aceptar servicio #<?= \Core\View::e($cita['codigo'] ?? 'N/A') ?>">
                         Aceptar Servicio
+                    </button>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($mostrarEnCamino): ?>
+                <form action="<?= \Core\View::url('profesional/cita/despacho') ?>" method="POST" class="d-inline" onsubmit="return confirm('¿Registrar que vas en camino? El paciente será notificado.');">
+                    <?= \Core\View::csrf() ?>
+                    <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
+                    <input type="hidden" name="hito" value="en_camino">
+                    <button type="submit" class="btn btn--outline-primary flex-1 md-flex-none">
+                        🚗 Voy en camino
+                    </button>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($mostrarLlegada): ?>
+                <form action="<?= \Core\View::url('profesional/cita/despacho') ?>" method="POST" class="d-inline" onsubmit="return confirm('¿Registrar tu llegada al sitio? El paciente será notificado.');">
+                    <?= \Core\View::csrf() ?>
+                    <input type="hidden" name="id" value="<?= \Core\View::e($cita['id'] ?? '') ?>">
+                    <input type="hidden" name="hito" value="llegada">
+                    <button type="submit" class="btn btn--outline-primary flex-1 md-flex-none">
+                        📍 Llegué
                     </button>
                 </form>
             <?php endif; ?>

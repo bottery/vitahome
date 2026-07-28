@@ -59,14 +59,25 @@ $PROFESIONAL_ID      = 1;
 $USUARIO_COORDINADOR = 4;  // coordinador@vitahome.com
 
 // El profesional 1 solo tiene rutina el martes (dia_semana=2) 08:00-18:00.
-// Buscar el próximo martes SIN solicitudes activas en la franja elegida.
+// Elegir la franja consultando los SLOTS REALES de disponibilidad (misma
+// API que usa el paciente) — elimina colisiones con corridas previas.
 $fecha = new DateTime('next tuesday');
 $fechaStr = $fecha->format('Y-m-d');
 
-// Franja aleatoria dentro de la rutina para evitar conflictos con corridas previas
-$horaBase = 8 + (int)(random_int(0, 9));
-$horaInicio = sprintf('%02d:00:00', $horaBase);
-$horaFin    = sprintf('%02d:00:00', $horaBase + 1);
+$availability = new \App\Services\AvailabilityService();
+$slots = $availability->getSlotsDisponibles($fechaStr, 1, 1);
+if (empty($slots)) {
+    // Martes lleno: probar el siguiente
+    $fecha->modify('+7 days');
+    $fechaStr = $fecha->format('Y-m-d');
+    $slots = $availability->getSlotsDisponibles($fechaStr, 1, 1);
+}
+if (empty($slots)) {
+    echo "[ABORT] Sin slots disponibles para el profesional de prueba.\n";
+    exit(1);
+}
+$horaInicio = $slots[0]['hora_inicio'] . ':00';
+$horaFin    = $slots[0]['hora_fin'] . ':00';
 
 echo "=========================================================\n";
 echo "E2E Journey VitaHome — fecha $fechaStr  $horaInicio-$horaFin\n";
@@ -170,6 +181,17 @@ check('iniciarAtencion rechazado antes de la fecha programada',
     !$r['success'] && ($r['errors']['code'] ?? '') === 'SERVICE_DATE_NOT_REACHED');
 $pdo->exec("UPDATE solicitudes SET fecha_solicitud = CURDATE() WHERE id = $solicitudId");
 
+// Despacho físico (O-1): en camino → llegó, con verificación de estados
+$r = $profesionalService->marcarDespacho($solicitudId, $USUARIO_PROFESIONAL, 'en_camino');
+check('marcarDespacho en_camino success', $r['success'], $r['message'] ?? '');
+$sol = $pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solicitudId")->fetch();
+check('solicitud -> 22 (En Camino)', (int)$sol['estado_id'] === 22);
+
+$r = $profesionalService->marcarDespacho($solicitudId, $USUARIO_PROFESIONAL, 'llegada');
+check('marcarDespacho llegada success', $r['success'], $r['message'] ?? '');
+$sol = $pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solicitudId")->fetch();
+check('solicitud -> 23 (Profesional en Sitio)', (int)$sol['estado_id'] === 23);
+
 $r = $profesionalService->iniciarAtencion($solicitudId, $USUARIO_PROFESIONAL);
 check('iniciarAtencion success', $r['success'], json_encode($r['errors'] ?? $r['message']));
 if (!$r['success']) { exit(1); }
@@ -182,16 +204,49 @@ check('solicitud -> 7 (En Curso)', (int)$sol['estado_id'] === 7);
 // ------------------------------------------------------------------
 // 5. Historia clínica (borrador)
 // ------------------------------------------------------------------
-echo "\n5. Profesional guarda historia clínica\n";
+echo "\n5. Profesional guarda historia clínica (evolución estructurada C-1)\n";
 $r = $profesionalService->guardarBorradorHistoriaClinica($atencionId, $USUARIO_PROFESIONAL, [
-    'anamnesis'      => 'Paciente refiere malestar general (E2E).',
-    'signos_vitales' => 'TA 120/80, FC 72',
-    'examen_fisico'  => 'Sin hallazgos relevantes',
-    'diagnostico'    => 'Diagnóstico de prueba E2E',
-    'tratamiento'    => 'Tratamiento de prueba E2E',
-    'observaciones'  => 'Observaciones E2E'
+    'enfermedad_actual'  => 'Paciente refiere malestar general (E2E).',
+    'examen_fisico'      => 'Sin hallazgos relevantes',
+    'analisis_evolucion' => 'Cuadro viral autolimitado. Análisis E2E.',
+    'plan_manejo'        => 'Manejo sintomático. Tratamiento de prueba E2E',
+    'recomendaciones'    => 'Hidratación y reposo',
+    'observaciones'      => 'Observaciones E2E',
+    'signos'             => ['peso_kg' => '70.5', 'talla_cm' => '170', 'ta_sistolica' => '120', 'ta_diastolica' => '80', 'frecuencia_cardiaca' => '72', 'temperatura_c' => '36.5'],
+    'diagnosticos_json'  => '[]'
 ]);
 check('guardarBorradorHistoriaClinica success', $r['success'], $r['message'] ?? '');
+
+$evo = $pdo->query("SELECT id, estado FROM evoluciones WHERE atencion_id = $atencionId")->fetch();
+check('evolución en borrador creada', $evo && $evo['estado'] === 'borrador');
+$evolucionId = (int)$evo['id'];
+
+$sv = $pdo->query("SELECT imc, ta_sistolica FROM signos_vitales WHERE evolucion_id = $evolucionId")->fetch();
+check('signos vitales estructurados con IMC calculado', $sv && abs((float)$sv['imc'] - 24.4) < 0.2 && (int)$sv['ta_sistolica'] === 120,
+    'imc=' . ($sv['imc'] ?? 'null'));
+
+// Firma sin diagnóstico principal debe rechazarse (04 §9.4)
+$r = $profesionalService->finalizarAtencion($atencionId, $USUARIO_PROFESIONAL);
+check('firma rechazada sin diagnóstico principal CIE-10',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'PRINCIPAL_DX_REQUIRED');
+
+// Agregar diagnóstico principal y uno secundario
+$r = $profesionalService->guardarBorradorHistoriaClinica($atencionId, $USUARIO_PROFESIONAL, [
+    'enfermedad_actual'  => 'Paciente refiere malestar general (E2E).',
+    'examen_fisico'      => 'Sin hallazgos relevantes',
+    'analisis_evolucion' => 'Cuadro viral autolimitado. Análisis E2E.',
+    'plan_manejo'        => 'Manejo sintomático. Tratamiento de prueba E2E',
+    'recomendaciones'    => 'Hidratación y reposo',
+    'observaciones'      => 'Observaciones E2E',
+    'signos'             => ['peso_kg' => '70.5', 'talla_cm' => '170', 'ta_sistolica' => '120', 'ta_diastolica' => '80', 'frecuencia_cardiaca' => '72', 'temperatura_c' => '36.5'],
+    'diagnosticos_json'  => json_encode([
+        ['codigo' => 'J06.9', 'tipo' => 'principal'],
+        ['codigo' => 'R50.9', 'tipo' => 'secundario'],
+    ])
+]);
+check('borrador con diagnósticos CIE-10 guardado', $r['success']);
+$dxCount = (int)$pdo->query("SELECT COUNT(*) FROM diagnosticos WHERE evolucion_id = $evolucionId")->fetchColumn();
+check('2 diagnósticos registrados contra el catálogo', $dxCount === 2);
 
 // ------------------------------------------------------------------
 // 6. Cierre clínico -> eventos BIFM / CQTP / ACE
@@ -203,6 +258,22 @@ if (!$r['success']) { exit(1); }
 
 $at = $pdo->query("SELECT estado_id FROM atenciones WHERE id = $atencionId")->fetch();
 check('atención -> 14 (Completada)', (int)$at['estado_id'] === 14);
+
+// Evolución sellada con huella de integridad (C-1, 04 §3)
+$evo = $pdo->query("SELECT estado, hash_integridad, firmada_por FROM evoluciones WHERE atencion_id = $atencionId")->fetch();
+check('evolución firmada con hash de integridad',
+    $evo && $evo['estado'] === 'firmada' && strlen((string)$evo['hash_integridad']) === 64
+    && (int)$evo['firmada_por'] === $USUARIO_PROFESIONAL);
+
+// Inmutabilidad: editar una evolución firmada no debe tener efecto
+$r = $profesionalService->guardarBorradorHistoriaClinica($atencionId, $USUARIO_PROFESIONAL, [
+    'analisis_evolucion' => 'INTENTO DE EDICION POST-FIRMA',
+    'plan_manejo' => 'x', 'enfermedad_actual' => 'x', 'examen_fisico' => 'x',
+    'signos' => [], 'diagnosticos_json' => '[]'
+]);
+$evo2 = $pdo->query("SELECT analisis_evolucion FROM evoluciones WHERE atencion_id = $atencionId")->fetch();
+check('evolución firmada es inmutable (edición sin efecto)',
+    strpos((string)$evo2['analisis_evolucion'], 'INTENTO') === false);
 
 // BIFM
 $liq = $pdo->query("SELECT * FROM liquidaciones WHERE atencion_id = $atencionId")->fetch();

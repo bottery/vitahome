@@ -308,8 +308,11 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 ## 🗺️ Pendientes conocidos
 
-- Envío SMTP real — `MailService` registra en `notificaciones_email` y `storage/logs/mail.log` en local.
 - Edición de perfil del profesional desde el admin (hoy: alta completa + el profesional gestiona su disponibilidad).
+- ~~Envío SMTP real~~ — **resuelto (Fase N-1)**: `MailService` soporta drivers `smtp`
+  (cliente nativo con STARTTLS/SSL y AUTH), `mail` y `log`, con plantillas editables
+  en `email_templates`. En producción basta configurar las variables `SMTP_*`
+  (ver `config/mail.php`); en local sigue registrando en `notificaciones_email` + `mail.log`.
 - ~~Destino del dominio `payment_*`~~ — **resuelto por diseño**: designado como sustrato multi-pasarela y Wallet ([docs/dominios/06-financiero.md](docs/dominios/06-financiero.md) §5); permanece dormido hasta contratar la primera pasarela.
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).

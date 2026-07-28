@@ -304,8 +304,10 @@ class ProfesionalService
                 ];
             }
 
-            // 5. Validar estado válido (Solo desde 2 = Aceptada/Programada)
-            if ((int)$solicitud['estado_id'] !== 2) {
+            // 5. Validar estado válido: Aceptada (2), En Camino (22) o
+            //    Profesional en Sitio (23) — los estados de despacho son
+            //    opcionales por modalidad (O-1, 05 §2)
+            if (!in_array((int)$solicitud['estado_id'], [2, 22, 23], true)) {
                 $this->solicitudModel->rollBack();
                 return [
                     'success' => false,
@@ -328,8 +330,9 @@ class ProfesionalService
 
             $nuevoEstadoId = 7; // En Curso
 
-            // 6. Crear Contexto Clínico
+            // 6. Crear Contexto Clínico + evolución en borrador (C-1)
             $atencionId = $this->atencionModel->iniciarContexto($solicitudId, $profesionalId);
+            (new \App\Models\Evolucion())->crearDesdeAtencion($atencionId);
 
             // 7. Cambiar estado
             $this->solicitudModel->updateEstado($solicitudId, $nuevoEstadoId);
@@ -337,7 +340,7 @@ class ProfesionalService
             // 8. Historial
             $this->solicitudModel->logEstado([
                 'solicitud_id' => $solicitudId,
-                'estado_anterior_id' => 2,
+                'estado_anterior_id' => (int)$solicitud['estado_id'],
                 'estado_nuevo_id' => $nuevoEstadoId,
                 'cambiado_por' => $usuarioId,
                 'motivo' => null,
@@ -374,6 +377,116 @@ class ProfesionalService
                 'errors' => ['code' => 'INTERNAL_ERROR', 'details' => $e->getMessage()]
             ];
         }
+    }
+
+    /**
+     * Marca el despacho físico del servicio (Fase O-1, 05 §2).
+     *
+     * Transiciones permitidas:
+     *   'en_camino' → de Aceptada (2) a En Camino (22)
+     *   'llegada'   → de Aceptada (2) o En Camino (22) a Profesional en Sitio (23)
+     *
+     * Solo aplica a servicios del propio profesional y el mismo día del
+     * servicio. Notifica al paciente en ambos hitos.
+     */
+    public function marcarDespacho(int $solicitudId, int $usuarioId, string $hito): array
+    {
+        if (!in_array($hito, ['en_camino', 'llegada'], true)) {
+            return ['success' => false, 'message' => 'Hito de despacho inválido.', 'data' => null, 'errors' => ['code' => 'INVALID_INPUT']];
+        }
+
+        $profesional = $this->profesionalModel->findByUsuarioId($usuarioId);
+        if (!$profesional) {
+            return ['success' => false, 'message' => 'El usuario no está registrado como profesional.', 'data' => null, 'errors' => ['code' => 'PROF_NOT_FOUND']];
+        }
+
+        $nuevoEstado = $hito === 'en_camino' ? 22 : 23;
+        $desde       = $hito === 'en_camino' ? [2] : [2, 22];
+
+        $db = \Core\Database::getInstance();
+        try {
+            $this->solicitudModel->beginTransaction();
+
+            $solicitud = $this->solicitudModel->findSolicitudForUpdate($solicitudId, (int)$profesional['id']);
+            if (!$solicitud) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'La solicitud no existe o no te pertenece.', 'data' => null, 'errors' => ['code' => 'NOT_FOUND']];
+            }
+
+            if (!in_array((int)$solicitud['estado_id'], $desde, true)) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'El estado actual no permite este hito de despacho.', 'data' => null, 'errors' => ['code' => 'INVALID_STATE_TRANSITION']];
+            }
+
+            // El despacho solo tiene sentido el día del servicio
+            if (($solicitud['fecha_solicitud'] ?? '') !== date('Y-m-d')) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => 'El despacho solo puede marcarse el día programado del servicio.', 'data' => null, 'errors' => ['code' => 'SERVICE_DATE_NOT_REACHED']];
+            }
+
+            $this->solicitudModel->updateEstado($solicitudId, $nuevoEstado);
+
+            $this->solicitudModel->logEstado([
+                'solicitud_id'       => $solicitudId,
+                'estado_anterior_id' => (int)$solicitud['estado_id'],
+                'estado_nuevo_id'    => $nuevoEstado,
+                'cambiado_por'       => $usuarioId,
+                'motivo'             => $hito === 'en_camino' ? 'El profesional inició el desplazamiento.' : 'El profesional llegó al sitio del servicio.',
+                'ip'                 => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->solicitudModel->logAuditoria($usuarioId, 'despacho_' . $hito, 'solicitudes', $solicitudId, [
+                'estado_anterior' => (int)$solicitud['estado_id'],
+                'estado_nuevo'    => $nuevoEstado
+            ]);
+
+            $this->solicitudModel->commit();
+        } catch (\Exception $e) {
+            $this->solicitudModel->rollBack();
+            return ['success' => false, 'message' => 'Error interno al registrar el despacho.', 'data' => null, 'errors' => ['code' => 'TX_ERROR', 'details' => $e->getMessage()]];
+        }
+
+        // Notificar al paciente (fuera de la transacción)
+        try {
+            $stmt = $db->prepare(
+                "SELECT s.codigo, u.id AS usuario_id
+                 FROM solicitudes s
+                 INNER JOIN pacientes p ON s.paciente_id = p.id
+                 INNER JOIN usuarios u ON p.usuario_id = u.id
+                 WHERE s.id = :id LIMIT 1"
+            );
+            $stmt->execute([':id' => $solicitudId]);
+            $dest = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($dest) {
+                $notif = new \App\Services\NotificationService();
+                if ($hito === 'en_camino') {
+                    $notif->notificar(
+                        (int)$dest['usuario_id'],
+                        'profesional_en_camino',
+                        'Tu profesional va en camino 🚗',
+                        "El profesional de la solicitud {$dest['codigo']} inició el desplazamiento hacia tu dirección.",
+                        'paciente/solicitudes/detalle?id=' . $solicitudId
+                    );
+                } else {
+                    $notif->notificar(
+                        (int)$dest['usuario_id'],
+                        'profesional_llego',
+                        'Tu profesional llegó 📍',
+                        "El profesional de la solicitud {$dest['codigo']} está en el sitio del servicio.",
+                        'paciente/solicitudes/detalle?id=' . $solicitudId
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('Notificación despacho: ' . $e->getMessage());
+        }
+
+        return [
+            'success' => true,
+            'message' => $hito === 'en_camino' ? 'Desplazamiento registrado. El paciente fue notificado.' : 'Llegada registrada. El paciente fue notificado.',
+            'data'    => ['solicitud_id' => $solicitudId, 'nuevo_estado_id' => $nuevoEstado],
+            'errors'  => null
+        ];
     }
 
     /**
@@ -423,12 +536,50 @@ class ProfesionalService
                 ];
             }
 
-            // 4. Actualizar contenido + fecha_actualizacion
-            $this->atencionModel->guardarBorrador($atencionId, $data);
-            
+            // 4. Evolución estructurada (C-1) — fuente de verdad clínica
+            $evolucionModel = new \App\Models\Evolucion();
+            $evolucion = $evolucionModel->findByAtencion($atencionId);
+            if (!$evolucion) {
+                $evolucionModel->crearDesdeAtencion($atencionId);
+                $evolucion = $evolucionModel->findByAtencion($atencionId);
+            }
+            $evolucionId = (int)$evolucion['id'];
+
+            $evolucionModel->guardarBorrador($evolucionId, $data);
+            $evolucionModel->guardarSignos($evolucionId, $data['signos'] ?? [], $usuarioId);
+
+            $diagnosticos = [];
+            if (!empty($data['diagnosticos_json'])) {
+                $decoded = json_decode((string)$data['diagnosticos_json'], true);
+                if (is_array($decoded)) {
+                    $diagnosticos = $decoded;
+                }
+            }
+            $evolucionModel->sincronizarDiagnosticos($evolucionId, $diagnosticos);
+
+            // 4b. Doble escritura de compatibilidad hacia atenciones (transición C-1):
+            //     los consumidores legados (vistas/BIFM) siguen leyendo estas columnas.
+            $dxResumen = implode('; ', array_map(
+                fn($d) => strtoupper((string)($d['codigo'] ?? '')),
+                $diagnosticos
+            ));
+            $signosTexto = [];
+            foreach (($data['signos'] ?? []) as $k => $v) {
+                if ($v !== '' && $v !== null) { $signosTexto[] = "{$k}: {$v}"; }
+            }
+            $this->atencionModel->guardarBorrador($atencionId, [
+                'anamnesis'      => $data['enfermedad_actual'] ?? '',
+                'signos_vitales' => implode(', ', $signosTexto),
+                'examen_fisico'  => $data['examen_fisico'] ?? '',
+                'diagnostico'    => $dxResumen !== '' ? $dxResumen : ($data['analisis_evolucion'] ?? ''),
+                'tratamiento'    => $data['plan_manejo'] ?? '',
+                'observaciones'  => $data['observaciones'] ?? ''
+            ]);
+
             // 5. Auditoría clínica de guardado
             $this->solicitudModel->logAuditoria($usuarioId, 'guardar_borrador_hc', 'atenciones', $atencionId, [
                 'atencion_id' => $atencionId,
+                'evolucion_id' => $evolucionId,
                 'campos_actualizados' => array_keys($data)
             ]);
 
@@ -524,14 +675,38 @@ class ProfesionalService
                 return ['success' => false, 'message' => 'La atención ya se encuentra cerrada.', 'data' => null, 'errors' => ['code' => 'ALREADY_CLOSED']];
             }
 
-            if (empty(trim($atencion['diagnostico'] ?? '')) || empty(trim($atencion['tratamiento'] ?? ''))) {
+            // 3.5. Validaciones de la evolución estructurada (C-1, 04 §9.4):
+            //      análisis/evolución obligatorio + exactamente UN diagnóstico
+            //      principal CIE-10. El borrador puede estar incompleto;
+            //      la firma no.
+            $evolucionModel = new \App\Models\Evolucion();
+            $evolucion = $evolucionModel->findByAtencion($atencionId);
+            if (!$evolucion) {
+                $evolucionModel->crearDesdeAtencion($atencionId);
+                $evolucion = $evolucionModel->findByAtencion($atencionId);
+            }
+
+            if (empty(trim((string)($evolucion['analisis_evolucion'] ?? '')))
+                || empty(trim((string)($evolucion['plan_manejo'] ?? '')))) {
                 $this->solicitudModel->rollBack();
-                return ['success' => false, 'message' => 'El diagnstico y la conducta/tratamiento son obligatorios para cerrar.', 'data' => null, 'errors' => ['code' => 'MISSING_CLINICAL_DATA']];
+                return ['success' => false, 'message' => 'El análisis/evolución y el plan de manejo son obligatorios para firmar.', 'data' => null, 'errors' => ['code' => 'MISSING_CLINICAL_DATA']];
+            }
+
+            $principales = $evolucionModel->contarPrincipales((int)$evolucion['id']);
+            if ($principales !== 1) {
+                $this->solicitudModel->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'La firma exige exactamente un diagnóstico principal CIE-10 (actualmente: ' . $principales . ').',
+                    'data' => null,
+                    'errors' => ['code' => 'PRINCIPAL_DX_REQUIRED']
+                ];
             }
 
             $solicitudId = (int)$atencion['solicitud_id'];
 
-            // 4. Actualizar Historia Clínica
+            // 4. Firmar la evolución (hash de integridad) + sellar la atención
+            $evolucionModel->firmar((int)$evolucion['id'], $usuarioId);
             $this->atencionModel->cerrarAtencion($atencionId);
 
             $nuevoEstadoId = 8; // Completada
