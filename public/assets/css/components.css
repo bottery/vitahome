@@ -2494,3 +2494,12 @@ body.modal-open {
     max-width: 300px;
     margin: 0 auto var(--space-6);
 }
+
+/* ============================================================
+ * Tablas responsivas (usada por vistas admin)
+ * ============================================================ */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}

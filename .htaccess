@@ -62,6 +62,17 @@ RewriteRule ^(.*)$ public/$1 [L]
     </IfModule>
 </FilesMatch>
 
+# Excepción: manifest.json de la PWA sí debe servirse
+<Files "manifest.json">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Allow from all
+    </IfModule>
+</Files>
+
 # Bloquear .htaccess, .htpasswd y archivos ocultos
 <FilesMatch "^\.">
     <IfModule mod_authz_core.c>

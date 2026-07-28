@@ -23,6 +23,14 @@ $_rol_id = $_rol_id ?? 0;
 // Ruta actual para marcar item activo
 $currentRoute = $_GET['route'] ?? '';
 
+// Rutas GET existentes (misma técnica que sidebar.php): nunca enlazar a un 404
+$routesConfig = require dirname(__DIR__, 2) . '/config/routes.php';
+$availableRoutes = [];
+foreach ($routesConfig as $key => $val) {
+    $parts = explode(':', $key);
+    $availableRoutes[] = count($parts) > 1 ? $parts[1] : $parts[0];
+}
+
 /**
  * Navegación inferior por rol.
  * Máximo 5 items por buenas prácticas UX móvil.
@@ -30,43 +38,41 @@ $currentRoute = $_GET['route'] ?? '';
  */
 $bottomNavByRole = [
 
-    // Paciente: Inicio, Solicitar, Solicitudes, Historial, Perfil
+    // Paciente: Inicio, Solicitar, Solicitudes, Encuestas, Perfil
     1 => [
-        ['icon' => '🏠', 'label' => 'Inicio',       'route' => 'paciente/dashboard'],
-        ['icon' => '➕', 'label' => 'Solicitar',     'route' => 'paciente/solicitar'],
-        ['icon' => '📋', 'label' => 'Solicitudes',   'route' => 'paciente/solicitudes'],
-        ['icon' => '📁', 'label' => 'Historial',     'route' => 'paciente/historial'],
-        ['icon' => '👤', 'label' => 'Perfil',        'route' => 'paciente/perfil'],
+        ['icon' => 'home', 'label' => 'Inicio',       'route' => 'paciente/dashboard'],
+        ['icon' => 'plus', 'label' => 'Solicitar',     'route' => 'paciente/solicitar'],
+        ['icon' => 'clipboard', 'label' => 'Solicitudes',   'route' => 'paciente/solicitudes'],
+        ['icon' => 'star', 'label' => 'Encuestas',     'route' => 'paciente/encuestas'],
+        ['icon' => 'user', 'label' => 'Perfil',        'route' => 'paciente/perfil'],
     ],
 
-    // Profesional: Inicio, Solicitudes, Agenda, Historial, Perfil
+    // Profesional: Agenda, Disponibilidad
     2 => [
-        ['icon' => '🏠', 'label' => 'Inicio',        'route' => 'profesional/dashboard'],
-        ['icon' => '📋', 'label' => 'Solicitudes',    'route' => 'profesional/solicitudes'],
-        ['icon' => '📅', 'label' => 'Agenda',         'route' => 'profesional/agenda'],
-        ['icon' => '📁', 'label' => 'Atenciones',     'route' => 'profesional/historial'],
-        ['icon' => '👤', 'label' => 'Perfil',         'route' => 'profesional/perfil'],
+        ['icon' => 'calendar', 'label' => 'Agenda',         'route' => 'profesional/agenda'],
+        ['icon' => 'clock', 'label' => 'Disponibilidad', 'route' => 'profesional/disponibilidad'],
     ],
 
-    // Coordinador: Inicio, Pagos, Solicitudes, Profesionales
+    // Coordinador: Inicio, Bandeja, Alertas
     3 => [
-        ['icon' => '🏠', 'label' => 'Inicio',         'route' => 'coordinador/dashboard'],
-        ['icon' => '💳', 'label' => 'Pagos',           'route' => 'coordinador/pagos'],
-        ['icon' => '📋', 'label' => 'Solicitudes',     'route' => 'coordinador/solicitudes'],
-        ['icon' => '🩺', 'label' => 'Profesionales',   'route' => 'coordinador/profesionales'],
+        ['icon' => 'home', 'label' => 'Inicio',         'route' => 'coordinador/dashboard'],
+        ['icon' => 'inbox', 'label' => 'Bandeja',         'route' => 'coordinador/bandeja'],
+        ['icon' => 'bell', 'label' => 'Alertas',         'route' => 'coordinador/alertas'],
     ],
 
-    // Admin: Inicio, Usuarios, Solicitudes, Reportes, Config
+    // Admin: Inicio, Usuarios, Solicitudes, Finanzas
     4 => [
-        ['icon' => '🏠', 'label' => 'Inicio',         'route' => 'admin/dashboard'],
-        ['icon' => '👥', 'label' => 'Usuarios',        'route' => 'admin/usuarios'],
-        ['icon' => '📋', 'label' => 'Solicitudes',     'route' => 'admin/solicitudes'],
-        ['icon' => '📈', 'label' => 'Reportes',        'route' => 'admin/reportes'],
-        ['icon' => '⚙️', 'label' => 'Config',          'route' => 'admin/configuracion'],
+        ['icon' => 'home', 'label' => 'Inicio',         'route' => 'admin/dashboard'],
+        ['icon' => 'users', 'label' => 'Usuarios',        'route' => 'admin/usuarios'],
+        ['icon' => 'clipboard', 'label' => 'Solicitudes',     'route' => 'admin/solicitudes'],
+        ['icon' => 'money', 'label' => 'Finanzas',        'route' => 'admin/finanzas'],
     ],
 ];
 
-$bottomNavItems = $bottomNavByRole[$_rol_id] ?? [];
+$bottomNavItems = array_filter(
+    $bottomNavByRole[$_rol_id] ?? [],
+    fn($item) => in_array($item['route'], $availableRoutes, true)
+);
 
 /**
  * Helper: determinar si una ruta es la activa (misma lógica que sidebar).
@@ -95,7 +101,7 @@ if (!function_exists('isBottomNavActive')) {
             <?= $ariaCurrent ?>
             aria-label="<?= \Core\View::eAttr($item['label']) ?>"
         >
-            <span class="bottom-nav__icon" aria-hidden="true"><?= $item['icon'] ?></span>
+            <span class="bottom-nav__icon" aria-hidden="true"><?= \Core\View::component('icon', ['name' => $item['icon'], 'size' => 22]) ?></span>
             <span class="bottom-nav__label"><?= \Core\View::e($item['label']) ?></span>
         </a>
     <?php endforeach; ?>

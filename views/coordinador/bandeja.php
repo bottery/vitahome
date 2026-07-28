@@ -109,30 +109,71 @@ if (!function_exists('getBadgeClass')) {
 
                             <!-- Acciones de Pago (solo si hay un pago por verificar) -->
                             <?php if ($pagoPendiente): ?>
+                                <?php
+                                    $tieneComprobante = !empty($solicitud['pago_comprobante']);
+                                    $esImagen = strpos((string)($solicitud['pago_comprobante_mime'] ?? ''), 'image/') === 0;
+                                    $pagoIdRef = (int)($solicitud['pago_id'] ?? 0);
+                                ?>
+                                <!-- Evidencia de la transferencia -->
+                                <div class="w-full mb-2 p-3 rounded-lg" style="background: var(--gray-50); border: 1px dashed var(--border-color); flex-basis: 100%;">
+                                    <div class="d-flex justify-between text-sm mb-1">
+                                        <span class="text-secondary">Monto esperado:</span>
+                                        <span class="font-bold">$<?= number_format((float)($solicitud['pago_monto'] ?? 0), 0, ',', '.') ?></span>
+                                    </div>
+                                    <div class="d-flex justify-between text-sm mb-1">
+                                        <span class="text-secondary">Referencia:</span>
+                                        <span class="font-medium"><?= \Core\View::e($solicitud['pago_referencia'] ?? '—') ?></span>
+                                    </div>
+                                    <?php if ($tieneComprobante): ?>
+                                        <div class="d-flex justify-between items-center text-sm">
+                                            <span class="text-secondary">Comprobante:</span>
+                                            <a href="<?= \Core\View::url('pagos/comprobante?id=' . $pagoIdRef) ?>" target="_blank" rel="noopener"
+                                               class="font-medium" style="color: var(--color-primary);">
+                                                <?= $esImagen ? '🖼️ Ver imagen' : '📄 Ver PDF' ?>
+                                            </a>
+                                        </div>
+                                        <?php if (!empty($solicitud['pago_actualizado_en'])): ?>
+                                        <div class="text-xs text-muted mt-1 text-right">
+                                            Subido: <?= \Core\View::e($solicitud['pago_actualizado_en']) ?>
+                                        </div>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <div class="text-sm text-warning font-medium">
+                                            ⏳ El paciente aún no sube el comprobante de transferencia.
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
                                 <form method="POST" action="<?= \Core\View::url('coordinador/pagos/validar') ?>" style="display:inline;"
-                                      onsubmit="return confirm('¿Rechazar el pago de la solicitud <?= \Core\View::eAttr($solicitud['codigo'] ?? '') ?>?');">
+                                      onsubmit="var m = prompt('Motivo del rechazo (se notificará al paciente):', 'El comprobante no corresponde a la transferencia esperada.'); if (m === null || m.trim() === '') { return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
                                     <?= \Core\View::csrf() ?>
                                     <input type="hidden" name="solicitud_id" value="<?= $id ?>">
                                     <input type="hidden" name="es_valido" value="0">
-                                    <input type="hidden" name="motivo" value="Comprobante rechazado por el coordinador">
-                                    <button type="submit" class="btn btn--outline-error btn--sm">Rechazar Pago</button>
+                                    <input type="hidden" name="motivo" value="">
+                                    <button type="submit" class="btn btn--outline-error btn--sm">Rechazar</button>
                                 </form>
                                 <form method="POST" action="<?= \Core\View::url('coordinador/pagos/validar') ?>" style="display:inline;"
-                                      onsubmit="return confirm('¿Validar el pago de la solicitud <?= \Core\View::eAttr($solicitud['codigo'] ?? '') ?>?');">
+                                      onsubmit="return confirm('¿Aprobar el pago y autorizar el servicio <?= \Core\View::eAttr($solicitud['codigo'] ?? '') ?>?<?= $tieneComprobante ? '' : '\n\nOJO: el paciente aún no ha subido comprobante.' ?>');">
                                     <?= \Core\View::csrf() ?>
                                     <input type="hidden" name="solicitud_id" value="<?= $id ?>">
                                     <input type="hidden" name="es_valido" value="1">
-                                    <input type="hidden" name="motivo" value="Pago verificado por el coordinador">
-                                    <button type="submit" class="btn btn--success btn--sm">Validar Pago</button>
+                                    <input type="hidden" name="motivo" value="Transferencia verificada por el coordinador">
+                                    <button type="submit" class="btn btn--success btn--sm">✅ Aprobar pago y servicio</button>
                                 </form>
                             <?php endif; ?>
 
                             <!-- Acciones Operativas -->
-                            <?php if ($slugEstado === 'pendiente' && !$pagoPendiente): ?>
+                            <?php $pagoVerificado = (int)($solicitud['pago_estado_id'] ?? 0) === 11; ?>
+                            <?php if ($slugEstado === 'pendiente' && $pagoVerificado): ?>
                                 <a href="<?= \Core\View::url('coordinador/asignar?id=' . $id) ?>" class="btn btn--primary btn--sm">
-                                    Asignar Prof.
+                                    Asignar Profesional
                                 </a>
-                            <?php elseif (!$pagoPendiente): ?>
+                            <?php elseif ($slugEstado === 'pendiente' && !$pagoPendiente): ?>
+                                <!-- Sin pago aprobado no se puede asignar: regla de negocio -->
+                                <span class="badge badge--warning" style="font-size: 11px;">
+                                    ⏳ Esperando pago del paciente
+                                </span>
+                            <?php elseif (!$pagoPendiente && $pagoVerificado): ?>
                                 <a href="<?= \Core\View::url('coordinador/asignar?id=' . $id) ?>" class="btn btn--outline-primary btn--sm">
                                     Reasignar
                                 </a>

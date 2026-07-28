@@ -70,9 +70,11 @@ return [
     
     'get:pagos/checkout'                => ['CheckoutController', 'checkout', 'GET', ['auth', 'paciente']],
     'post:pagos/checkout'               => ['CheckoutController', 'processPayment', 'POST', ['auth', 'paciente', 'csrf']],
+    'get:pagos/comprobante'             => ['CheckoutController', 'comprobante', 'GET', ['auth']],
     'get:paciente/solicitudes'          => ['SolicitudController', 'index', 'GET', ['auth', 'paciente']],
     'get:paciente/solicitudes/detalle'  => ['SolicitudController', 'show', 'GET', ['auth', 'paciente']],
     'get:paciente/solicitar'          => ['SolicitudController', 'showCreateForm', 'GET', ['auth', 'paciente']],
+    'get:api/paciente/slots'          => ['SolicitudController', 'apiSlots', 'GET', ['auth', 'paciente']],
     'post:paciente/solicitudes/crear' => ['SolicitudController', 'create', 'POST', ['auth', 'paciente', 'csrf']],
 
     // ================================================================
@@ -142,9 +144,12 @@ return [
 
     'get:admin/dashboard'            => ['AdminController', 'dashboard', 'GET', ['auth', 'admin']],
     'get:admin/finanzas'             => ['AdminController', 'finanzas', 'GET', ['auth', 'admin']],
+    'post:admin/finanzas/liquidacion/pagar' => ['AdminController', 'pagarLiquidacion', 'POST', ['auth', 'admin', 'csrf']],
     
     // Slice 6.2 - Gestión de Usuarios
     'get:admin/usuarios'             => ['AdminUsuariosController', 'index', 'GET', ['auth', 'admin']],
+    'get:admin/usuarios/crear'       => ['AdminUsuariosController', 'showCrear', 'GET', ['auth', 'admin']],
+    'post:admin/usuarios/crear'      => ['AdminUsuariosController', 'crear', 'POST', ['auth', 'admin', 'csrf']],
     'get:admin/usuarios/ver'         => ['AdminUsuariosController', 'ver', 'GET', ['auth', 'admin']],
     'post:admin/usuarios/toggle'     => ['AdminUsuariosController', 'toggleStatus', 'POST', ['auth', 'admin', 'csrf']],
     'post:admin/usuarios/reset'      => ['AdminUsuariosController', 'resetPassword', 'POST', ['auth', 'admin', 'csrf']],

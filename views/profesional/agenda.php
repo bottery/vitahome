@@ -117,7 +117,7 @@ if (!function_exists('renderCitaCard')) {
             </div>
 
             <div class="card__footer justify-end">
-                <a href="<?= \Core\View::url('profesional/cita/detalle&id=' . $id) ?>" class="btn btn--primary btn--sm" aria-label="Ver detalle de cita con <?= \Core\View::e($paciente) ?>">
+                <a href="<?= \Core\View::url('profesional/cita/detalle?id=' . $id) ?>" class="btn btn--primary btn--sm" aria-label="Ver detalle de cita con <?= \Core\View::e($paciente) ?>">
                     Ver Detalle
                 </a>
             </div>

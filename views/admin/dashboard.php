@@ -26,13 +26,13 @@ function renderKpiCard(array $kpiData, bool $highlight = false): void {
 <!-- Grid Principal de KPIs -->
 <div class="kpi-grid">
 
-    <!-- Sección: Usuarios -->
+    <!-- Sección: Lo que requiere atención HOY (jerarquía primero) -->
     <div class="kpi-section">
-        <h2 class="section-title">Usuarios</h2>
+        <h2 class="section-title">Requiere Atención</h2>
         <div class="cards-wrapper">
-            <?php renderKpiCard($kpis['usuarios']['total_pacientes']); ?>
-            <?php renderKpiCard($kpis['usuarios']['total_profesionales']); ?>
-            <?php renderKpiCard($kpis['usuarios']['total_coordinadores']); ?>
+            <?php renderKpiCard($kpis['finanzas']['pendientes'], true); ?>
+            <?php renderKpiCard($kpis['operacion']['pendientes'], true); ?>
+            <?php renderKpiCard($kpis['actividad']['servicios_hoy'], true); ?>
         </div>
     </div>
 
@@ -41,26 +41,19 @@ function renderKpiCard(array $kpiData, bool $highlight = false): void {
         <h2 class="section-title">Operación</h2>
         <div class="cards-wrapper">
             <?php renderKpiCard($kpis['operacion']['totales']); ?>
-            <?php renderKpiCard($kpis['operacion']['pendientes']); ?>
             <?php renderKpiCard($kpis['operacion']['en_curso']); ?>
             <?php renderKpiCard($kpis['operacion']['finalizadas']); ?>
-        </div>
-    </div>
-
-    <!-- Sección: Finanzas -->
-    <div class="kpi-section">
-        <h2 class="section-title">Finanzas</h2>
-        <div class="cards-wrapper">
-            <?php renderKpiCard($kpis['finanzas']['pendientes']); ?>
             <?php renderKpiCard($kpis['finanzas']['verificados']); ?>
         </div>
     </div>
 
-    <!-- Sección: Actividad -->
+    <!-- Sección: Usuarios -->
     <div class="kpi-section">
-        <h2 class="section-title">Actividad</h2>
+        <h2 class="section-title">Usuarios</h2>
         <div class="cards-wrapper">
-            <?php renderKpiCard($kpis['actividad']['servicios_hoy'], true); ?>
+            <?php renderKpiCard($kpis['usuarios']['total_pacientes']); ?>
+            <?php renderKpiCard($kpis['usuarios']['total_profesionales']); ?>
+            <?php renderKpiCard($kpis['usuarios']['total_coordinadores']); ?>
         </div>
     </div>
 
@@ -90,6 +83,7 @@ function renderKpiCard(array $kpiData, bool $highlight = false): void {
         <?php if (!empty($icvRanking)): ?>
         <div class="icv-ranking mt-4">
             <h3 class="section-title" style="font-size:1rem;">Ranking de Profesionales por ICV</h3>
+            <div class="table-responsive">
             <table class="icv-table">
                 <thead>
                     <tr>
@@ -114,6 +108,7 @@ function renderKpiCard(array $kpiData, bool $highlight = false): void {
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            </div>
         </div>
         <?php endif; ?>
     </div>

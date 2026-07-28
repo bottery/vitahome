@@ -79,7 +79,7 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
             aria-label="Notificaciones"
             title="Notificaciones"
         >
-            <span aria-hidden="true">🔔</span>
+            <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'bell', 'size' => 20]) ?></span>
             <!-- Badge: se mostrará dinámicamente vía JS cuando haya notificaciones -->
             <!-- <span class="header__action-badge">3</span> -->
         </button>
@@ -136,19 +136,10 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
                     class="dropdown__item"
                     role="menuitem"
                 >
-                    <span aria-hidden="true">👤</span>
+                    <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'user', 'size' => 16]) ?></span>
                     Mi Perfil
                 </a>
                 <?php endif; ?>
-
-                <a
-                    href="<?= \Core\View::url('soporte') ?>"
-                    class="dropdown__item"
-                    role="menuitem"
-                >
-                    <span aria-hidden="true">🎧</span>
-                    Soporte
-                </a>
 
                 <div class="dropdown__divider"></div>
 
@@ -162,7 +153,7 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
                         id="logout-btn"
                         style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left;"
                     >
-                        <span aria-hidden="true">🚪</span>
+                        <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'logout', 'size' => 16]) ?></span>
                         Cerrar Sesión
                     </button>
                 </form>

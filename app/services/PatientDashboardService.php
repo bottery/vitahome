@@ -79,7 +79,7 @@ class PatientDashboardService
         $alertas = [];
 
         // 1. Verificar pagos pendientes (solo de solicitudes aún en Pago Pendiente)
-        $sql = "SELECT p.id, p.monto, s.codigo
+        $sql = "SELECT p.id, p.monto, p.comprobante, s.codigo
                 FROM pagos p
                 INNER JOIN solicitudes s ON p.solicitud_id = s.id
                 WHERE s.paciente_id = :pid
@@ -89,9 +89,28 @@ class PatientDashboardService
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':pid' => $pacienteId]);
-        $pagos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $todosPagos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        foreach ($pagos as $pago) {
+        // Con comprobante subido el pago está "en verificación": no exige acción,
+        // solo se informa. Sin comprobante sí requiere acción del paciente.
+        $enVerificacion = array_values(array_filter($todosPagos, fn($p) => !empty($p['comprobante'])));
+        $pagos          = array_values(array_filter($todosPagos, fn($p) => empty($p['comprobante'])));
+
+        foreach ($enVerificacion as $pago) {
+            $alertas[] = [
+                'prioridad' => 'info',
+                'tipo'      => 'pago_en_verificacion',
+                'mensaje'   => sprintf(
+                    'Recibimos tu comprobante de $%s (solicitud %s). Un coordinador lo está verificando.',
+                    number_format((float)$pago['monto'], 0, ',', '.'),
+                    $pago['codigo']
+                ),
+                'accion'    => null
+            ];
+        }
+
+        if (count($pagos) === 1) {
+            $pago = $pagos[0];
             $alertas[] = [
                 'prioridad' => 'high',
                 'tipo'      => 'pago_requerido',
@@ -101,6 +120,19 @@ class PatientDashboardService
                     $pago['codigo']
                 ),
                 'accion'    => 'pagos/checkout?id=' . $pago['id']
+            ];
+        } elseif (count($pagos) > 1) {
+            // Agrupar: un solo banner con el total en lugar de apilar duplicados
+            $total = array_sum(array_map(fn($p) => (float)$p['monto'], $pagos));
+            $alertas[] = [
+                'prioridad' => 'high',
+                'tipo'      => 'pago_requerido',
+                'mensaje'   => sprintf(
+                    'Tienes %d pagos pendientes por un total de $%s',
+                    count($pagos),
+                    number_format($total, 0, ',', '.')
+                ),
+                'accion'    => 'paciente/solicitudes'
             ];
         }
 
@@ -157,19 +189,24 @@ class PatientDashboardService
         // ETA solo aplica cuando hay profesional en movimiento/atención (2, 5, 7)
         $etaMinutos = in_array($estadoId, [2, 5, 7], true) ? $this->calculateEta() : null;
 
-        // Próximo paso del paciente: pagar cuando la solicitud está en Pago Pendiente
+        // Próximo paso del paciente cuando la solicitud está en Pago Pendiente:
+        // transferir + subir comprobante, o esperar la verificación del coordinador.
         $proximoPaso = null;
         $proximoPasoUrl = null;
         if ($estadoId === 4) {
             $stmtPago = $this->db->prepare(
-                "SELECT id FROM pagos WHERE solicitud_id = :sid AND estado_id = 10 ORDER BY id DESC LIMIT 1"
+                "SELECT id, comprobante FROM pagos WHERE solicitud_id = :sid AND estado_id = 10 ORDER BY id DESC LIMIT 1"
             );
             $stmtPago->execute([':sid' => (int)$activa['solicitud_id']]);
-            $pagoId = $stmtPago->fetchColumn();
+            $pagoRow = $stmtPago->fetch(PDO::FETCH_ASSOC);
 
-            $proximoPaso = 'Completa el pago para iniciar la búsqueda de tu profesional.';
-            if ($pagoId) {
-                $proximoPasoUrl = 'pagos/checkout?id=' . (int)$pagoId;
+            if ($pagoRow && !empty($pagoRow['comprobante'])) {
+                $proximoPaso = 'Tu comprobante está en verificación. Te avisaremos apenas se confirme el pago.';
+            } else {
+                $proximoPaso = 'Transfiere el valor del servicio y sube tu comprobante para iniciar la búsqueda de tu profesional.';
+                if ($pagoRow) {
+                    $proximoPasoUrl = 'pagos/checkout?id=' . (int)$pagoRow['id'];
+                }
             }
         }
 

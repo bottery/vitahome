@@ -103,21 +103,45 @@ check('tarifa = honorario + margen',
     abs((float)$sol['tarifa'] - ((float)$sol['honorario_profesional'] + (float)$sol['margen_vitahome'])) < 0.01);
 
 // ------------------------------------------------------------------
-// 2. Checkout in-app (paciente)
+// 2. Pago por transferencia: comprobante (paciente) + aprobación (coordinador)
 // ------------------------------------------------------------------
-echo "\n2. Paciente paga in-app (checkout)\n";
+echo "\n2. Paciente sube comprobante de transferencia\n";
 $checkoutService = new CheckoutService();
-$r = $checkoutService->procesarPagoInApp($pagoId, $USUARIO_PACIENTE);
-check('procesarPagoInApp success', $r['success'], $r['message'] ?? '');
+
+// PNG mínimo de 1x1 como comprobante simulado
+$tmpComprobante = tempnam(sys_get_temp_dir(), 'vh_comp');
+file_put_contents($tmpComprobante, base64_decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+));
+$archivo = [
+    'name'     => 'comprobante_e2e.png',
+    'type'     => 'image/png',
+    'tmp_name' => $tmpComprobante,
+    'error'    => UPLOAD_ERR_OK,
+    'size'     => filesize($tmpComprobante),
+];
+
+$r = $checkoutService->reportarTransferencia($pagoId, $USUARIO_PACIENTE, $archivo, 'REF-E2E-' . $solicitudId);
+check('reportarTransferencia success', $r['success'], $r['message'] ?? '');
+
+$pago = $pdo->query("SELECT estado_id, comprobante FROM pagos WHERE id = $pagoId")->fetch();
+$sol  = $pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solicitudId")->fetch();
+check('pago sigue Pendiente (10) con comprobante guardado', (int)$pago['estado_id'] === 10 && !empty($pago['comprobante']));
+check('solicitud sigue en 4 (Pago Pendiente) hasta la aprobación', (int)$sol['estado_id'] === 4);
+
+echo "\n2b. Coordinador aprueba la transferencia (autoriza el servicio)\n";
+$coordinadorService = new CoordinadorService();
+$r = $coordinadorService->validarPago($solicitudId, true, 'Transferencia verificada (E2E)', $USUARIO_COORDINADOR, '127.0.0.1');
+check('validarPago success', $r['success'], $r['message'] ?? '');
 
 $sol = $pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solicitudId")->fetch();
 $pago = $pdo->query("SELECT estado_id FROM pagos WHERE id = $pagoId")->fetch();
 check('solicitud -> 1 (Pendiente de Asignación)', (int)$sol['estado_id'] === 1);
 check('pago -> 11 (Verificado)', (int)$pago['estado_id'] === 11);
 
-// Idempotencia
-$r2 = $checkoutService->procesarPagoInApp($pagoId, $USUARIO_PACIENTE);
-check('doble pago rechazado (idempotencia)', !$r2['success'] && ($r2['errors']['code'] ?? '') === 'ALREADY_PROCESSED');
+// Idempotencia: una segunda validación debe rechazarse
+$r2 = $coordinadorService->validarPago($solicitudId, true, 'Reintento E2E', $USUARIO_COORDINADOR, '127.0.0.1');
+check('doble validación rechazada (idempotencia)', !$r2['success'] && ($r2['errors']['code'] ?? '') === 'ALREADY_PROCESSED');
 
 // ------------------------------------------------------------------
 // 3. Asignación manual (coordinador)
@@ -137,6 +161,15 @@ check('solicitud -> 2 (Asignada) con profesional', (int)$sol['estado_id'] === 2 
 // ------------------------------------------------------------------
 echo "\n4. Profesional inicia la atención\n";
 $profesionalService = new ProfesionalService();
+
+// Regla de negocio: la atención solo puede iniciarse el día programado.
+// Verificamos que se rechace anticipadamente y luego movemos la fecha a hoy
+// (solo en el test) para poder continuar el journey.
+$r = $profesionalService->iniciarAtencion($solicitudId, $USUARIO_PROFESIONAL);
+check('iniciarAtencion rechazado antes de la fecha programada',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'SERVICE_DATE_NOT_REACHED');
+$pdo->exec("UPDATE solicitudes SET fecha_solicitud = CURDATE() WHERE id = $solicitudId");
+
 $r = $profesionalService->iniciarAtencion($solicitudId, $USUARIO_PROFESIONAL);
 check('iniciarAtencion success', $r['success'], json_encode($r['errors'] ?? $r['message']));
 if (!$r['success']) { exit(1); }

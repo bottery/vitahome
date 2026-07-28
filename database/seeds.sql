@@ -32,9 +32,9 @@ INSERT INTO `roles` (`id`, `nombre`, `descripcion`) VALUES
 -- ============================================================
 
 INSERT INTO `modalidades` (`id`, `nombre`, `descripcion`) VALUES
-(1, 'domicilio',    'Atención médica en el domicilio del paciente'),
-(2, 'consultorio',  'Atención en el consultorio del profesional'),
-(3, 'virtual',      'Consulta virtual mediante enlace externo');
+(1, 'Domicilio',    'Atención médica en el domicilio del paciente'),
+(2, 'Consultorio',  'Atención en el consultorio del profesional'),
+(3, 'Virtual',      'Consulta virtual mediante enlace externo');
 
 
 -- ============================================================

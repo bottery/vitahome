@@ -89,6 +89,20 @@ return [
     'max_calificaciones_pendientes' => 3,
 
     // ──────────────────────────────────────────────
+    // Pagos — Transferencia bancaria (verificación manual)
+    // El paciente transfiere a esta cuenta y sube el comprobante;
+    // un coordinador lo verifica manualmente desde la Bandeja.
+    // ──────────────────────────────────────────────
+
+    'banco' => [
+        'entidad'      => 'Bancolombia',
+        'tipo_cuenta'  => 'Cuenta de Ahorros',
+        'numero'       => '123-456789-00',
+        'titular'      => 'VitaHome S.A.S.',
+        'nit'          => '901.234.567-8',
+    ],
+
+    // ──────────────────────────────────────────────
     // Archivos — Upload
     // ──────────────────────────────────────────────
 

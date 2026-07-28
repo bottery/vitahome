@@ -152,10 +152,12 @@ class AvailabilityService
                   AND pe.especialidad_id = :esp_id
                   AND pm.modalidad_id = :mod_id";
         
-        $candidatos = $db->queryAll($sql, [
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
             ':esp_id' => $especialidadId,
             ':mod_id' => $modalidadId
         ]);
+        $candidatos = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         $disponibles = [];
         foreach ($candidatos as $c) {
@@ -164,5 +166,90 @@ class AvailabilityService
             }
         }
         return $disponibles;
+    }
+
+    /**
+     * Genera los horarios (slots) realmente disponibles para una fecha,
+     * especialidad y modalidad, cruzando la rutina semanal de todos los
+     * profesionales aptos con sus bloqueos y su agenda ya asignada.
+     *
+     * El paciente elige uno de estos slots en lugar de digitar horas a mano,
+     * lo que elimina las solicitudes imposibles de asignar.
+     *
+     * @return array<int, array{hora_inicio: string, hora_fin: string}>
+     */
+    public function getSlotsDisponibles(string $fecha, int $especialidadId, int $modalidadId, int $duracionMinutos = 60): array
+    {
+        // Fechas pasadas no tienen slots
+        if ($fecha < date('Y-m-d')) {
+            return [];
+        }
+
+        $db = \Core\Database::getInstance();
+        $sql = "SELECT p.id
+                FROM profesionales p
+                INNER JOIN usuarios u ON p.usuario_id = u.id
+                INNER JOIN profesional_especialidad pe ON p.id = pe.profesional_id
+                INNER JOIN profesional_modalidad pm ON p.id = pm.profesional_id
+                WHERE u.activo = 1
+                  AND p.disponible = 1
+                  AND pe.especialidad_id = :esp_id
+                  AND pm.modalidad_id = :mod_id";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':esp_id' => $especialidadId,
+            ':mod_id' => $modalidadId
+        ]);
+        $candidatos = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        if (empty($candidatos)) {
+            return [];
+        }
+
+        $diaSemana = (int)date('N', strtotime($fecha)); // 1 = Lunes ... 7 = Domingo
+        $esHoy     = $fecha === date('Y-m-d');
+        $slots     = [];
+
+        foreach ($candidatos as $c) {
+            $profesionalId = (int)$c['id'];
+            $rutinas = $this->dispModel->getByProfesional($profesionalId);
+
+            foreach ($rutinas as $r) {
+                if ((int)$r['dia_semana'] !== $diaSemana) {
+                    continue;
+                }
+
+                // Recorrer la franja en pasos de la duración del slot
+                $cursor = strtotime($fecha . ' ' . $r['hora_inicio']);
+                $finRutina = strtotime($fecha . ' ' . $r['hora_fin']);
+
+                while ($cursor + $duracionMinutos * 60 <= $finRutina) {
+                    $horaInicio = date('H:i:s', $cursor);
+                    $horaFin    = date('H:i:s', $cursor + $duracionMinutos * 60);
+                    $cursor    += $duracionMinutos * 60;
+
+                    // Hoy: descartar horas que ya pasaron
+                    if ($esHoy && $horaInicio <= date('H:i:s')) {
+                        continue;
+                    }
+
+                    $clave = substr($horaInicio, 0, 5);
+                    if (isset($slots[$clave])) {
+                        continue; // Otro profesional ya cubre este horario
+                    }
+
+                    if ($this->estaDisponible($profesionalId, $fecha, $horaInicio, $horaFin) === 'DISPONIBLE') {
+                        $slots[$clave] = [
+                            'hora_inicio' => substr($horaInicio, 0, 5),
+                            'hora_fin'    => substr($horaFin, 0, 5),
+                        ];
+                    }
+                }
+            }
+        }
+
+        ksort($slots);
+        return array_values($slots);
     }
 }

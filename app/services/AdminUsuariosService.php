@@ -207,6 +207,119 @@ class AdminUsuariosService
     }
 
     /**
+     * Crea un usuario interno (profesional o coordinador) con contraseña temporal.
+     *
+     * Para profesionales crea además el perfil operativo mínimo:
+     * fila en `profesionales`, especialidad, modalidades y tarifa por modalidad,
+     * de forma que el nuevo profesional pueda ser encontrado por el MCAI apenas
+     * configure su disponibilidad.
+     *
+     * @return array{usuario_id: int, password_temporal: string}
+     * @throws RuntimeException
+     */
+    public function crearUsuario(array $data, int $adminId, ?string $ip): array
+    {
+        $rolId = (int)($data['rol_id'] ?? 0);
+        if (!in_array($rolId, [BusinessConstants::ROL_PROFESIONAL, BusinessConstants::ROL_COORDINADOR], true)) {
+            throw new RuntimeException("Solo se pueden crear profesionales o coordinadores desde este módulo.", 422);
+        }
+
+        $nombre    = trim((string)($data['nombre'] ?? ''));
+        $apellido  = trim((string)($data['apellido'] ?? ''));
+        $email     = strtolower(trim((string)($data['email'] ?? '')));
+        $docTipo   = (string)($data['documento_tipo'] ?? 'CC');
+        $docNumero = trim((string)($data['documento_numero'] ?? ''));
+        $telefono  = trim((string)($data['telefono'] ?? ''));
+
+        if ($nombre === '' || $apellido === '' || $docNumero === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException("Nombre, apellido, documento y un correo válido son obligatorios.", 422);
+        }
+
+        // Unicidad
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM usuarios WHERE email = :email OR documento_numero = :doc");
+        $stmt->execute([':email' => $email, ':doc' => $docNumero]);
+        if ((int)$stmt->fetchColumn() > 0) {
+            throw new RuntimeException("Ya existe un usuario con ese correo o documento.", 409);
+        }
+
+        // Datos de profesional
+        $especialidadId = (int)($data['especialidad_id'] ?? 0);
+        $modalidades    = array_filter(array_map('intval', (array)($data['modalidades'] ?? [])));
+        $tarifaMonto    = (float)($data['tarifa'] ?? 0);
+
+        if ($rolId === BusinessConstants::ROL_PROFESIONAL) {
+            if ($especialidadId <= 0 || empty($modalidades) || $tarifaMonto <= 0) {
+                throw new RuntimeException("Para un profesional debes indicar especialidad, al menos una modalidad y la tarifa del servicio.", 422);
+            }
+        }
+
+        $tempPassword = bin2hex(random_bytes(6)); // 12 caracteres hex
+        $hash = password_hash($tempPassword, PASSWORD_BCRYPT, ['cost' => 12]);
+
+        $this->db->beginTransaction();
+        try {
+            $sql = "INSERT INTO usuarios (rol_id, email, password_hash, nombre, apellido, telefono, documento_tipo, documento_numero, activo, email_verificado)
+                    VALUES (:rol, :email, :hash, :nombre, :apellido, :tel, :doc_tipo, :doc_num, 1, 1)";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':rol'      => $rolId,
+                ':email'    => $email,
+                ':hash'     => $hash,
+                ':nombre'   => $nombre,
+                ':apellido' => $apellido,
+                ':tel'      => $telefono !== '' ? $telefono : null,
+                ':doc_tipo' => $docTipo,
+                ':doc_num'  => $docNumero,
+            ]);
+            $usuarioId = (int)$this->db->lastInsertId();
+
+            if ($rolId === BusinessConstants::ROL_PROFESIONAL) {
+                $stmt = $this->db->prepare(
+                    "INSERT INTO profesionales (usuario_id, registro_medico, titulo_profesional, perfil_completo, disponible, acepta_nuevas_solicitudes)
+                     VALUES (:uid, :registro, :titulo, 1, 1, 1)"
+                );
+                $stmt->execute([
+                    ':uid'      => $usuarioId,
+                    ':registro' => trim((string)($data['registro_medico'] ?? '')) ?: null,
+                    ':titulo'   => trim((string)($data['titulo_profesional'] ?? '')) ?: null,
+                ]);
+                $profesionalId = (int)$this->db->lastInsertId();
+
+                $stmt = $this->db->prepare("INSERT INTO profesional_especialidad (profesional_id, especialidad_id) VALUES (:pid, :eid)");
+                $stmt->execute([':pid' => $profesionalId, ':eid' => $especialidadId]);
+
+                $stmtMod = $this->db->prepare("INSERT INTO profesional_modalidad (profesional_id, modalidad_id) VALUES (:pid, :mid)");
+                $stmtTar = $this->db->prepare("INSERT INTO tarifas (profesional_id, modalidad_id, monto, moneda, activo) VALUES (:pid, :mid, :monto, 'COP', 1)");
+                foreach ($modalidades as $modId) {
+                    $stmtMod->execute([':pid' => $profesionalId, ':mid' => $modId]);
+                    $stmtTar->execute([':pid' => $profesionalId, ':mid' => $modId, ':monto' => $tarifaMonto]);
+                }
+            }
+
+            $this->auditoria->log(
+                $adminId,
+                'crear_usuario',
+                'usuarios',
+                $usuarioId,
+                null,
+                ['rol_id' => $rolId, 'email' => $email],
+                $ip,
+                'Sistema Admin'
+            );
+
+            $this->db->commit();
+
+            return ['usuario_id' => $usuarioId, 'password_temporal' => $tempPassword];
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            if ((int)$e->getCode() >= 400) {
+                throw $e;
+            }
+            throw new RuntimeException("Error al crear el usuario: " . $e->getMessage(), 500);
+        }
+    }
+
+    /**
      * Verifica que el usuario no tenga procesos activos antes de ser desactivado (DA-02).
      *
      * @param int $rolId

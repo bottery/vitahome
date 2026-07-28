@@ -26,3 +26,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Comprobantes de transferencia subidos por pacientes (datos reales, nunca versionar)
+storage/comprobantes/*
+!storage/comprobantes/.gitkeep

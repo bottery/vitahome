@@ -46,7 +46,7 @@ $observaciones = $atencion['observaciones_texto'] ?? '';
             </div>
             <div>
                 <span class="text-secondary text-sm font-medium">Edad:</span>
-                <p class="m-0"><?= \Core\View::e($pacienteEdad) ?> años</p>
+                <p class="m-0"><?= is_numeric($pacienteEdad) ? \Core\View::e($pacienteEdad) . ' años' : 'No registrada' ?></p>
             </div>
         </div>
         <div class="divider-h my-3"></div>
@@ -101,7 +101,7 @@ $observaciones = $atencion['observaciones_texto'] ?? '';
             </a>
             
             <!-- Cierre Clínico (MVP) -->
-            <button type="submit" formaction="<?= \Core\View::url('profesional/historia_clinica/finalizar') ?>" class="btn btn--success ml-auto flex-1 md-flex-none" aria-label="Cierre clínico" onclick="return confirm('Est seguro de cerrar la historia clínica? Esta accin es irreversible y sellar el documento.');">
+            <button type="submit" formaction="<?= \Core\View::url('profesional/historia_clinica/finalizar') ?>" class="btn btn--success ml-auto flex-1 md-flex-none" aria-label="Cierre clínico" onclick="return confirm('¿Está seguro de cerrar la historia clínica? Esta acción es irreversible y sellará el documento.');">
                 🔒 Firmar y Cerrar
             </button>
         </div>

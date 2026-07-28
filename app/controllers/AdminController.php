@@ -88,4 +88,30 @@ class AdminController extends Controller
             'listado'  => $service->getFinanzasPorSolicitud($page),
         ]);
     }
+
+    /**
+     * Dispersión de honorarios: marca una liquidación como pagada.
+     *
+     * POST admin/finanzas/liquidacion/pagar
+     * Middleware: auth, admin, csrf
+     */
+    public function pagarLiquidacion(): void
+    {
+        $liquidacionId = (int)($_POST['liquidacion_id'] ?? 0);
+        $referencia    = (string)($_POST['referencia'] ?? '');
+        $adminId       = \Core\Session::getUserId();
+        $ip            = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        try {
+            $service = new \App\Services\AdminFinanzasService();
+            $liq = $service->marcarLiquidacionPagada($liquidacionId, $adminId, $referencia, $ip);
+
+            $monto = number_format((float)$liq['monto_profesional'], 0, ',', '.');
+            $this->flash('success', "Liquidación #{$liquidacionId} marcada como pagada (\${$monto} al profesional).");
+        } catch (\Exception $e) {
+            $this->flash('error', $e->getMessage());
+        }
+
+        $this->redirect('admin/finanzas');
+    }
 }

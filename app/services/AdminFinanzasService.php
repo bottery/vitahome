@@ -6,6 +6,7 @@ namespace App\Services;
 
 use Core\Database;
 use PDO;
+use App\Models\Auditoria;
 
 /**
  * VitaHome MVP 1.0 — Finanzas del Administrador
@@ -14,8 +15,7 @@ use PDO;
  *   - Recaudo (pagos de pacientes)
  *   - Liquidaciones (obligaciones con profesionales)
  *   - Margen VitaHome
- *
- * Solo lectura: el panel del SuperAdmin es de fiscalización.
+ *   - Dispersión de honorarios (marcar liquidaciones como pagadas)
  */
 class AdminFinanzasService
 {
@@ -88,9 +88,12 @@ class AdminFinanzasService
                     WHERE p.solicitud_id = s.id ORDER BY p.id DESC LIMIT 1) AS estado_pago,
                 (SELECT COALESCE(SUM(p.monto), 0) FROM pagos p
                     WHERE p.solicitud_id = s.id AND p.estado_id = 11) AS pagado,
+                l.id AS liquidacion_id,
                 l.estado AS estado_liquidacion,
                 l.monto_profesional AS liq_honorario,
-                l.comision_plataforma AS liq_margen
+                l.comision_plataforma AS liq_margen,
+                l.transaccion_referencia AS liq_referencia,
+                l.fecha_pago AS liq_fecha_pago
              FROM solicitudes s
              INNER JOIN tabla_estados te ON s.estado_id = te.id
              INNER JOIN pacientes pac ON s.paciente_id = pac.id
@@ -148,5 +151,65 @@ class AdminFinanzasService
             'pagos'       => $stmtP->fetchAll(PDO::FETCH_ASSOC),
             'liquidacion' => $liquidacion ?: null,
         ];
+    }
+
+    /**
+     * Dispersión de honorarios: marca una liquidación pendiente como pagada
+     * registrando la referencia de la transferencia al profesional.
+     *
+     * @throws \RuntimeException
+     */
+    public function marcarLiquidacionPagada(int $liquidacionId, int $adminId, string $referencia, ?string $ip): array
+    {
+        $referencia = trim($referencia);
+        if ($referencia === '') {
+            throw new \RuntimeException('Debes registrar la referencia de la transferencia al profesional.', 422);
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT * FROM liquidaciones WHERE id = :id FOR UPDATE");
+            $stmt->execute([':id' => $liquidacionId]);
+            $liq = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$liq) {
+                throw new \RuntimeException('La liquidación no existe.', 404);
+            }
+            if ($liq['estado'] !== 'pendiente') {
+                throw new \RuntimeException('Solo se pueden pagar liquidaciones en estado pendiente (actual: ' . $liq['estado'] . ').', 409);
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE liquidaciones
+                 SET estado = 'pagada',
+                     metodo_pago = 'transferencia_bancaria',
+                     transaccion_referencia = :ref,
+                     fecha_pago = NOW(),
+                     fecha_estado_cambio = NOW()
+                 WHERE id = :id"
+            );
+            $stmt->execute([':ref' => $referencia, ':id' => $liquidacionId]);
+
+            (new Auditoria())->log(
+                $adminId,
+                'pagar_liquidacion',
+                'liquidaciones',
+                $liquidacionId,
+                ['estado' => 'pendiente'],
+                ['estado' => 'pagada', 'referencia' => $referencia, 'monto' => $liq['monto_profesional']],
+                $ip,
+                'Sistema Admin'
+            );
+
+            $this->db->commit();
+
+            return $liq;
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            if ((int)$e->getCode() >= 400) {
+                throw $e;
+            }
+            throw new \RuntimeException('Error al registrar el pago de la liquidación: ' . $e->getMessage(), 500);
+        }
     }
 }

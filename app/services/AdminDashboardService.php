@@ -255,34 +255,14 @@ class AdminDashboardService
     {
         return [
             [
-                'titulo'      => 'Pacientes',
-                'descripcion' => 'Gestión de pacientes del sistema',
+                'titulo'      => 'Usuarios',
+                'descripcion' => 'Pacientes, profesionales y coordinadores',
                 'icono'       => '👥',
                 'color'       => '#0F4C81',
-                'ruta'        => '?route=admin/pacientes',
+                'ruta'        => '?route=admin/usuarios',
                 'disponible'  => true,
                 'coming_soon' => false,
                 'order'       => 1,
-            ],
-            [
-                'titulo'      => 'Profesionales',
-                'descripcion' => 'Gestión del personal médico',
-                'icono'       => '⚕️',
-                'color'       => '#2E86AB',
-                'ruta'        => '?route=admin/profesionales',
-                'disponible'  => true,
-                'coming_soon' => false,
-                'order'       => 2,
-            ],
-            [
-                'titulo'      => 'Coordinadores',
-                'descripcion' => 'Gestión de coordinadores operativos',
-                'icono'       => '👔',
-                'color'       => '#1B4332',
-                'ruta'        => '?route=admin/coordinadores',
-                'disponible'  => true,
-                'coming_soon' => false,
-                'order'       => 3,
             ],
             [
                 'titulo'      => 'Solicitudes',

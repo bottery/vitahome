@@ -9,11 +9,14 @@ use Core\EventBus;
 use Exception;
 
 /**
- * Procesamiento del pago in-app (MVP: pasarela simulada).
+ * Checkout por transferencia bancaria con verificación manual.
  *
- * Transiciones:
- *   pagos:       Pendiente (10)      -> Verificado (11)
- *   solicitudes: Pago Pendiente (4)  -> Pendiente de Asignación (1)
+ * Flujo:
+ *   1. El paciente transfiere a la cuenta de VitaHome (datos en config/app.php).
+ *   2. Sube el comprobante -> reportarTransferencia() (pago sigue Pendiente 10,
+ *      solicitud sigue Pago Pendiente 4; el comprobante marca "en verificación").
+ *   3. El coordinador aprueba/rechaza desde la Bandeja
+ *      (CoordinadorService::validarPago): pago -> 11/12, solicitud -> 1.
  */
 class CheckoutService
 {
@@ -35,9 +38,15 @@ class CheckoutService
     }
 
     /**
-     * Procesa el pago in-app simulado. Idempotente.
+     * Registra el comprobante de transferencia del paciente.
+     *
+     * $archivo espera la estructura de $_FILES['comprobante']:
+     *   ['name' => ..., 'type' => ..., 'tmp_name' => ..., 'error' => ..., 'size' => ...]
+     *
+     * Es re-intentable: mientras el pago siga Pendiente (10) el paciente puede
+     * reemplazar el comprobante (p. ej. si subió la foto equivocada).
      */
-    public function procesarPagoInApp(int $pagoId, int $usuarioId, string $ip = '127.0.0.1'): array
+    public function reportarTransferencia(int $pagoId, int $usuarioId, array $archivo, ?string $referencia = null, string $ip = '127.0.0.1'): array
     {
         $pagoInfo = $this->pagoModel->getResumenCheckout($pagoId, $usuarioId);
 
@@ -47,7 +56,6 @@ class CheckoutService
 
         $solicitudId = (int)$pagoInfo['solicitud_id'];
 
-        // Idempotencia: solo se procesa un pago Pendiente sobre una solicitud en Pago Pendiente
         if ((int)$pagoInfo['estado_id'] !== BusinessConstants::PAGO_PENDIENTE
             || (int)$pagoInfo['solicitud_estado_id'] !== BusinessConstants::SOLICITUD_PAGO_PENDIENTE) {
             return [
@@ -58,51 +66,75 @@ class CheckoutService
             ];
         }
 
+        // ── Validación del archivo ──────────────────────────────
+        if (($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => 'Debes adjuntar el comprobante de la transferencia (imagen o PDF).', 'data' => null, 'errors' => ['code' => 'FILE_REQUIRED']];
+        }
+
+        $config  = require dirname(__DIR__, 2) . '/config/app.php';
+        $maxSize = $config['upload']['max_size_bytes'] ?? (5 * 1024 * 1024);
+        $mimes   = $config['upload']['allowed_mimes'] ?? ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+        if ((int)$archivo['size'] > $maxSize) {
+            return ['success' => false, 'message' => 'El comprobante supera el tamaño máximo de ' . ($config['upload']['max_size_mb'] ?? 5) . ' MB.', 'data' => null, 'errors' => ['code' => 'FILE_TOO_LARGE']];
+        }
+
+        $mime = function_exists('mime_content_type') && is_file($archivo['tmp_name'])
+            ? (mime_content_type($archivo['tmp_name']) ?: (string)($archivo['type'] ?? ''))
+            : (string)($archivo['type'] ?? '');
+
+        if (!in_array($mime, $mimes, true)) {
+            return ['success' => false, 'message' => 'Formato no permitido. Sube una imagen (JPG, PNG, WEBP) o un PDF.', 'data' => null, 'errors' => ['code' => 'FILE_TYPE']];
+        }
+
+        // ── Guardar fuera del docroot: storage/comprobantes ─────
+        $extPorMime = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'];
+        $ext        = $extPorMime[$mime] ?? 'bin';
+        $dir        = dirname(__DIR__, 2) . '/storage/comprobantes';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $nombreFisico = sprintf('pago_%d_%s.%s', $pagoId, bin2hex(random_bytes(6)), $ext);
+        $destino      = $dir . '/' . $nombreFisico;
+
+        // move_uploaded_file solo funciona en peticiones HTTP reales;
+        // en CLI (tests E2E) usamos copy sobre el archivo temporal.
+        $movido = (PHP_SAPI === 'cli')
+            ? copy($archivo['tmp_name'], $destino)
+            : move_uploaded_file($archivo['tmp_name'], $destino);
+
+        if (!$movido) {
+            return ['success' => false, 'message' => 'No fue posible guardar el comprobante. Intenta nuevamente.', 'data' => null, 'errors' => ['code' => 'FILE_MOVE']];
+        }
+
         try {
-            $this->solicitudModel->beginTransaction();
+            $this->pagoModel->guardarComprobante(
+                $pagoId,
+                'storage/comprobantes/' . $nombreFisico,
+                (string)($archivo['name'] ?? $nombreFisico),
+                $mime,
+                (int)$archivo['size'],
+                $referencia !== null && $referencia !== '' ? $referencia : null
+            );
 
-            // 1. Pago: Pendiente (10) -> Verificado (11). verificado_por NULL = pago in-app automático.
-            $this->pagoModel->updateEstado($solicitudId, BusinessConstants::PAGO_VERIFICADO, 'Pago in-app (pasarela simulada)', null);
-
-            // 2. Solicitud: Pago Pendiente (4) -> Pendiente de Asignación (1)
-            $this->solicitudModel->updateEstado($solicitudId, BusinessConstants::SOLICITUD_PENDIENTE);
-
-            $this->solicitudModel->logEstado([
-                'solicitud_id'       => $solicitudId,
-                'estado_anterior_id' => BusinessConstants::SOLICITUD_PAGO_PENDIENTE,
-                'estado_nuevo_id'    => BusinessConstants::SOLICITUD_PENDIENTE,
-                'cambiado_por'       => $usuarioId,
-                'motivo'             => 'Pago procesado in-app. Solicitud transferida a asignación.',
-                'comentario_interno' => null,
-                'ip'                 => $ip
-            ]);
-
-            $this->solicitudModel->logAuditoria($usuarioId, 'pago_checkout', 'pagos', $pagoId, [
+            $this->solicitudModel->logAuditoria($usuarioId, 'comprobante_transferencia', 'pagos', $pagoId, [
                 'pago_id'      => $pagoId,
                 'solicitud_id' => $solicitudId,
                 'monto'        => $pagoInfo['monto'],
-                'estado_nuevo' => BusinessConstants::PAGO_VERIFICADO
+                'archivo'      => $nombreFisico
             ]);
-
-            $this->solicitudModel->commit();
         } catch (Exception $e) {
-            $this->solicitudModel->rollBack();
-            error_log('Checkout error (pago_id ' . $pagoId . '): ' . $e->getMessage());
-            return ['success' => false, 'message' => 'Error al procesar el pago. Intente nuevamente.', 'data' => null, 'errors' => ['code' => 'TX_ERROR']];
+            @unlink($destino);
+            error_log('reportarTransferencia error (pago_id ' . $pagoId . '): ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Error al registrar el comprobante. Intenta nuevamente.', 'data' => null, 'errors' => ['code' => 'TX_ERROR']];
         }
-
-        // Evento fuera de la transacción
-        EventBus::dispatch('PaymentCompleted', [
-            'pago_id'      => $pagoId,
-            'solicitud_id' => $solicitudId,
-            'monto'        => (float)$pagoInfo['monto']
-        ]);
 
         return [
             'success' => true,
-            'message' => 'Pago procesado exitosamente.',
+            'message' => 'Comprobante recibido. Un coordinador verificará tu pago en las próximas horas.',
             'data'    => ['solicitud_id' => $solicitudId, 'pago_id' => $pagoId],
             'errors'  => null
         ];
     }
+
 }

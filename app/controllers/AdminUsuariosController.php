@@ -68,6 +68,46 @@ class AdminUsuariosController extends Controller
     }
 
     /**
+     * Formulario de alta de usuario interno (profesional / coordinador).
+     *
+     * GET admin/usuarios/crear
+     */
+    public function showCrear(): void
+    {
+        $db = \Core\Database::getInstance();
+        $especialidades = $db->query("SELECT id, nombre FROM especialidades ORDER BY nombre")->fetchAll(\PDO::FETCH_ASSOC);
+        $modalidades    = $db->query("SELECT id, nombre FROM modalidades ORDER BY id")->fetchAll(\PDO::FETCH_ASSOC);
+
+        $this->view('admin/usuarios/crear', [
+            'pageTitle'      => 'Crear Usuario — VitaHome',
+            'title'          => 'Crear Usuario',
+            'especialidades' => $especialidades,
+            'modalidades'    => $modalidades,
+        ]);
+    }
+
+    /**
+     * Alta de usuario interno con contraseña temporal.
+     *
+     * POST admin/usuarios/crear
+     */
+    public function crear(): void
+    {
+        $adminId = Session::getUserId();
+        $ip      = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        try {
+            $res = $this->usuariosService->crearUsuario($_POST, $adminId, $ip);
+
+            $mensaje = "Usuario creado exitosamente. Contraseña temporal: {$res['password_temporal']} — "
+                     . "cópiala ahora y compártela de forma segura; no se mostrará de nuevo.";
+            $this->redirectWith("admin/usuarios/ver?id={$res['usuario_id']}", 'success', $mensaje);
+        } catch (Exception $e) {
+            $this->redirectWith('admin/usuarios/crear', 'error', $e->getMessage());
+        }
+    }
+
+    /**
      * Alterna el estado activo/inactivo de un usuario (DA-02).
      *
      * POST admin/usuarios/toggle
@@ -107,7 +147,7 @@ class AdminUsuariosController extends Controller
             $tempPassword = $this->usuariosService->resetPassword($id, $adminId, $ip);
             
             // La contraseña se muestra únicamente esta vez por mensaje flash (DA-01)
-            $mensaje = "Contraseña restablecida exitosamente. La nueva contraseña temporal es: <strong>{$tempPassword}</strong>. ¡Cópiela ahora, no se mostrará de nuevo!";
+            $mensaje = "Contraseña restablecida exitosamente. La nueva contraseña temporal es: {$tempPassword} — ¡cópiela ahora, no se mostrará de nuevo!";
             $this->redirectWith("admin/usuarios/ver?id={$id}", 'success', $mensaje);
         } catch (Exception $e) {
             $this->redirectWith("admin/usuarios/ver?id={$id}", 'error', $e->getMessage());

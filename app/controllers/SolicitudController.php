@@ -60,6 +60,49 @@ class SolicitudController extends Controller
     }
 
     /**
+     * API: horarios disponibles + tarifa para una fecha/especialidad/modalidad.
+     * GET /api/paciente/slots?especialidad_id=&modalidad_id=&fecha=YYYY-MM-DD
+     *
+     * Alimenta el selector de slots del formulario "Solicitar Servicio":
+     * el paciente solo puede elegir horarios que algún profesional
+     * realmente puede atender.
+     */
+    public function apiSlots(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $usuario = \Core\Session::getUser();
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'No autorizado.']);
+            return;
+        }
+
+        $especialidadId = (int)($_GET['especialidad_id'] ?? 0);
+        $modalidadId    = (int)($_GET['modalidad_id'] ?? 0);
+        $fecha          = (string)($_GET['fecha'] ?? '');
+
+        if ($especialidadId <= 0 || $modalidadId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Parámetros incompletos.']);
+            return;
+        }
+
+        $availability = new \App\Services\AvailabilityService();
+        $slots = $availability->getSlotsDisponibles($fecha, $especialidadId, $modalidadId);
+
+        $tarifaModel = new \App\Models\Tarifa();
+        $tarifa = $tarifaModel->getTarifaEstandar($especialidadId, $modalidadId);
+
+        echo json_encode([
+            'success' => true,
+            'fecha'   => $fecha,
+            'slots'   => $slots,
+            'tarifa'  => $tarifa ? (float)$tarifa['monto'] : null,
+        ]);
+    }
+
+    /**
      * Procesa la creación de una solicitud
 
      * POST /paciente/solicitudes/crear

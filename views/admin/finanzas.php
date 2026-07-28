@@ -21,7 +21,7 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
 <div class="panel">
     <div class="panel__header mb-6">
         <h1 class="text-2xl font-bold text-primary">Panel Financiero</h1>
-        <p class="text-muted mt-1">Recaudo, liquidaciones y margen de la plataforma. Vista de solo lectura.</p>
+        <p class="text-muted mt-1">Recaudo, liquidaciones y margen de la plataforma. Desde aquí se dispersan los honorarios a los profesionales.</p>
     </div>
 
     <!-- KPIs de dinero -->
@@ -108,10 +108,21 @@ $money = fn($v) => '$' . number_format((float)$v, 0, ',', '.');
                             <td class="num"><?= $r['liq_honorario'] !== null ? $money($r['liq_honorario']) : '—' ?></td>
                             <td class="num"><?= $r['liq_margen'] !== null ? $money($r['liq_margen']) : '—' ?></td>
                             <td>
-                                <?php if ($r['estado_liquidacion']): ?>
-                                    <span class="badge <?= $r['estado_liquidacion'] === 'pagada' ? 'badge--success' : 'badge--info' ?>">
-                                        <?= \Core\View::e(ucfirst($r['estado_liquidacion'])) ?>
-                                    </span>
+                                <?php if ($r['estado_liquidacion'] === 'pendiente' && !empty($r['liquidacion_id'])): ?>
+                                    <form method="POST" action="<?= \Core\View::url('admin/finanzas/liquidacion/pagar') ?>" style="display:inline;"
+                                          onsubmit="var ref = prompt('Referencia de la transferencia al profesional (banco / número de transacción):'); if (ref === null || ref.trim() === '') { return false; } this.querySelector('input[name=referencia]').value = ref.trim(); return true;">
+                                        <?= \Core\View::csrf() ?>
+                                        <input type="hidden" name="liquidacion_id" value="<?= (int)$r['liquidacion_id'] ?>">
+                                        <input type="hidden" name="referencia" value="">
+                                        <button type="submit" class="btn btn--success btn--sm">Marcar pagada</button>
+                                    </form>
+                                <?php elseif ($r['estado_liquidacion'] === 'pagada'): ?>
+                                    <span class="badge badge--success">Pagada</span>
+                                    <?php if (!empty($r['liq_referencia'])): ?>
+                                        <div class="text-xs text-muted mt-1">Ref: <?= \Core\View::e($r['liq_referencia']) ?></div>
+                                    <?php endif; ?>
+                                <?php elseif ($r['estado_liquidacion']): ?>
+                                    <span class="badge badge--info"><?= \Core\View::e(ucfirst($r['estado_liquidacion'])) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted text-xs">—</span>
                                 <?php endif; ?>

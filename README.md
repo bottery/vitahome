@@ -11,20 +11,39 @@
 El ciclo de vida completo de un servicio médico, de punta a punta:
 
 ```
-Paciente crea solicitud → Paga in-app → Coordinador asigna profesional (MCAI)
-    → Profesional atiende y firma la Historia Clínica
-        → Automáticamente: Liquidación (BIFM) + Encuesta de calidad (CQTP)
-            → Cierre Administrativo (ACE)
+Paciente elige un horario disponible real → Transfiere y sube comprobante
+    → Coordinador verifica el pago y AUTORIZA el servicio (aprobación manual)
+        → Coordinador asigna profesional (MCAI)
+            → Profesional atiende y firma la Historia Clínica
+                → Automáticamente: Liquidación (BIFM) + Encuesta (CQTP) + Cierre (ACE)
+                    → Admin dispersa los honorarios al profesional
 ```
+
+### 💸 Modelo de pago: transferencia bancaria con verificación manual
+
+No hay pasarela de pago. El flujo real de dinero es:
+
+1. **Paciente**: al confirmar la solicitud ve los datos bancarios de VitaHome
+   (configurables en `config/app.php`, clave `banco`), transfiere el valor exacto
+   usando el código de la solicitud como referencia y **sube el comprobante**
+   (imagen o PDF, máx. 5 MB). Puede reemplazarlo si se equivocó.
+2. **Coordinador**: en su Bandeja ve el monto esperado, la referencia y el
+   comprobante (clic para ampliar). Con **un solo clic aprueba el pago y
+   autoriza el servicio** (o lo rechaza indicando el motivo). El paciente es
+   notificado por correo en ambos casos.
+3. **Regla dura**: sin pago verificado no se puede asignar profesional
+   (bloqueado en la interfaz y en el servidor).
+4. Los comprobantes se guardan **fuera del docroot** (`storage/comprobantes/`)
+   y solo se sirven por una ruta autenticada (dueño, coordinador o admin).
 
 ### Por rol
 
 | Rol | Capacidades |
 |---|---|
-| 🧑 **Paciente** | Dashboard con estado en vivo, solicitar servicio (con triaje de síntomas de alarma), checkout, historial, encuestas de calidad, perfil con dependientes y direcciones |
-| 🩺 **Profesional** | Agenda (hoy/próximos), aceptar/rechazar servicios, gestión de disponibilidad y bloqueos, historia clínica con borrador y firma de cierre |
-| 🗂️ **Coordinador** | Centro operativo con KPIs e ICV, bandeja de trabajo (validar pagos, asignar/reasignar), recomendador de candidatos MCAI, feed de actividad |
-| 👑 **Admin** | Dashboard ejecutivo, **panel financiero** (recaudo, margen, honorarios, detalle por solicitud), monitor de solicitudes con historial de transiciones, gestión de usuarios, ranking de calidad (ICV), log global de auditoría |
+| 🧑 **Paciente** | Dashboard con estado en vivo, solicitar servicio eligiendo **solo horarios con disponibilidad real** y viendo el **precio antes de confirmar**, checkout por transferencia con comprobante, historial, encuestas de calidad, perfil con dependientes y direcciones |
+| 🩺 **Profesional** | Agenda (hoy/próximos), gestión de disponibilidad y bloqueos, historia clínica con borrador offline y firma de cierre (solo desde el día programado del servicio) |
+| 🗂️ **Coordinador** | Centro operativo con KPIs, **Bandeja de Trabajo** (verificar transferencias con evidencia, autorizar servicios, asignar/reasignar con recomendador MCAI), Centro de Alertas priorizado |
+| 👑 **Admin** | Dashboard ejecutivo con jerarquía "Requiere Atención", **alta de profesionales y coordinadores** (con contraseña temporal y perfil operativo completo), panel financiero con **dispersión de honorarios** (marcar liquidaciones pagadas con referencia), monitor de solicitudes, gestión de usuarios, ranking ICV, auditoría |
 
 ### Motores automáticos (bus de eventos)
 
@@ -63,7 +82,11 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/006_financial_alignment.sql
    ```
 
-4. **Abrir la app:** http://localhost/VitaHome/public/index.php?route=auth/login
+4. **Configurar la cuenta bancaria** que verán los pacientes en el checkout:
+   editar la clave `banco` en `config/app.php` (entidad, tipo y número de cuenta,
+   titular y NIT).
+
+5. **Abrir la app:** http://localhost/VitaHome/public/index.php?route=auth/login
 
    La conexión a BD se configura en `config/database.php` (por defecto: `root` sin contraseña, BD `vitahome_db`; soporta variables de entorno `DB_*`).
 
@@ -76,19 +99,22 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
 | Coordinador | `coordinador@vitahome.com` | `Coordinador2026!` |
 | Admin | `admin@vitahome.com` | `VitaHome2026!` |
 
-> ℹ️ El profesional de prueba solo tiene disponibilidad los **martes de 08:00 a 18:00** — agenda las solicitudes de prueba en ese horario.
+> ℹ️ El profesional de prueba solo tiene disponibilidad los **martes de 08:00 a 18:00** — el selector de horarios del formulario "Solicitar Servicio" solo ofrecerá esos slots.
 
 ---
 
 ## 🧪 Pruebas
 
-Test E2E del journey completo (21 verificaciones a nivel de servicios):
+Test E2E del journey completo (28 verificaciones a nivel de servicios):
 
 ```bash
 C:\xampp\php\php.exe scripts\test_journey_e2e.php
 ```
 
-Cubre: creación de solicitud → checkout idempotente → asignación → inicio de atención → historia clínica → cierre clínico → liquidación + ledger → encuesta → cierre administrativo.
+Cubre: creación de solicitud → subida de comprobante de transferencia →
+aprobación manual del coordinador (con idempotencia) → asignación →
+validación de fecha de inicio → historia clínica → cierre clínico →
+liquidación + ledger → encuesta → cierre administrativo (ACE).
 
 ---
 
@@ -100,30 +126,116 @@ VitaHome/
 ├── core/              # Micro-framework: Router, View, Database, Session, Csrf, EventBus...
 ├── app/
 │   ├── controllers/   # Controladores por dominio
-│   ├── services/      # Lógica de negocio (Solicitud, Checkout, Liquidación, ICV, Perfil...)
+│   ├── services/      # Lógica de negocio (Solicitud, Checkout, Availability, Liquidación, ICV...)
 │   ├── models/        # Acceso a datos (PDO prepared statements)
 │   ├── middleware/    # auth, csrf, roles, safe navigation
 │   └── events.php     # Listeners del bus de eventos (BIFM, CQTP, ACE, ICV)
-├── views/             # Vistas PHP + layouts + componentes reutilizables
-├── config/            # app, database, routes, roles, mail
+├── views/             # Vistas PHP + layouts + componentes (icon, sidebar, badges...)
+├── config/            # app (incluye datos bancarios), database, routes, roles, mail
 ├── database/          # schema.sql, seeds, migraciones
+├── storage/           # comprobantes/ (fuera del docroot), logs, adjuntos
 └── scripts/           # Test E2E, utilidades, QA histórico
 ```
 
 ### Decisiones de arquitectura
 
 - **Routing por query string** (`?route=modulo/accion`) para máxima compatibilidad con hosting compartido.
+- **Pagos por transferencia con verificación humana**: sin dependencia de pasarelas; el comprobante es evidencia auditable y la aprobación del coordinador es la autorización del servicio.
+- **Slots de disponibilidad reales**: el paciente no digita horas; la API `api/paciente/slots` cruza rutina semanal, bloqueos y agenda asignada de todos los profesionales aptos.
 - **Máquina de estados centralizada** en `tabla_estados` con historial de transiciones (`solicitud_estados`) y auditoría global (`auditoria`).
 - **Concurrencia**: candados pesimistas (`SELECT ... FOR UPDATE`) con política de orden global de locks para eliminar write skew y lost updates.
-- **Seguridad**: CSRF en todo POST, prepared statements, escape XSS por helper de vistas, rate limiting de login, middleware por rol, ledger financiero inmutable.
+- **Seguridad**: CSRF en todo POST, prepared statements, escape XSS por helper de vistas, rate limiting de login, middleware por rol, ledger financiero inmutable, comprobantes servidos solo por ruta autenticada con validación de path.
+- **Navegación autovalidada**: sidebar y bottom-nav se filtran contra `config/routes.php` — es imposible renderizar un enlace a una ruta inexistente.
+
+---
+
+## 📜 Registro de cambios — Versión 2.0 (28/07/2026)
+
+Resultado de una auditoría de experiencia navegada con los 4 roles ([MEJORAS.md](MEJORAS.md)),
+implementada en 5 fases y verificada con el test E2E (28 checks) más un recorrido
+completo por rol en el navegador.
+
+### Fase 1 — Reparación de bugs críticos (P0)
+- **Navegación autovalidada**: el sidebar y la barra inferior móvil se filtran contra
+  `config/routes.php`; se eliminaron 12+ enlaces muertos en los menús de profesional,
+  coordinador y admin, y se enlazaron páginas que existían pero no aparecían
+  (Disponibilidad del profesional, Bandeja del coordinador).
+- **"Ver Detalle" del profesional reparado**: el `&id=` iba URL-encodeado dentro del
+  parámetro `route` y todos los botones daban 404 (`views/profesional/agenda.php`,
+  también en Mis Solicitudes del paciente).
+- **Centro de Alertas del coordinador reescrito**: antes renderizaba tarjetas vacías;
+  ahora genera alertas reales priorizadas (pagos por verificar, servicios sin asignar
+  con urgencia por fecha) con enlace a la solicitud.
+- Textos con encoding roto corregidos (confirmaciones de historia clínica),
+  "Edad: No especificada años" → "No registrada", modalidades capitalizadas
+  (Domicilio/Consultorio/Virtual) en BD y seeds.
+- Alertas de pago duplicadas del dashboard paciente agrupadas en un solo banner con total.
+- La agenda del profesional ya no muestra servicios completados en "Próximos Servicios".
+- Datos de seeds incoherentes saneados (solicitudes pendientes con profesional
+  pre-asignado, solicitud sin código de ticket).
+
+### Fase 2 — Pago por transferencia bancaria con aprobación manual
+- Eliminada la pasarela simulada (Stripe mock, `procesarPagoInApp`).
+- Nuevo checkout: datos bancarios copiables (desde `config/app.php` clave `banco`),
+  monto, referencia = código de solicitud, y **subida de comprobante** (JPG/PNG/WEBP/PDF,
+  máx. 5 MB, reemplazable mientras esté pendiente).
+- Comprobantes en `storage/comprobantes/` (fuera del docroot, ignorados por git)
+  servidos solo por la ruta autenticada `pagos/comprobante` (dueño/coordinador/admin,
+  con validación de path).
+- Bandeja del coordinador con **evidencia visible antes de decidir**: monto esperado,
+  referencia, comprobante ampliable y fecha de subida. Rechazo con motivo obligatorio.
+- `validarPago` endurecido: idempotente (no se puede decidir dos veces), el rechazo
+  mantiene la solicitud en Pago Pendiente para que el paciente corrija, y **notifica
+  al paciente por correo** en ambos casos (vía `MailService`).
+- Dashboard del paciente distingue "sube tu comprobante" (acción) de
+  "pago en verificación" (informativo).
+
+### Fase 3 — Autorización unificada + slots de disponibilidad
+- **Aprobar pago = autorizar servicio**: un solo clic del coordinador hace ambas
+  transiciones; la misma tarjeta pasa inmediatamente a "Asignar Profesional".
+- **Regla dura**: no se puede asignar profesional sin pago verificado
+  (oculto en la interfaz y validado en `CoordinadorService::asignarProfesionalManual`).
+- **Selector de slots reales** en Solicitar Servicio: nueva API `api/paciente/slots`
+  (`AvailabilityService::getSlotsDisponibles`) cruza rutina semanal, bloqueos y agenda
+  asignada de todos los profesionales aptos; el paciente elige un chip de horario en
+  lugar de digitar hora inicio/fin. Fin de las solicitudes imposibles de asignar.
+- **Precio visible** en el formulario apenas se eligen especialidad y modalidad.
+- La atención solo puede iniciarse desde el día programado del servicio
+  (`SERVICE_DATE_NOT_REACHED`).
+
+### Fase 4 — Pulido visual
+- Set de **iconos SVG** de línea (`views/components/icon.php`, estilo Lucide) en
+  sidebar, barra inferior y navbar — cero emojis en el chrome de la app.
+- Favicon SVG creado (antes se referenciaba un archivo inexistente).
+- `manifest.json` de la PWA desbloqueado en `.htaccess` (daba 403 en cada página).
+- Clase `.table-responsive` implementada (las vistas admin la usaban sin existir);
+  tablas del admin desplazables en móvil.
+- Dashboard admin reorganizado con jerarquía: sección **"Requiere Atención"**
+  (pagos por verificar, sin asignar, servicios de hoy) primero.
+
+### Fase 5 — Operación completa
+- **Alta de usuarios internos** (`admin/usuarios/crear`): profesionales y coordinadores
+  con contraseña temporal de un solo uso; para profesionales crea el perfil operativo
+  completo (registro médico, especialidad, modalidades y tarifa) listo para el MCAI.
+- **Dispersión de honorarios** (`admin/finanzas/liquidacion/pagar`): el panel financiero
+  dejó de ser solo lectura; cada liquidación pendiente tiene "Marcar pagada" con
+  referencia de transferencia obligatoria, fecha de pago y auditoría; los KPIs de
+  honorarios se actualizan.
+- Botón "Crear usuario" en Gestión de Usuarios y accesos rápidos del dashboard
+  corregidos (apuntaban a rutas inexistentes).
+
+### Test E2E actualizado
+`scripts/test_journey_e2e.php` pasó de 21 a **28 verificaciones** y ahora prueba el
+flujo real: comprobante de transferencia → aprobación manual (con idempotencia) →
+rechazo de inicio anticipado de atención → journey clínico completo hasta ACE.
 
 ---
 
 ## 🗺️ Pendientes conocidos
 
-- Pasarela de pago real (Wompi/Stripe) — hoy el checkout usa una pasarela simulada sobre `CheckoutService`.
 - Envío SMTP real — `MailService` registra en `notificaciones_email` y `storage/logs/mail.log` en local.
-- Panel del coordinador para marcar liquidaciones como pagadas (dispersión).
 - Decidir el destino del dominio `payment_*` (arquitectura alternativa de pagos, actualmente sin uso).
+- Edición de perfil del profesional desde el admin (hoy: alta completa + el profesional gestiona su disponibilidad).
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).
+El plan de mejoras que originó la versión actual está en [MEJORAS.md](MEJORAS.md).

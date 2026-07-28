@@ -1,6 +1,11 @@
-<div class="dashboard-header">
-    <h1 class="dashboard-title">Gestión de Usuarios</h1>
-    <p class="dashboard-subtitle">Listado general de usuarios del sistema.</p>
+<div class="dashboard-header d-flex justify-between items-center flex-wrap gap-4">
+    <div>
+        <h1 class="dashboard-title">Gestión de Usuarios</h1>
+        <p class="dashboard-subtitle">Listado general de usuarios del sistema.</p>
+    </div>
+    <a href="<?= \Core\View::url('admin/usuarios/crear') ?>" class="btn btn--primary">
+        ➕ Crear usuario
+    </a>
 </div>
 
 <div class="users-container">

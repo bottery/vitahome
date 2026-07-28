@@ -52,23 +52,21 @@ $navByRole = [
         [
             'title' => 'Principal',
             'items' => [
-                ['icon' => '📊', 'label' => 'Dashboard',          'route' => 'paciente/dashboard'],
-                ['icon' => '➕', 'label' => 'Solicitar Servicio',  'route' => 'paciente/solicitar'],
-                ['icon' => '📋', 'label' => 'Mis Solicitudes',    'route' => 'paciente/solicitudes'],
+                ['icon' => 'dashboard', 'label' => 'Dashboard',          'route' => 'paciente/dashboard'],
+                ['icon' => 'plus', 'label' => 'Solicitar Servicio',  'route' => 'paciente/solicitar'],
+                ['icon' => 'clipboard', 'label' => 'Mis Solicitudes',    'route' => 'paciente/solicitudes'],
             ],
         ],
         [
-            'title' => 'Historial',
+            'title' => 'Calidad',
             'items' => [
-                ['icon' => '📁', 'label' => 'Historial',          'route' => 'paciente/historial'],
-                ['icon' => '⭐', 'label' => 'Calificaciones',     'route' => 'paciente/calificaciones'],
+                ['icon' => 'star', 'label' => 'Encuestas',          'route' => 'paciente/encuestas'],
             ],
         ],
         [
             'title' => 'Cuenta',
             'items' => [
-                ['icon' => '👤', 'label' => 'Mi Perfil',          'route' => 'paciente/perfil'],
-                ['icon' => '🎧', 'label' => 'Soporte',            'route' => 'paciente/soporte'],
+                ['icon' => 'user', 'label' => 'Mi Perfil',          'route' => 'paciente/perfil'],
             ],
         ],
     ],
@@ -80,22 +78,8 @@ $navByRole = [
         [
             'title' => 'Principal',
             'items' => [
-                ['icon' => '📊', 'label' => 'Dashboard',           'route' => 'profesional/dashboard'],
-                ['icon' => '📋', 'label' => 'Solicitudes',         'route' => 'profesional/solicitudes'],
-                ['icon' => '📅', 'label' => 'Mi Agenda',           'route' => 'profesional/agenda'],
-            ],
-        ],
-        [
-            'title' => 'Historial',
-            'items' => [
-                ['icon' => '📁', 'label' => 'Atenciones',          'route' => 'profesional/historial'],
-            ],
-        ],
-        [
-            'title' => 'Cuenta',
-            'items' => [
-                ['icon' => '👤', 'label' => 'Mi Perfil',           'route' => 'profesional/perfil'],
-                ['icon' => '🎧', 'label' => 'Soporte',             'route' => 'profesional/soporte'],
+                ['icon' => 'calendar', 'label' => 'Mi Agenda',           'route' => 'profesional/agenda'],
+                ['icon' => 'clock', 'label' => 'Disponibilidad',      'route' => 'profesional/disponibilidad'],
             ],
         ],
     ],
@@ -107,21 +91,9 @@ $navByRole = [
         [
             'title' => 'Principal',
             'items' => [
-                ['icon' => '📊', 'label' => 'Dashboard',           'route' => 'coordinador/dashboard'],
-                ['icon' => '💳', 'label' => 'Pagos Pendientes',    'route' => 'coordinador/pagos'],
-                ['icon' => '📋', 'label' => 'Solicitudes',         'route' => 'coordinador/solicitudes'],
-            ],
-        ],
-        [
-            'title' => 'Gestión',
-            'items' => [
-                ['icon' => '🩺', 'label' => 'Profesionales',       'route' => 'coordinador/profesionales'],
-            ],
-        ],
-        [
-            'title' => 'Cuenta',
-            'items' => [
-                ['icon' => '👤', 'label' => 'Mi Perfil',           'route' => 'coordinador/perfil'],
+                ['icon' => 'dashboard', 'label' => 'Dashboard',           'route' => 'coordinador/dashboard'],
+                ['icon' => 'inbox', 'label' => 'Bandeja de Trabajo',  'route' => 'coordinador/bandeja'],
+                ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],
         ],
     ],
@@ -133,31 +105,31 @@ $navByRole = [
         [
             'title' => 'Principal',
             'items' => [
-                ['icon' => '📊', 'label' => 'Dashboard',          'route' => 'admin/dashboard'],
-                ['icon' => '👥', 'label' => 'Usuarios',            'route' => 'admin/usuarios'],
-            ],
-        ],
-        [
-            'title' => 'Sistema',
-            'items' => [
-                ['icon' => '⚙️', 'label' => 'Configuración',      'route' => 'admin/configuracion'],
-                ['icon' => '📈', 'label' => 'Reportes',            'route' => 'admin/reportes'],
-                ['icon' => '🎫', 'label' => 'Tickets Soporte',    'route' => 'admin/tickets'],
+                ['icon' => 'dashboard', 'label' => 'Dashboard',          'route' => 'admin/dashboard'],
+                ['icon' => 'users', 'label' => 'Usuarios',            'route' => 'admin/usuarios'],
             ],
         ],
         [
             'title' => 'Operación',
             'items' => [
-                ['icon' => '💰', 'label' => 'Finanzas',            'route' => 'admin/finanzas'],
-                ['icon' => '📋', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],
-                ['icon' => '🩺', 'label' => 'Profesionales',       'route' => 'admin/profesionales'],
+                ['icon' => 'money', 'label' => 'Finanzas',            'route' => 'admin/finanzas'],
+                ['icon' => 'clipboard', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],
             ],
         ],
     ],
 ];
 
-// Obtener la navegación del rol actual
-$navSections = $navByRole[$_rol_id] ?? [];
+// Obtener la navegación del rol actual, ocultando secciones sin items disponibles
+$navSections = array_filter(
+    array_map(function ($section) use ($availableRoutes) {
+        $section['items'] = array_filter(
+            $section['items'],
+            fn($item) => in_array($item['route'], $availableRoutes, true)
+        );
+        return $section;
+    }, $navByRole[$_rol_id] ?? []),
+    fn($section) => !empty($section['items'])
+);
 
 /**
  * Helper: determinar si una ruta es la activa.
@@ -215,7 +187,7 @@ if (!function_exists('isActiveRoute')) {
                             class="sidebar__nav-item<?= $activeClass ?>"
                             <?= $ariaCurrent ?>
                         >
-                            <span class="sidebar__nav-icon" aria-hidden="true"><?= $item['icon'] ?></span>
+                            <span class="sidebar__nav-icon" aria-hidden="true"><?= \Core\View::component('icon', ['name' => $item['icon'], 'size' => 20]) ?></span>
                             <span class="sidebar__nav-text"><?= \Core\View::e($item['label']) ?></span>
 
                             <?php if (!empty($item['badge'])): ?>
@@ -243,7 +215,7 @@ if (!function_exists('isActiveRoute')) {
                 id="sidebar-logout"
                 style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left;padding:inherit;"
             >
-                <span class="sidebar__nav-icon" aria-hidden="true">🚪</span>
+                <span class="sidebar__nav-icon" aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'logout', 'size' => 20]) ?></span>
                 <span class="sidebar__nav-text">Cerrar Sesión</span>
             </button>
         </form>

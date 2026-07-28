@@ -99,45 +99,63 @@ class CoordinadorService
                 return ['success' => false, 'message' => 'No hay pagos asociados a esta solicitud.', 'data' => null, 'errors' => null];
             }
 
+            // Idempotencia: solo se decide sobre un pago Pendiente (10)
+            if ((int)$pago['estado_id'] !== 10) {
+                $this->solicitudModel->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Este pago ya fue verificado o rechazado anteriormente.',
+                    'data'    => null,
+                    'errors'  => ['code' => 'ALREADY_PROCESSED']
+                ];
+            }
+
             // 11 = Verificado, 12 = Rechazado
             $nuevoEstadoPago = $esValido ? 11 : 12;
             $this->pagoModel->updateEstado($solicitudId, $nuevoEstadoPago, $motivo, $coordinadorId);
 
-            // Cambiar estado solicitud si es válido
-            // Si es válido -> pendiente asignacion (asumamos que MCAI lo tomará o Coordinador)
-            // Para el MVP y siguiendo Epic 04: "Validar: El dinero se asienta... la solicitud se transfiere instantáneamente al MCAI".
-            // Para "Rechazar: Se devuelve al paciente" -> estado sigue siendo el mismo o cambia a "rechazada" o algo así.
-            // Según la Epic 04: Creada -> Pago_En_Revision -> Pendiente_Asignacion
-            // Usaremos 1 (Pendiente) para Pendiente_Asignacion
             if ($esValido) {
-                // Cambiar estado a pendiente (ID 1)
+                // Aprobación = autorización del servicio: la solicitud pasa a
+                // Pendiente de Asignación (1) y queda lista para el MCAI/coordinador.
                 $this->solicitudModel->updateEstado($solicitudId, 1);
-                
-                // Log Estado
+
                 $this->solicitudModel->logEstado([
                     'solicitud_id' => $solicitudId,
+                    'estado_anterior_id' => 4,
                     'estado_nuevo_id' => 1,
                     'cambiado_por' => $coordinadorId,
-                    'motivo' => 'Pago validado, transferido a MCAI',
+                    'motivo' => 'Transferencia verificada. Servicio autorizado y transferido a asignación.',
                     'ip' => $ip
                 ]);
             } else {
-                // Enviar a Esperando Paciente. No tenemos estado exacto de Esperando Paciente en BD, así que podríamos dejarlo en Pendiente (1) o crear log.
-                // Logueamos rechazo de pago.
+                // Rechazo: la solicitud permanece en Pago Pendiente (4) para que
+                // el paciente corrija y vuelva a subir su comprobante.
                 $this->solicitudModel->logEstado([
                     'solicitud_id' => $solicitudId,
-                    'estado_nuevo_id' => 1, // mantiene estado
+                    'estado_anterior_id' => 4,
+                    'estado_nuevo_id' => 4,
                     'cambiado_por' => $coordinadorId,
-                    'motivo' => 'Pago rechazado: ' . $motivo,
+                    'motivo' => 'Comprobante rechazado: ' . $motivo,
                     'ip' => $ip
                 ]);
             }
 
+            $this->solicitudModel->logAuditoria($coordinadorId, $esValido ? 'aprobar_pago' : 'rechazar_pago', 'pagos', (int)$pago['id'], [
+                'solicitud_id' => $solicitudId,
+                'monto'        => $pago['monto'],
+                'motivo'       => $motivo
+            ]);
+
             $this->solicitudModel->commit();
+
+            // Notificar al paciente (fuera de la transacción; el fallo de correo no revierte el pago)
+            $this->notificarDecisionPago($solicitudId, $esValido, $motivo, (float)$pago['monto']);
 
             return [
                 'success' => true,
-                'message' => 'Pago ' . ($esValido ? 'validado' : 'rechazado') . ' correctamente.',
+                'message' => $esValido
+                    ? 'Pago aprobado y servicio autorizado. La solicitud pasó a asignación.'
+                    : 'Comprobante rechazado. Se notificó al paciente.',
                 'data' => null,
                 'errors' => null
             ];
@@ -145,11 +163,53 @@ class CoordinadorService
             $this->solicitudModel->rollBack();
             error_log('Error al validar pago: ' . $e->getMessage());
             return [
-                'success' => false, 
-                'message' => 'Error interno al procesar el pago.', 
-                'data' => null, 
+                'success' => false,
+                'message' => 'Error interno al procesar el pago.',
+                'data' => null,
                 'errors' => ['code' => 'TX_ERROR', 'details' => $e->getMessage()]
             ];
+        }
+    }
+
+    /**
+     * Envía la notificación de aprobación/rechazo del pago al paciente.
+     */
+    private function notificarDecisionPago(int $solicitudId, bool $esValido, string $motivo, float $monto): void
+    {
+        try {
+            $db = \Core\Database::getInstance();
+            $stmt = $db->prepare(
+                "SELECT s.codigo, u.id AS usuario_id, u.email, u.nombre
+                 FROM solicitudes s
+                 INNER JOIN pacientes p ON s.paciente_id = p.id
+                 INNER JOIN usuarios u ON p.usuario_id = u.id
+                 WHERE s.id = :id LIMIT 1"
+            );
+            $stmt->execute([':id' => $solicitudId]);
+            $dest = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$dest || empty($dest['email'])) {
+                return;
+            }
+
+            $montoFmt = number_format($monto, 0, ',', '.');
+            if ($esValido) {
+                $asunto = "Pago confirmado — solicitud {$dest['codigo']}";
+                $cuerpo = "<p>Hola {$dest['nombre']},</p>"
+                        . "<p>Confirmamos tu transferencia de <strong>\${$montoFmt}</strong> para la solicitud <strong>{$dest['codigo']}</strong>.</p>"
+                        . "<p>Tu servicio fue autorizado y ya estamos asignando al profesional. Te avisaremos apenas esté confirmado.</p>"
+                        . "<p>— Equipo VitaHome</p>";
+            } else {
+                $asunto = "Comprobante rechazado — solicitud {$dest['codigo']}";
+                $cuerpo = "<p>Hola {$dest['nombre']},</p>"
+                        . "<p>No pudimos verificar tu transferencia de <strong>\${$montoFmt}</strong> para la solicitud <strong>{$dest['codigo']}</strong>.</p>"
+                        . "<p><strong>Motivo:</strong> " . htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') . "</p>"
+                        . "<p>Ingresa a VitaHome y sube nuevamente el comprobante correcto para continuar.</p>"
+                        . "<p>— Equipo VitaHome</p>";
+            }
+
+            (new MailService())->enviar($dest['email'], $asunto, $cuerpo, (int)$dest['usuario_id']);
+        } catch (\Exception $e) {
+            error_log('notificarDecisionPago: ' . $e->getMessage());
         }
     }
 
@@ -175,6 +235,16 @@ class CoordinadorService
             // 2. Validar estado = PENDIENTE_ASIGNACION (1) y profesional_id IS NULL
             if ($solicitud['estado_id'] != 1 || $solicitud['profesional_id'] !== null) {
                 throw new \Exception("La solicitud ya no está pendiente de asignación o fue tomada por otro flujo.");
+            }
+
+            // 2.5. Regla de negocio: no se asigna profesional sin pago verificado (11)
+            $stmtPago = $db->prepare(
+                "SELECT estado_id FROM pagos WHERE solicitud_id = :sid ORDER BY id DESC LIMIT 1"
+            );
+            $stmtPago->execute([':sid' => $solicitudId]);
+            $estadoPago = $stmtPago->fetchColumn();
+            if ((int)$estadoPago !== 11) {
+                throw new \Exception("No se puede asignar profesional: la solicitud no tiene un pago verificado.");
             }
 
             // 3. SELECT profesional FOR UPDATE con validaciones de negocio
@@ -308,14 +378,75 @@ class CoordinadorService
 
     public function getCentroAlertas(): array
     {
-        // Simplificado para MVP
+        $db = \Core\Database::getInstance();
+        $alertas = [];
+
+        // 1. Pagos reportados esperando verificación manual (los más antiguos primero)
+        $stmt = $db->query(
+            "SELECT s.id, s.codigo, s.fecha_solicitud, p.monto,
+                    CONCAT(u.nombre, ' ', u.apellido) AS paciente
+             FROM solicitudes s
+             INNER JOIN pagos p ON p.solicitud_id = s.id AND p.estado_id = 10
+             INNER JOIN pacientes pa ON s.paciente_id = pa.id
+             INNER JOIN usuarios u ON pa.usuario_id = u.id
+             WHERE s.estado_id = 4
+             ORDER BY s.id ASC
+             LIMIT 10"
+        );
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $alertas[] = [
+                'tipo'             => 'Pago por verificar',
+                'prioridad'        => 'Alta',
+                'descripcion'      => sprintf(
+                    'El pago de $%s de %s (solicitud %s) espera verificación manual.',
+                    number_format((float)$row['monto'], 0, ',', '.'),
+                    $row['paciente'],
+                    $row['codigo']
+                ),
+                'solicitud_id'     => (int)$row['id'],
+                'solicitud_codigo' => $row['codigo'],
+                'fecha'            => $row['fecha_solicitud'],
+            ];
+        }
+
+        // 2. Solicitudes con pago verificado aún sin profesional asignado
+        $stmt = $db->query(
+            "SELECT s.id, s.codigo, s.fecha_solicitud, s.hora_inicio,
+                    e.nombre AS especialidad
+             FROM solicitudes s
+             INNER JOIN especialidades e ON s.especialidad_id = e.id
+             WHERE s.estado_id = 1
+             ORDER BY s.fecha_solicitud ASC, s.hora_inicio ASC
+             LIMIT 10"
+        );
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $esUrgente = $row['fecha_solicitud'] <= date('Y-m-d', strtotime('+2 days'));
+            $alertas[] = [
+                'tipo'             => 'Servicio sin asignar',
+                'prioridad'        => $esUrgente ? 'Crítica' : 'Media',
+                'descripcion'      => sprintf(
+                    'La solicitud %s (%s, programada para el %s a las %s) todavía no tiene profesional asignado.',
+                    $row['codigo'],
+                    $row['especialidad'],
+                    $row['fecha_solicitud'],
+                    substr((string)$row['hora_inicio'], 0, 5)
+                ),
+                'solicitud_id'     => (int)$row['id'],
+                'solicitud_codigo' => $row['codigo'],
+                'fecha'            => $row['fecha_solicitud'],
+            ];
+        }
+
+        // Críticas primero, luego altas, medias y bajas
+        $peso = ['crítica' => 0, 'critica' => 0, 'alta' => 1, 'media' => 2, 'baja' => 3];
+        usort($alertas, fn($a, $b) =>
+            ($peso[strtolower($a['prioridad'])] ?? 3) <=> ($peso[strtolower($b['prioridad'])] ?? 3)
+        );
+
         return [
             'success' => true,
             'message' => 'Alertas obtenidas.',
-            'data' => [
-                'pagos_pendientes' => $this->solicitudModel->countPagosPendientes(),
-                'fallos_asignacion' => 0 // Dummy para el centro de alertas
-            ],
+            'data' => $alertas,
             'errors' => null
         ];
     }

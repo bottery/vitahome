@@ -141,7 +141,7 @@ if (!function_exists('getBadgeClass')) {
                                     Cancelar
                                 </button>
                             <?php endif; ?>
-                            <a href="<?= \Core\View::url('paciente/solicitudes/detalle&id=' . $id) ?>" class="btn btn--primary btn--sm">
+                            <a href="<?= \Core\View::url('paciente/solicitudes/detalle?id=' . $id) ?>" class="btn btn--primary btn--sm">
                                 Ver Detalle
                             </a>
                         </div>

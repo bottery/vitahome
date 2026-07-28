@@ -182,12 +182,15 @@ $beneficiarios  = $beneficiarios ?? [];
         </div>
 
         <!-- ==========================================
-             SECCIÓN 2: Programación
+             SECCIÓN 2: Programación (slots reales)
              ========================================== -->
         <div class="form__section">
             <h2 class="form__section-title">Programación</h2>
+            <p class="text-sm text-muted mb-4">
+                Elige la fecha y te mostraremos únicamente los horarios con profesionales disponibles.
+            </p>
 
-            <div class="form__row form__row--3">
+            <div class="form__row form__row--2">
                 <!-- Fecha -->
                 <div class="form-group<?= !empty($errors['fecha_solicitud']) ? ' form-group--error' : '' ?>">
                     <label class="form-label form-label--required" for="fecha_solicitud">
@@ -198,7 +201,7 @@ $beneficiarios  = $beneficiarios ?? [];
                         class="form-input"
                         id="fecha_solicitud"
                         name="fecha_solicitud"
-                        value="<?= \Core\View::eAttr($old['fecha_solicitud'] ?? date('Y-m-d')) ?>"
+                        value="<?= \Core\View::eAttr($old['fecha_solicitud'] ?? '') ?>"
                         min="<?= date('Y-m-d') ?>"
                         required
                         aria-describedby="<?= !empty($errors['fecha_solicitud']) ? 'fecha_solicitud-error' : '' ?>"
@@ -210,47 +213,31 @@ $beneficiarios  = $beneficiarios ?? [];
                     <?php endif; ?>
                 </div>
 
-                <!-- Hora Inicio -->
-                <div class="form-group<?= !empty($errors['hora_inicio']) ? ' form-group--error' : '' ?>">
-                    <label class="form-label form-label--required" for="hora_inicio">
-                        Hora Inicio
-                    </label>
-                    <input
-                        type="time"
-                        class="form-input"
-                        id="hora_inicio"
-                        name="hora_inicio"
-                        value="<?= \Core\View::eAttr($old['hora_inicio'] ?? '') ?>"
-                        required
-                        aria-describedby="<?= !empty($errors['hora_inicio']) ? 'hora_inicio-error' : '' ?>"
-                    >
-                    <?php if (!empty($errors['hora_inicio'])): ?>
-                        <span class="form-error" id="hora_inicio-error" role="alert">
-                            <?= \Core\View::e($errors['hora_inicio']) ?>
-                        </span>
-                    <?php endif; ?>
+                <!-- Precio del servicio (se llena vía API) -->
+                <div class="form-group">
+                    <label class="form-label">Valor del servicio</label>
+                    <div id="precio-servicio" class="form-input d-flex items-center font-bold text-primary" style="background: var(--color-primary-light); border-color: var(--color-primary-light);" aria-live="polite">
+                        Selecciona especialidad y modalidad
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selector de horarios disponibles -->
+            <div class="form-group<?= (!empty($errors['hora_inicio']) || !empty($errors['hora_fin'])) ? ' form-group--error' : '' ?>">
+                <label class="form-label form-label--required">Horarios disponibles</label>
+
+                <div id="slots-container" aria-live="polite">
+                    <p class="text-sm text-muted m-0" id="slots-placeholder">
+                        Selecciona especialidad, modalidad y fecha para ver los horarios.
+                    </p>
                 </div>
 
-                <!-- Hora Fin -->
-                <div class="form-group<?= !empty($errors['hora_fin']) ? ' form-group--error' : '' ?>">
-                    <label class="form-label form-label--required" for="hora_fin">
-                        Hora Fin
-                    </label>
-                    <input
-                        type="time"
-                        class="form-input"
-                        id="hora_fin"
-                        name="hora_fin"
-                        value="<?= \Core\View::eAttr($old['hora_fin'] ?? '') ?>"
-                        required
-                        aria-describedby="<?= !empty($errors['hora_fin']) ? 'hora_fin-error' : '' ?>"
-                    >
-                    <?php if (!empty($errors['hora_fin'])): ?>
-                        <span class="form-error" id="hora_fin-error" role="alert">
-                            <?= \Core\View::e($errors['hora_fin']) ?>
-                        </span>
-                    <?php endif; ?>
-                </div>
+                <input type="hidden" name="hora_inicio" id="hora_inicio" value="<?= \Core\View::eAttr($old['hora_inicio'] ?? '') ?>" required>
+                <input type="hidden" name="hora_fin" id="hora_fin" value="<?= \Core\View::eAttr($old['hora_fin'] ?? '') ?>">
+
+                <?php if (!empty($errors['hora_inicio'])): ?>
+                    <span class="form-error" role="alert"><?= \Core\View::e($errors['hora_inicio']) ?></span>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -399,8 +386,91 @@ $beneficiarios  = $beneficiarios ?? [];
         }
     });
 
+    // ==========================================
+    // Selector de slots reales de disponibilidad
+    // ==========================================
+    var slotsUrl = '<?= \Core\View::url('api/paciente/slots') ?>';
+
+    function formatearPrecio(valor) {
+        return '$' + Number(valor).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+    }
+
+    function limpiarSeleccionHoras() {
+        document.getElementById('hora_inicio').value = '';
+        document.getElementById('hora_fin').value = '';
+    }
+
+    function cargarSlots() {
+        var esp = document.getElementById('especialidad_id').value;
+        var mod = document.getElementById('modalidad_id').value;
+        var fecha = document.getElementById('fecha_solicitud').value;
+        var cont = document.getElementById('slots-container');
+        var precio = document.getElementById('precio-servicio');
+
+        limpiarSeleccionHoras();
+
+        if (!esp || !mod || !fecha) {
+            cont.innerHTML = '<p class="text-sm text-muted m-0">Selecciona especialidad, modalidad y fecha para ver los horarios.</p>';
+            return;
+        }
+
+        cont.innerHTML = '<p class="text-sm text-muted m-0">Buscando horarios disponibles…</p>';
+
+        fetch(slotsUrl + '&especialidad_id=' + encodeURIComponent(esp) + '&modalidad_id=' + encodeURIComponent(mod) + '&fecha=' + encodeURIComponent(fecha))
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (!data.success) {
+                    cont.innerHTML = '<p class="text-sm text-error m-0">No fue posible consultar la disponibilidad. Intenta de nuevo.</p>';
+                    return;
+                }
+
+                if (data.tarifa !== null && data.tarifa !== undefined) {
+                    precio.textContent = formatearPrecio(data.tarifa);
+                } else {
+                    precio.textContent = 'No disponible para esta combinación';
+                }
+
+                if (!data.slots || data.slots.length === 0) {
+                    cont.innerHTML = '<p class="text-sm m-0" style="color: var(--color-warning-dark);">😕 No hay profesionales disponibles ese día. Prueba con otra fecha.</p>';
+                    return;
+                }
+
+                var html = '<div class="d-flex flex-wrap gap-2">';
+                data.slots.forEach(function (s) {
+                    html += '<button type="button" class="btn btn--outline-primary btn--sm js-slot" data-inicio="' + s.hora_inicio + '" data-fin="' + s.hora_fin + '">'
+                          + s.hora_inicio + ' – ' + s.hora_fin
+                          + '</button>';
+                });
+                html += '</div>';
+                cont.innerHTML = html;
+
+                cont.querySelectorAll('.js-slot').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        cont.querySelectorAll('.js-slot').forEach(function (b) {
+                            b.classList.remove('btn--primary');
+                            b.classList.add('btn--outline-primary');
+                        });
+                        btn.classList.remove('btn--outline-primary');
+                        btn.classList.add('btn--primary');
+                        document.getElementById('hora_inicio').value = btn.getAttribute('data-inicio');
+                        document.getElementById('hora_fin').value = btn.getAttribute('data-fin');
+                    });
+                });
+            })
+            .catch(function () {
+                cont.innerHTML = '<p class="text-sm text-error m-0">Error de conexión al consultar horarios.</p>';
+            });
+    }
+
     // Inicializar al cargar en caso de que haya old data
     document.addEventListener('DOMContentLoaded', function() {
+        ['especialidad_id', 'modalidad_id', 'fecha_solicitud'].forEach(function (id) {
+            document.getElementById(id).addEventListener('change', cargarSlots);
+        });
+        if (document.getElementById('especialidad_id').value && document.getElementById('modalidad_id').value && document.getElementById('fecha_solicitud').value) {
+            cargarSlots();
+        }
+
         var modalidadSelect = document.getElementById('modalidad_id');
         if (modalidadSelect.value) {
             toggleDireccionVisibility(modalidadSelect.value);
@@ -410,6 +480,19 @@ $beneficiarios  = $beneficiarios ?? [];
         var form = document.getElementById('form-solicitar');
         if (form) {
             form.addEventListener('submit', function(e) {
+                // Los inputs hidden no participan en checkValidity: validar slot a mano
+                if (!document.getElementById('hora_inicio').value) {
+                    e.preventDefault();
+                    var cont = document.getElementById('slots-container');
+                    cont.insertAdjacentHTML('afterend', '');
+                    if (typeof Toast !== 'undefined' && Toast.show) {
+                        Toast.show('Selecciona un horario disponible antes de confirmar.', 'error');
+                    } else {
+                        alert('Selecciona un horario disponible antes de confirmar.');
+                    }
+                    cont.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
                 if (!isTriagePassed && form.checkValidity()) {
                     e.preventDefault();
                     var btn = document.getElementById('btn-submit-solicitud');

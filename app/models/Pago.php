@@ -50,6 +50,36 @@ class Pago extends BaseModel
     }
 
     /**
+     * Registra el comprobante de transferencia subido por el paciente.
+     */
+    public function guardarComprobante(int $pagoId, string $path, string $nombreArchivo, string $mime, int $bytes, ?string $referencia = null): void
+    {
+        $sql = "UPDATE pagos
+                SET comprobante = :path,
+                    nombre_archivo_comprobante = :nombre,
+                    mime_type_comprobante = :mime,
+                    tamano_bytes_comprobante = :bytes,
+                    referencia_pago = COALESCE(:ref, referencia_pago)
+                WHERE id = :id";
+        $this->execute($sql, [
+            ':path'   => $path,
+            ':nombre' => $nombreArchivo,
+            ':mime'   => $mime,
+            ':bytes'  => $bytes,
+            ':ref'    => $referencia,
+            ':id'     => $pagoId
+        ]);
+    }
+
+    /**
+     * Obtiene un pago por id (sin filtro de pertenencia — uso interno/coordinador).
+     */
+    public function findById(int $pagoId): ?array
+    {
+        return $this->queryOne("SELECT * FROM pagos WHERE id = :id", [':id' => $pagoId]);
+    }
+
+    /**
      * Obtiene la información resumida para el Checkout, cruzada con la solicitud y validando al paciente.
      */
     public function getResumenCheckout(int $pagoId, int $usuarioId): ?array

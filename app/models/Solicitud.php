@@ -231,7 +231,13 @@ class Solicitud extends BaseModel
                     (SELECT p2.estado_id FROM pagos p2 WHERE p2.solicitud_id = s.id ORDER BY p2.id DESC LIMIT 1) as pago_estado_id,
                     (SELECT te2.nombre FROM pagos p2
                         INNER JOIN tabla_estados te2 ON p2.estado_id = te2.id
-                        WHERE p2.solicitud_id = s.id ORDER BY p2.id DESC LIMIT 1) as estado_pago
+                        WHERE p2.solicitud_id = s.id ORDER BY p2.id DESC LIMIT 1) as estado_pago,
+                    (SELECT p3.id FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_id,
+                    (SELECT p3.monto FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_monto,
+                    (SELECT p3.referencia_pago FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_referencia,
+                    (SELECT p3.comprobante FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_comprobante,
+                    (SELECT p3.mime_type_comprobante FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_comprobante_mime,
+                    (SELECT p3.fecha_actualizacion FROM pagos p3 WHERE p3.solicitud_id = s.id ORDER BY p3.id DESC LIMIT 1) as pago_actualizado_en
                 FROM solicitudes s
                 LEFT JOIN especialidades e ON s.especialidad_id = e.id
                 LEFT JOIN modalidades m ON s.modalidad_id = m.id
@@ -330,7 +336,7 @@ class Solicitud extends BaseModel
             LEFT JOIN direcciones d ON s.direccion_id = d.id
             LEFT JOIN ciudades c ON d.ciudad_id = c.id
             WHERE s.profesional_id = :profesional_id
-              AND s.estado_id IN (2, 7, 8)
+              AND s.estado_id IN (2, 7)
               AND s.fecha_solicitud > CURDATE()
             ORDER BY 
                 s.fecha_solicitud ASC, 

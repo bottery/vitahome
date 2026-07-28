@@ -10,7 +10,8 @@ use App\Services\CheckoutService;
 class CheckoutController extends Controller
 {
     /**
-     * Muestra el resumen económico de la solicitud
+     * Muestra las instrucciones de pago por transferencia y el
+     * formulario para subir el comprobante.
      */
     public function checkout(): void
     {
@@ -21,7 +22,7 @@ class CheckoutController extends Controller
         }
 
         $pagoId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        
+
         if ($pagoId <= 0) {
             $this->flash('error', 'Intención de pago no válida.');
             $this->redirect('paciente/dashboard');
@@ -29,7 +30,7 @@ class CheckoutController extends Controller
         }
 
         $pagoModel = new Pago();
-        
+
         // Se delega la obtención de los datos al modelo concreto, respetando MVC
         $pagoInfo = $pagoModel->getResumenCheckout($pagoId, (int)$usuario['id']);
 
@@ -39,12 +40,15 @@ class CheckoutController extends Controller
             return;
         }
 
+        $appConfig = require dirname(__DIR__, 2) . '/config/app.php';
+
         $data = [
-            'title' => 'Resumen Económico',
+            'title' => 'Pago por Transferencia',
             'pago'  => $pagoInfo,
+            'banco' => $appConfig['banco'] ?? [],
             'breadcrumb' => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
-                ['label' => 'Resumen Económico']
+                ['label' => 'Pago por Transferencia']
             ]
         ];
 
@@ -52,18 +56,18 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Procesa el pago in-app simulado
+     * Recibe el comprobante de la transferencia bancaria.
      */
     public function processPayment(): void
     {
         $usuario = Session::getUser();
-        if (!$usuario || (int)$usuario['rol_id'] !== 1) { 
+        if (!$usuario || (int)$usuario['rol_id'] !== 1) {
             $this->redirect('auth/login');
             return;
         }
 
         $pagoId = isset($_POST['pago_id']) ? (int)$_POST['pago_id'] : 0;
-        
+
         if ($pagoId <= 0) {
             $this->flash('error', 'Intención de pago no válida.');
             $this->redirect('paciente/dashboard');
@@ -71,14 +75,16 @@ class CheckoutController extends Controller
         }
 
         $checkoutService = new CheckoutService();
-        $result = $checkoutService->procesarPagoInApp(
+        $result = $checkoutService->reportarTransferencia(
             $pagoId,
             (int)$usuario['id'],
+            $_FILES['comprobante'] ?? [],
+            trim((string)($_POST['referencia'] ?? '')),
             $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
         );
 
         if ($result['success']) {
-            $this->flash('success', 'Pago procesado exitosamente. Buscando médico cercano...');
+            $this->flash('success', $result['message']);
             $this->redirect('paciente/solicitudes/detalle?id=' . $result['data']['solicitud_id']);
             return;
         }
@@ -91,5 +97,53 @@ class CheckoutController extends Controller
 
         $this->flash('error', $result['message']);
         $this->redirect('pagos/checkout?id=' . $pagoId);
+    }
+
+    /**
+     * Sirve el comprobante de un pago desde storage/ (fuera del docroot).
+     * Acceso: coordinador (3), admin (4) o el paciente dueño de la solicitud.
+     */
+    public function comprobante(): void
+    {
+        $usuario = Session::getUser();
+        if (!$usuario) {
+            $this->redirect('auth/login');
+            return;
+        }
+
+        $pagoId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $rolId  = (int)$usuario['rol_id'];
+
+        $pagoModel = new Pago();
+
+        if (in_array($rolId, [3, 4], true)) {
+            $pago = $pagoModel->findById($pagoId);
+        } else {
+            // El paciente solo puede ver su propio comprobante
+            $pago = $pagoModel->getResumenCheckout($pagoId, (int)$usuario['id']);
+        }
+
+        if (!$pago || empty($pago['comprobante'])) {
+            http_response_code(404);
+            echo 'Comprobante no encontrado.';
+            return;
+        }
+
+        $ruta = dirname(__DIR__, 2) . '/' . ltrim($pago['comprobante'], '/');
+        // Nunca salir de storage/comprobantes aunque la BD esté corrupta
+        $base = realpath(dirname(__DIR__, 2) . '/storage/comprobantes');
+        $real = realpath($ruta);
+        if ($base === false || $real === false || strpos($real, $base) !== 0 || !is_file($real)) {
+            http_response_code(404);
+            echo 'Comprobante no disponible.';
+            return;
+        }
+
+        header('Content-Type: ' . ($pago['mime_type_comprobante'] ?: 'application/octet-stream'));
+        header('Content-Length: ' . filesize($real));
+        header('Content-Disposition: inline; filename="' . basename($pago['nombre_archivo_comprobante'] ?: $real) . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($real);
+        exit;
     }
 }

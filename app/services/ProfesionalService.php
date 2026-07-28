@@ -315,6 +315,17 @@ class ProfesionalService
                 ];
             }
 
+            // 5.5. La atención no puede iniciarse antes del día programado
+            if (($solicitud['fecha_solicitud'] ?? '') > date('Y-m-d')) {
+                $this->solicitudModel->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'La atención solo puede iniciarse el día programado del servicio (' . $solicitud['fecha_solicitud'] . ').',
+                    'data' => null,
+                    'errors' => ['code' => 'SERVICE_DATE_NOT_REACHED']
+                ];
+            }
+
             $nuevoEstadoId = 7; // En Curso
 
             // 6. Crear Contexto Clínico
