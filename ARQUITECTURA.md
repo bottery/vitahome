@@ -17,6 +17,9 @@
 
 ## 1. Core Platform Services → `identity-service`
 
+> 📐 **Diseño detallado del dominio:** [docs/dominios/01-identidad.md](docs/dominios/01-identidad.md)
+> (Identity, Authentication, Authorization RBAC y User Profile — con plan de implementación por fases I-1 a I-5).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Identity & Authentication | ✅ | `AuthService`, `AuthController`, rate limiting de login |
