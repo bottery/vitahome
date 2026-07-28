@@ -75,6 +75,9 @@
 
 ## 4. Clinical Platform → `clinical-service`
 
+> 📐 **Diseño detallado del dominio:** [docs/dominios/04-clinico.md](docs/dominios/04-clinico.md)
+> (HCE inmutable con adendas y hash de integridad, CIE-10, prescripciones, órdenes, consentimientos clínicos, registro de lecturas — fases C-1 a C-6).
+
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | EMR / Medical Evolutions | 🟡 | `atenciones` (anamnesis, examen, diagnóstico, tratamiento) — 1 evolución por atención |
