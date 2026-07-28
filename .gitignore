@@ -30,3 +30,9 @@ Thumbs.db
 # Comprobantes de transferencia subidos por pacientes (datos reales, nunca versionar)
 storage/comprobantes/*
 !storage/comprobantes/.gitkeep
+
+# Documentos de profesionales y evidencias de novedades (datos sensibles)
+storage/documentos_profesional/*
+!storage/documentos_profesional/.gitkeep
+storage/novedades/*
+!storage/novedades/.gitkeep
