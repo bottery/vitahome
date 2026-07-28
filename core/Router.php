@@ -218,6 +218,20 @@ class Router
     private function runMiddleware(array $middlewareList): void
     {
         foreach ($middlewareList as $alias) {
+            // Middleware parametrizado por permiso RBAC (Fase I-1):
+            //   'can:users.view' → PermissionMiddleware('users.view')
+            if (str_starts_with($alias, 'can:')) {
+                $permiso = substr($alias, 4);
+                if ($permiso === '') {
+                    throw new RuntimeException("Middleware 'can:' sin permiso declarado.");
+                }
+                $middleware = new \App\Middleware\PermissionMiddleware($permiso);
+                if ($middleware->handle() === false) {
+                    exit;
+                }
+                continue;
+            }
+
             if (!isset($this->middlewareMap[$alias])) {
                 throw new RuntimeException(
                     "Middleware no registrado: '{$alias}'"

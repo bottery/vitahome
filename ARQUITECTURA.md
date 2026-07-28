@@ -29,7 +29,7 @@
 | Servicio | Estado | Dónde vive hoy |
 |---|---|---|
 | Identity & Authentication | ✅ | `AuthService`, `AuthController`, rate limiting de login |
-| Authorization (RBAC) | ✅ | `config/roles.php`, middleware por rol (`RoleMiddleware`, `AdminMiddleware`…) |
+| Authorization (RBAC) | ✅ **configurable (Fase I-1)** | Catálogo de 51 permisos + 6 roles (`permisos`, `rol_permisos`, `usuario_roles`, `usuario_permisos`, migración 008), `AuthorizationService` (deny>grant>rol>default-deny), middleware `can:permiso` conviviendo con los de rol; módulo piloto: admin/usuarios |
 | User Profile | ✅ | `usuarios` + `PerfilController` (paciente); admin `usuarios/ver` |
 | Session Manager | ✅ | `core/Session.php` (cookies seguras, SameSite Strict) |
 | Recovery Service | ✅ | `RecoveryService`, `PasswordResetService`, `password_reset_tokens` |

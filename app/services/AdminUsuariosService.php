@@ -273,6 +273,12 @@ class AdminUsuariosService
             ]);
             $usuarioId = (int)$this->db->lastInsertId();
 
+            // RBAC (Fase I-1): usuario_roles es la fuente de autorización
+            $stmt = $this->db->prepare(
+                "INSERT IGNORE INTO usuario_roles (usuario_id, rol_id, asignado_por) VALUES (:uid, :rol, :actor)"
+            );
+            $stmt->execute([':uid' => $usuarioId, ':rol' => $rolId, ':actor' => $adminId]);
+
             if ($rolId === BusinessConstants::ROL_PROFESIONAL) {
                 $stmt = $this->db->prepare(
                     "INSERT INTO profesionales (usuario_id, registro_medico, titulo_profesional, perfil_completo, disponible, acepta_nuevas_solicitudes)

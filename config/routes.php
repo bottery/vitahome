@@ -157,12 +157,16 @@ return [
     'post:admin/finanzas/liquidacion/pagar' => ['AdminController', 'pagarLiquidacion', 'POST', ['auth', 'admin', 'csrf']],
     
     // Slice 6.2 - Gestión de Usuarios
-    'get:admin/usuarios'             => ['AdminUsuariosController', 'index', 'GET', ['auth', 'admin']],
-    'get:admin/usuarios/crear'       => ['AdminUsuariosController', 'showCrear', 'GET', ['auth', 'admin']],
-    'post:admin/usuarios/crear'      => ['AdminUsuariosController', 'crear', 'POST', ['auth', 'admin', 'csrf']],
-    'get:admin/usuarios/ver'         => ['AdminUsuariosController', 'ver', 'GET', ['auth', 'admin']],
-    'post:admin/usuarios/toggle'     => ['AdminUsuariosController', 'toggleStatus', 'POST', ['auth', 'admin', 'csrf']],
-    'post:admin/usuarios/reset'      => ['AdminUsuariosController', 'resetPassword', 'POST', ['auth', 'admin', 'csrf']],
+    // Módulo PILOTO del RBAC (Fase I-1): rutas gobernadas por permiso, no por rol.
+    // Efecto por diseño (01-identidad.md §6.3): el coordinador puede consultar
+    // usuarios, activar/suspender y restablecer contraseñas; crear sigue siendo
+    // exclusivo de admin/superadmin.
+    'get:admin/usuarios'             => ['AdminUsuariosController', 'index', 'GET', ['auth', 'can:users.view']],
+    'get:admin/usuarios/crear'       => ['AdminUsuariosController', 'showCrear', 'GET', ['auth', 'can:users.create']],
+    'post:admin/usuarios/crear'      => ['AdminUsuariosController', 'crear', 'POST', ['auth', 'can:users.create', 'csrf']],
+    'get:admin/usuarios/ver'         => ['AdminUsuariosController', 'ver', 'GET', ['auth', 'can:users.view']],
+    'post:admin/usuarios/toggle'     => ['AdminUsuariosController', 'toggleStatus', 'POST', ['auth', 'can:users.suspend', 'csrf']],
+    'post:admin/usuarios/reset'      => ['AdminUsuariosController', 'resetPassword', 'POST', ['auth', 'can:users.reset_password', 'csrf']],
 
     // Slice 6.3 - Gestión de Solicitudes Operativas
     'get:admin/solicitudes'          => ['AdminSolicitudesController', 'index', 'GET', ['auth', 'admin']],

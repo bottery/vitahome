@@ -45,6 +45,33 @@ No hay pasarela de pago. El flujo real de dinero es:
 | 🗂️ **Coordinador** | Centro operativo con KPIs, **Bandeja de Trabajo** (verificar transferencias con evidencia, autorizar servicios, asignar/reasignar con recomendador MCAI), Centro de Alertas priorizado |
 | 👑 **Admin** | Dashboard ejecutivo con jerarquía "Requiere Atención", **alta de profesionales y coordinadores** (con contraseña temporal y perfil operativo completo), panel financiero con **dispersión de honorarios** (marcar liquidaciones pagadas con referencia), monitor de solicitudes, gestión de usuarios, ranking ICV, auditoría |
 
+### 🏛️ Arquitectura de dominios (serie de diseño completa)
+
+VitaHome es un **Monolito Modular** con separación estricta de dominios,
+diseñado para evolucionar a microservicios cuando el negocio lo justifique.
+La arquitectura completa está documentada en un corpus normativo de 11 documentos:
+
+| Documento | Contenido |
+|---|---|
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Mapa maestro de las 20 plataformas y gap analysis contra el código |
+| [docs/dominios/01-identidad.md](docs/dominios/01-identidad.md) | Identity, Authentication, **RBAC configurable**, perfil (fases I-1…I-5) |
+| [docs/dominios/02-paciente.md](docs/dominios/02-paciente.md) | Patient Service: aseguramiento, fusión de duplicados (P-1…P-5) |
+| [docs/dominios/03-profesional.md](docs/dominios/03-profesional.md) | Professional Service: compuerta de aptitud documental (PR-1…PR-5) |
+| [docs/dominios/04-clinico.md](docs/dominios/04-clinico.md) | HCE inmutable con adendas, CIE-10, prescripciones, órdenes (C-1…C-6) |
+| [docs/dominios/05-operaciones.md](docs/dominios/05-operaciones.md) | Citas, disponibilidad, dispatch por score, no-show, SLA (O-1…O-6) |
+| [docs/dominios/06-financiero.md](docs/dominios/06-financiero.md) | Pagos, reembolsos, cierres contables, Insurance latente (F-1…F-6) |
+| [docs/dominios/07-farmacia-laboratorio-telemedicina.md](docs/dominios/07-farmacia-laboratorio-telemedicina.md) | Extensión clínica tras feature flags (TM/LB/PH) |
+| [docs/dominios/08-inteligencia-artificial.md](docs/dominios/08-inteligencia-artificial.md) | AI Core, propuestas con validación humana, triaje 2 capas (IA-0…IA-5) |
+| [docs/dominios/09-transversales.md](docs/dominios/09-transversales.md) | Notificaciones multicanal, analítica, incidentes, compliance (N/A/OP/CO) |
+| [docs/dominios/10-integracion-y-gobierno.md](docs/dominios/10-integracion-y-gobierno.md) | Gateways, contrato de eventos, roadmap de migración, **gobierno** |
+
+> ⚖️ **Gobierno arquitectónico:** toda funcionalidad nueva debe pasar el
+> cuestionario de admisión del documento 10 (§7.1) antes de implementarse.
+> Regla de oro: si cabe en un dominio existente, no se crea un servicio nuevo.
+
+**Ruta crítica de implementación:** `I-1 (RBAC)` → `Config + Feature Flags + cron`
+→ `O-1 / C-1 / N-1` en paralelo según prioridad de negocio.
+
 ### Motores automáticos (bus de eventos)
 
 - **BIFM** — al cerrar una atención genera la liquidación con snapshot financiero inmutable (80% profesional / 20% plataforma) y asiento en ledger append-only.
@@ -81,6 +108,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/005_ledger_foundation.sql
    mysql -u root vitahome_db < database/migrations/006_financial_alignment.sql
    mysql -u root vitahome_db < database/migrations/007_notificaciones_inapp.sql
+   mysql -u root vitahome_db < database/migrations/008_rbac_base.sql
    ```
 
 4. **Configurar la cuenta bancaria** que verán los pacientes en el checkout:
@@ -134,6 +162,7 @@ VitaHome/
 ├── views/             # Vistas PHP + layouts + componentes (icon, sidebar, badges...)
 ├── config/            # app (incluye datos bancarios), database, routes, roles, mail
 ├── database/          # schema.sql, seeds, migraciones
+├── docs/dominios/     # Corpus de arquitectura (diseños de los 10 dominios)
 ├── storage/           # comprobantes/ (fuera del docroot), logs, adjuntos
 └── scripts/           # Test E2E, utilidades, QA histórico
 ```

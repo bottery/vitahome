@@ -297,6 +297,11 @@ class AuthController extends Controller
                 'token_verificacion' => $this->generateVerificationToken(),
             ]);
 
+            // RBAC (Fase I-1): usuario_roles es la fuente de autorización
+            \Core\Database::getInstance()
+                ->prepare("INSERT IGNORE INTO usuario_roles (usuario_id, rol_id) VALUES (:uid, 1)")
+                ->execute([':uid' => $usuarioId]);
+
             // Crear perfil de paciente
             $pacienteData = [];
 
