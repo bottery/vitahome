@@ -47,6 +47,7 @@ class NotificationService
         'sla_advertencia'         => 'alta',
         'documento_rechazado'     => 'alta',
         'orden_cancelada'         => 'alta',
+        'reprogramacion_por_resolver' => 'alta',
         'incapacidad_lista'       => 'alta',
         'encuesta_disponible'     => 'baja',
         'documento_subido'        => 'baja',

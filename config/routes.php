@@ -164,6 +164,10 @@ return [
     'get:clinica/orden/resultado'           => ['ProfesionalController', 'ordenResultado', 'GET', ['auth']],
     'get:coordinador/ordenes'               => ['CoordinadorController', 'ordenes', 'GET', ['auth', 'can:medical_orders.update_status']],
     'post:coordinador/ordenes/estado'       => ['CoordinadorController', 'postOrdenEstado', 'POST', ['auth', 'can:medical_orders.update_status', 'csrf']],
+
+    // Reprogramación de citas asignadas (O-4)
+    'get:coordinador/reprogramaciones'          => ['CoordinadorController', 'reprogramaciones', 'GET', ['auth', 'can:appointments.reassign']],
+    'post:coordinador/reprogramaciones/resolver' => ['CoordinadorController', 'postResolverReprogramacion', 'POST', ['auth', 'can:appointments.reassign', 'csrf']],
     'get:clinica/formula'                     => ['ProfesionalController', 'formula', 'GET', ['auth']],
 
     // Ciclo de documentos del profesional (PR-2)

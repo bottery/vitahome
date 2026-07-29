@@ -53,8 +53,14 @@ $historial = $solicitud['historial_estados'] ?? [];
         </div>
     </div>
     
+    <?php
+        // O-4: con profesional asignado se SOLICITA; si hay petición pendiente no se acumulan
+        $reprogramacion = $reprogramacion ?? null;
+        $reprogPendiente = $reprogramacion && $reprogramacion['estado'] === 'pendiente';
+        $puedeIrAReprogramar = (!empty($solicitud['puede_reprogramar']) || !empty($solicitud['puede_solicitar_reprogramacion'])) && !$reprogPendiente;
+    ?>
     <div class="d-flex gap-2 hidden-mobile">
-        <?php if (!empty($solicitud['puede_reprogramar'])): ?>
+        <?php if ($puedeIrAReprogramar): ?>
             <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary">
                 <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 16]) ?> Reprogramar
             </a>
@@ -214,6 +220,19 @@ $historial = $solicitud['historial_estados'] ?? [];
                     <?php endif; ?>
                 <?php endforeach; ?>
 
+                <?php if (!empty($reprogPendiente)): ?>
+                    <!-- O-4: petición de reprogramación en revisión -->
+                    <div class="mt-3 p-3 rounded-lg d-flex gap-2" style="background: var(--gray-50); border: 1px solid var(--border-color); align-items:flex-start;">
+                        <?= \Core\View::component('icon', ['name' => 'hourglass', 'size' => 16, 'class' => 'icon--warning']) ?>
+                        <span class="text-sm">
+                            Pediste mover esta cita a
+                            <strong><?= \Core\View::e(date('d/m/Y', strtotime($reprogramacion['fecha_propuesta']))) ?>
+                            <?= \Core\View::e(substr((string)$reprogramacion['hora_propuesta_inicio'], 0, 5)) ?></strong>.
+                            La coordinación está revisando tu solicitud; te avisaremos.
+                        </span>
+                    </div>
+                <?php endif; ?>
+
                 <?php $ordenes = $ordenes ?? []; ?>
                 <?php if (!empty($ordenes)): ?>
                     <!-- C-4: órdenes médicas con su estado -->
@@ -314,7 +333,7 @@ $historial = $solicitud['historial_estados'] ?? [];
 
 <!-- Acciones Mobile -->
 <div class="mt-6 visible-mobile d-flex flex-col gap-2">
-    <?php if (!empty($solicitud['puede_reprogramar'])): ?>
+    <?php if (!empty($puedeIrAReprogramar)): ?>
         <a href="<?= \Core\View::url('paciente/solicitudes/reprogramar?id=' . (int)$solicitud['id']) ?>" class="btn btn--outline-primary btn--block text-center">
             <?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 16]) ?> Reprogramar
         </a>

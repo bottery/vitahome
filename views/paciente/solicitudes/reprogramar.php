@@ -8,6 +8,7 @@
  * de solicitar).
  */
 $solicitud = $solicitud ?? [];
+$esAsignada = !empty($es_solicitud_asignada); // O-4: con profesional asignado se SOLICITA
 ?>
 
 <div class="panel max-w-2xl mx-auto">
@@ -29,10 +30,21 @@ $solicitud = $solicitud ?? [];
             </span>
         </div>
 
+        <?php if ($esAsignada): ?>
+            <div class="alert alert--info mb-4 text-sm">
+                <?= \Core\View::component('icon', ['name' => 'info', 'size' => 15, 'class' => 'icon--info']) ?>
+                Tu cita ya tiene profesional asignado. Si tu profesional está disponible en el nuevo
+                horario, el cambio será inmediato; si no, la coordinación revisará tu solicitud.
+            </div>
+        <?php endif; ?>
+
         <form method="POST" action="<?= \Core\View::url('paciente/solicitudes/reprogramar') ?>" id="form-reprogramar">
             <?= \Core\Csrf::tokenField() ?>
             <input type="hidden" name="solicitud_id" value="<?= (int)($solicitud['id'] ?? 0) ?>">
             <input type="hidden" name="hora_inicio" id="hora_inicio" value="">
+            <?php if ($esAsignada): ?>
+                <input type="hidden" name="asignada" value="1">
+            <?php endif; ?>
 
             <div class="form-group mb-4">
                 <label class="form-label form-label--required" for="fecha_solicitud">Nueva fecha</label>
@@ -46,6 +58,14 @@ $solicitud = $solicitud ?? [];
                     <p class="text-sm text-muted m-0">Selecciona una fecha para ver los horarios.</p>
                 </div>
             </div>
+
+            <?php if ($esAsignada): ?>
+            <div class="form-group mb-6">
+                <label class="form-label form-label--required" for="motivo">Motivo del cambio</label>
+                <input type="text" class="form-input" id="motivo" name="motivo" maxlength="255" required
+                       placeholder="Cuéntanos brevemente por qué necesitas mover la cita">
+            </div>
+            <?php endif; ?>
 
             <div class="form-actions flex gap-4">
                 <a href="<?= \Core\View::url('paciente/solicitudes/detalle?id=' . (int)($solicitud['id'] ?? 0)) ?>" class="btn btn--outline-primary w-1/3 text-center">

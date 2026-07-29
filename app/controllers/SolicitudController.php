@@ -248,6 +248,7 @@ class SolicitudController extends Controller
             'formulas' => (new \App\Services\PrescripcionService())->deSolicitud($id),
             'ordenes' => (new \App\Services\OrdenMedicaService())->deSolicitud($id),
             'incapacidades' => (new \App\Services\IncapacidadService())->deSolicitud($id),
+            'reprogramacion' => (new \App\Services\ReprogramacionService())->deSolicitud($id),
             'motivos_cancelacion' => $result['data']['puede_cancelar']
                 ? $this->solicitudService->getMotivosCancelacionPaciente()
                 : [],
@@ -310,8 +311,8 @@ class SolicitudController extends Controller
             return;
         }
 
-        if (empty($result['data']['puede_reprogramar'])) {
-            $this->flash('error', 'Esta solicitud ya no se puede reprogramar (tiene profesional asignado o está finalizada).');
+        if (empty($result['data']['puede_reprogramar']) && empty($result['data']['puede_solicitar_reprogramacion'])) {
+            $this->flash('error', 'Esta solicitud ya no se puede reprogramar (está en curso o finalizada).');
             $this->redirect('paciente/solicitudes/detalle?id=' . $id);
             return;
         }
@@ -319,6 +320,7 @@ class SolicitudController extends Controller
         $this->view('paciente/solicitudes/reprogramar', [
             'title'     => 'Reprogramar Solicitud',
             'solicitud' => $result['data'],
+            'es_solicitud_asignada' => !empty($result['data']['puede_solicitar_reprogramacion']),
             'breadcrumb' => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
                 ['label' => 'Mis Solicitudes', 'url' => 'paciente/solicitudes'],
@@ -343,13 +345,25 @@ class SolicitudController extends Controller
         $fecha       = (string)($_POST['fecha_solicitud'] ?? '');
         $horaInicio  = substr((string)($_POST['hora_inicio'] ?? ''), 0, 5);
 
-        $result = $this->solicitudService->reprogramar(
-            $solicitudId,
-            (int)$usuario['id'],
-            $fecha,
-            $horaInicio,
-            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
-        );
+        if (!empty($_POST['asignada'])) {
+            // O-4 (05 §6): cita con profesional asignado — se SOLICITA
+            $result = (new \App\Services\ReprogramacionService())->solicitar(
+                $solicitudId,
+                (int)$usuario['id'],
+                $fecha,
+                $horaInicio,
+                (string)($_POST['motivo'] ?? ''),
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            );
+        } else {
+            $result = $this->solicitudService->reprogramar(
+                $solicitudId,
+                (int)$usuario['id'],
+                $fecha,
+                $horaInicio,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            );
+        }
 
         $this->flash($result['success'] ? 'success' : 'error', $result['message']);
         if ($result['success']) {

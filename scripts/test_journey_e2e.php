@@ -390,6 +390,78 @@ $r = $ordenService->emitir($evolucionId, ['tipo' => 'terapia', 'detalle' => 'Fis
 check('orden rechazada sobre evolución firmada (nace en el encuentro)', !$r['success']);
 
 // ------------------------------------------------------------------
+// 7. O-4 — Reprogramación completa (cita ASIGNADA)
+// ------------------------------------------------------------------
+echo "\n7. O-4: reprogramación de cita asignada\n";
+
+// Mini-journey: nueva solicitud pagada y asignada (estado 2)
+$fecha2 = (new DateTime($fechaStr))->modify('+7 days')->format('Y-m-d');
+$slots2 = $availability->getSlotsDisponibles($fecha2, 1, 1);
+if (empty($slots2)) { $fecha2 = (new DateTime($fecha2))->modify('+7 days')->format('Y-m-d'); $slots2 = $availability->getSlotsDisponibles($fecha2, 1, 1); }
+$r = $solicitudService->createSolicitud($USUARIO_PACIENTE, $PACIENTE_ID, [
+    'especialidad_id' => 1, 'modalidad_id' => 1, 'direccion_id' => 1,
+    'fecha_solicitud' => $fecha2, 'hora_inicio' => $slots2[0]['hora_inicio'] . ':00', 'hora_fin' => $slots2[0]['hora_fin'] . ':00',
+    'motivo_consulta' => 'Prueba O-4 reprogramación',
+], '127.0.0.1', 'E2E-Test');
+$sol2Id = (int)$r['data']['solicitud_id'];
+$pago2Id = (int)$r['data']['pago_id'];
+$tmp2 = tempnam(sys_get_temp_dir(), 'vh_comp');
+copy($tmpComprobante, $tmp2);
+$checkoutService->reportarTransferencia($pago2Id, $USUARIO_PACIENTE, ['name' => 'c2.png', 'type' => 'image/png', 'tmp_name' => $tmp2, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmp2)], 'REF-O4-' . $sol2Id);
+$coordinadorService->validarPago($sol2Id, true, 'O-4 E2E', $USUARIO_COORDINADOR, '127.0.0.1');
+$coordinadorService->asignarProfesionalManual($sol2Id, $PROFESIONAL_ID, $USUARIO_COORDINADOR, '127.0.0.1');
+$sol2 = $pdo->query("SELECT estado_id FROM solicitudes WHERE id = $sol2Id")->fetch();
+check('mini-journey O-4: solicitud asignada (estado 2)', (int)$sol2['estado_id'] === 2);
+
+$reprogService = new \App\Services\ReprogramacionService();
+
+// 7a. El mismo profesional tiene el nuevo slot → cambio automático
+$fechaAuto = (new DateTime($fecha2))->modify('+7 days')->format('Y-m-d');
+$horaAuto = null;
+foreach (['08:00', '10:00', '12:00', '14:00', '16:00'] as $h) {
+    if ($availability->estaDisponible($PROFESIONAL_ID, $fechaAuto, $h, date('H:i', strtotime($h) + 3600)) === 'DISPONIBLE') { $horaAuto = $h; break; }
+}
+$r = $reprogService->solicitar($sol2Id, $USUARIO_PACIENTE, $fechaAuto, (string)$horaAuto, 'Me surgió un compromiso laboral', '127.0.0.1');
+$sol2 = $pdo->query("SELECT fecha_solicitud, veces_reprogramada, estado_id FROM solicitudes WHERE id = $sol2Id")->fetch();
+check('reprogramación AUTO (mismo profesional disponible): fecha aplicada al instante',
+    $r['success'] && ($r['data']['auto'] ?? false) && $sol2['fecha_solicitud'] === $fechaAuto && (int)$sol2['veces_reprogramada'] === 1 && (int)$sol2['estado_id'] === 2,
+    $r['message'] ?? '');
+
+// 7b. Día que el profesional NO trabaja (miércoles) → pendiente en bandeja
+$fechaMier = (new DateTime($fechaAuto))->modify('+1 day')->format('Y-m-d');
+$r = $reprogService->solicitar($sol2Id, $USUARIO_PACIENTE, $fechaMier, '09:00', 'Necesito otro día distinto', '127.0.0.1');
+$sol2b = $pdo->query("SELECT fecha_solicitud FROM solicitudes WHERE id = $sol2Id")->fetch();
+check('profesional sin el slot → queda PENDIENTE y la cita no cambia',
+    $r['success'] && !($r['data']['auto'] ?? true) && $sol2b['fecha_solicitud'] === $fechaAuto, $r['message'] ?? '');
+$reprogId = (int)($r['data']['reprogramacion_id'] ?? 0);
+
+$r = $reprogService->solicitar($sol2Id, $USUARIO_PACIENTE, $fechaMier, '10:00', 'Otra petición encimada', '127.0.0.1');
+check('segunda petición con una pendiente → rechazada', !$r['success']);
+
+// 7c. El coordinador rechaza con motivo: la cita queda como estaba
+$r = $reprogService->resolver($reprogId, 'rechazar', $USUARIO_COORDINADOR, 'El profesional no atiende ese día', '127.0.0.1');
+$row = $pdo->query("SELECT estado FROM reprogramacion_solicitudes WHERE id = $reprogId")->fetch();
+check('coordinador rechaza con motivo (cita intacta)', $r['success'] && $row['estado'] === 'rechazada');
+
+// 7d. Nueva petición → el coordinador REASIGNA: aplica horario y libera al profesional
+$r = $reprogService->solicitar($sol2Id, $USUARIO_PACIENTE, $fechaMier, '09:00', 'Definitivamente solo puedo ese día', '127.0.0.1');
+$reprogId2 = (int)($r['data']['reprogramacion_id'] ?? 0);
+$r = $reprogService->resolver($reprogId2, 'reasignar', $USUARIO_COORDINADOR, 'Se busca profesional para el nuevo día', '127.0.0.1');
+$sol2c = $pdo->query("SELECT fecha_solicitud, estado_id, profesional_id, veces_reprogramada FROM solicitudes WHERE id = $sol2Id")->fetch();
+check('reasignar: horario aplicado + profesional liberado (estado 1)',
+    $r['success'] && $sol2c['fecha_solicitud'] === $fechaMier && (int)$sol2c['estado_id'] === 1 && $sol2c['profesional_id'] === null && (int)$sol2c['veces_reprogramada'] === 2,
+    $r['message'] ?? '');
+
+// 7e. Tope antiabuso: al alcanzarlo, el autoservicio se bloquea
+$pdo->exec("UPDATE solicitudes SET veces_reprogramada = 3 WHERE id = $sol2Id");
+$r = $solicitudService->reprogramar($sol2Id, $USUARIO_PACIENTE, $fecha2, $slots2[0]['hora_inicio'], '127.0.0.1');
+check('tope antiabuso (3): autoservicio bloqueado, solo coordinación',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'RESCHEDULE_LIMIT', $r['message'] ?? '');
+
+// Limpieza: cancelar la solicitud del mini-journey para no ensuciar la bandeja
+$pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $sol2Id");
+
+// ------------------------------------------------------------------
 // 6. v2.10 — PR-1 portal Mi Perfil + N-2 preferencias de notificación
 // ------------------------------------------------------------------
 echo "\n6. PR-1 Mi Perfil + N-2 preferencias\n";

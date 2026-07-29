@@ -270,6 +270,36 @@ class CoordinadorController extends Controller
     }
 
     /**
+     * GET /coordinador/reprogramaciones — peticiones de reprogramación
+     * de citas asignadas cuyo profesional no tenía el nuevo slot (O-4).
+     */
+    public function reprogramaciones(): void
+    {
+        $this->view('coordinador/reprogramaciones', [
+            'title'      => 'Reprogramaciones',
+            'pendientes' => (new \App\Services\ReprogramacionService())->pendientes(),
+        ], 'main');
+    }
+
+    /**
+     * POST /coordinador/reprogramaciones/resolver — aprobar/reasignar/rechazar (O-4).
+     */
+    public function postResolverReprogramacion(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $result = (new \App\Services\ReprogramacionService())->resolver(
+            (int)($_POST['reprogramacion_id'] ?? 0),
+            (string)($_POST['accion'] ?? ''),
+            (int)$usuario['id'],
+            (string)($_POST['motivo'] ?? ''),
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/reprogramaciones');
+    }
+
+    /**
      * GET /coordinador/ordenes — bandeja operativa de órdenes médicas (C-4).
      * Solo metadatos operativos, sin contenido clínico (04 §5).
      */

@@ -98,6 +98,7 @@ $navByRole = [
                 ['icon' => 'star', 'label' => 'Novedades',           'route' => 'coordinador/novedades'],
                 ['icon' => 'clipboard', 'label' => 'Documentos',         'route' => 'coordinador/documentos'],
                 ['icon' => 'heart-pulse', 'label' => 'Órdenes médicas',   'route' => 'coordinador/ordenes'],
+                ['icon' => 'repeat',   'label' => 'Reprogramaciones',   'route' => 'coordinador/reprogramaciones'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],

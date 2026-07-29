@@ -271,8 +271,10 @@ class SolicitudService
         }
 
         $solicitud['puede_cancelar'] = in_array($solicitud['estado_codigo'], ['pendiente', 'aceptada', 'pago_pendiente']);
-        // Reprogramable solo mientras no haya profesional asignado
+        // Autoservicio directo mientras no haya profesional asignado (Ola 1)
         $solicitud['puede_reprogramar'] = in_array($solicitud['estado_codigo'], ['pendiente', 'pago_pendiente']);
+        // Con profesional asignado se SOLICITA (O-4, 05 §6)
+        $solicitud['puede_solicitar_reprogramacion'] = $solicitud['estado_codigo'] === 'aceptada';
         $solicitud['historial_estados'] = $this->solicitudModel->getHistorialEstados($solicitudId);
 
         return [
@@ -508,7 +510,7 @@ class SolicitudService
             $this->solicitudModel->beginTransaction();
 
             $stmt = $db->prepare(
-                "SELECT id, codigo, estado_id, especialidad_id, modalidad_id, fecha_solicitud, hora_inicio
+                "SELECT id, codigo, estado_id, especialidad_id, modalidad_id, fecha_solicitud, hora_inicio, veces_reprogramada
                  FROM solicitudes
                  WHERE id = :id AND paciente_id = :pid
                  FOR UPDATE"
@@ -532,6 +534,13 @@ class SolicitudService
                 ];
             }
 
+            // Tope antiabuso (O-4, 05 §6)
+            $tope = (new \App\Services\ConfigService())->getInt('reprogramacion_tope', 3);
+            if ((int)$solicitud['veces_reprogramada'] >= $tope) {
+                $this->solicitudModel->rollBack();
+                return ['success' => false, 'message' => "Alcanzaste el máximo de {$tope} reprogramaciones. Comunícate con la coordinación para gestionar el cambio.", 'data' => null, 'errors' => ['code' => 'RESCHEDULE_LIMIT']];
+            }
+
             // Validar contra los slots reales de disponibilidad
             $availability = new \App\Services\AvailabilityService();
             $slots = $availability->getSlotsDisponibles($fecha, (int)$solicitud['especialidad_id'], (int)$solicitud['modalidad_id']);
@@ -552,7 +561,8 @@ class SolicitudService
 
             $upd = $db->prepare(
                 "UPDATE solicitudes
-                 SET fecha_solicitud = :fecha, hora_inicio = :hi, hora_fin = :hf
+                 SET fecha_solicitud = :fecha, hora_inicio = :hi, hora_fin = :hf,
+                     veces_reprogramada = veces_reprogramada + 1
                  WHERE id = :id"
             );
             $upd->execute([

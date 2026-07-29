@@ -93,6 +93,7 @@ class NotificacionPreferenciaService
         'profesional_suspendido'  => 'documentos',
         'liquidacion_generada'    => 'operativo',
         'encuesta_disponible'     => 'operativo',
+        'reprogramacion_por_resolver' => 'operativo',
         'noshow_reportado'        => 'operativo',
         'noshow_resuelto'         => 'operativo',
         'sla_advertencia'         => 'operativo',
