@@ -177,11 +177,32 @@ class CoordinadorController extends Controller
             $candidatos = $this->mcaiService->getRecommendedCandidates($id);
         }
 
+        // P-2: aseguramiento declarado del paciente (solo vigentes) +
+        // capacidad de marcarlo verificado (insurances.verify)
+        $aseguramiento = new \App\Services\AseguramientoService();
+        $pacienteId = (int)\Core\Database::getInstance()
+            ->query("SELECT paciente_id FROM solicitudes WHERE id = " . $id)->fetchColumn();
+        $afiliaciones = $pacienteId ? $aseguramiento->afiliaciones($pacienteId, true) : [];
+
         $this->view('coordinador/asignar', [
-            'solicitud_id' => $id,
-            'candidatos'   => $candidatos,
-            'propuesta'    => $propuesta,
+            'solicitud_id'    => $id,
+            'candidatos'      => $candidatos,
+            'propuesta'       => $propuesta,
+            'afiliaciones'    => $afiliaciones,
+            'puede_verificar' => (new \App\Services\AuthorizationService())->can((int)$usuario['id'], 'insurances.verify'),
         ], 'main');
+    }
+
+    /**
+     * POST coordinador/aseguramiento/verificar — P-2
+     */
+    public function postVerificarAseguramiento(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $res = (new \App\Services\AseguramientoService())
+            ->verificar((int)($_POST['afiliacion_id'] ?? 0), (int)$usuario['id']);
+        $this->flash($res['success'] ? 'success' : 'error', $res['message']);
+        $this->redirect('coordinador/asignar?id=' . (int)($_POST['solicitud_id'] ?? 0));
     }
 
     public function validarPago(): void

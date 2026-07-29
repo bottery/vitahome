@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use Core\Controller;
 use Core\Session;
+use App\Services\AseguramientoService;
 use App\Services\PerfilPacienteService;
 
 /**
@@ -44,6 +45,9 @@ class PerfilController extends Controller
             return;
         }
 
+        $aseguramiento = new AseguramientoService();
+        $pacienteId = $aseguramiento->pacienteIdDeUsuario((int)$usuario['id']);
+
         $this->view('paciente/perfil', [
             'title'         => 'Mi Perfil',
             'perfil'        => $data['perfil'],
@@ -51,6 +55,8 @@ class PerfilController extends Controller
             'direcciones'   => $data['direcciones'],
             'ciudades'      => $data['ciudades'],
             'contactos'     => $data['contactos'] ?? [],
+            'afiliaciones'  => $pacienteId ? $aseguramiento->afiliaciones($pacienteId) : [],
+            'aseguradoras'  => $aseguramiento->catalogo(),
             'breadcrumb'    => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
                 ['label' => 'Mi Perfil']
@@ -151,6 +157,39 @@ class PerfilController extends Controller
     {
         $usuario = Session::getUser();
         $result = $this->perfilService->contactoPrincipal((int)$usuario['id'], (int)($_POST['id'] ?? 0));
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    // ================================================================
+    // Aseguramiento declarativo (P-2)
+    // ================================================================
+
+    public function postAseguramientoDeclarar(): void
+    {
+        $usuario = Session::getUser();
+        $servicio = new AseguramientoService();
+        $pacienteId = $servicio->pacienteIdDeUsuario((int)$usuario['id']);
+
+        $result = $pacienteId
+            ? $servicio->declarar($pacienteId, (int)($_POST['aseguradora_id'] ?? 0),
+                (string)($_POST['numero_afiliacion'] ?? ''), (int)$usuario['id'])
+            : ['success' => false, 'message' => 'No se encontró tu perfil de paciente.'];
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    public function postAseguramientoRetirar(): void
+    {
+        $usuario = Session::getUser();
+        $servicio = new AseguramientoService();
+        $pacienteId = $servicio->pacienteIdDeUsuario((int)$usuario['id']);
+
+        $result = $pacienteId
+            ? $servicio->retirar($pacienteId, (int)($_POST['id'] ?? 0), (int)$usuario['id'])
+            : ['success' => false, 'message' => 'No se encontró tu perfil de paciente.'];
+
         $this->flash($result['success'] ? 'success' : 'error', $result['message']);
         $this->redirect('paciente/perfil');
     }

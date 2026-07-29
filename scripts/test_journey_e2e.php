@@ -899,6 +899,74 @@ check('admin gestiona retención y dispara verificaciones',
     $authz->can($USUARIO_ADMIN, 'compliance.manage_retention') && $authz->can($USUARIO_ADMIN, 'compliance.run_checks'));
 
 // ------------------------------------------------------------------
+// 14. P-2 — Aseguramiento declarativo
+// ------------------------------------------------------------------
+echo "\n14. P-2: aseguramiento declarativo\n";
+$asegSrv = new \App\Services\AseguramientoService();
+$PACIENTE_ID = 1; // María García López (usuario 2)
+
+// Estado limpio para re-ejecución
+$pdo->exec("DELETE FROM paciente_aseguramiento WHERE paciente_id = $PACIENTE_ID");
+
+$catalogo = $asegSrv->catalogo();
+check('catálogo de aseguradoras sembrado (EPS + prepagada + seguro)',
+    count($catalogo['eps'] ?? []) >= 8 && count($catalogo['prepagada'] ?? []) >= 3
+    && count($catalogo['seguro_particular'] ?? []) >= 3);
+
+// Declarar EPS → nace vigente y SIN verificar
+$epsSura = null;
+foreach ($catalogo['eps'] as $a) { if ($a['nombre'] === 'EPS Sura') { $epsSura = (int)$a['id']; } }
+$r = $asegSrv->declarar($PACIENTE_ID, $epsSura, 'AF-123456', $USUARIO_PACIENTE);
+check('declarar EPS → afiliación vigente sin verificar', $r['success'], $r['message'] ?? '');
+$af1 = (int)$r['data']['afiliacion_id'];
+$fila = $pdo->query("SELECT * FROM paciente_aseguramiento WHERE id = $af1")->fetch();
+check('afiliación declarada: verificado=0 y vigente_hasta NULL',
+    (int)$fila['verificado'] === 0 && $fila['vigente_hasta'] === null && $fila['tipo'] === 'eps');
+
+// Declarar OTRA EPS → la anterior pasa al historial (una vigente por tipo)
+$nuevaEps = null;
+foreach ($catalogo['eps'] as $a) { if ($a['nombre'] === 'Nueva EPS') { $nuevaEps = (int)$a['id']; } }
+$r = $asegSrv->declarar($PACIENTE_ID, $nuevaEps, 'AF-999', $USUARIO_PACIENTE);
+$af2 = (int)$r['data']['afiliacion_id'];
+$anterior = $pdo->query("SELECT vigente_hasta FROM paciente_aseguramiento WHERE id = $af1")->fetchColumn();
+check('segunda EPS → la anterior queda cerrada en el historial',
+    $r['success'] && $anterior !== null);
+
+// Prepagada simultánea → conviven dos tipos vigentes
+$prepagada = (int)$catalogo['prepagada'][0]['id'];
+$r = $asegSrv->declarar($PACIENTE_ID, $prepagada, '', $USUARIO_PACIENTE);
+$vigentes = (int)$pdo->query("SELECT COUNT(*) FROM paciente_aseguramiento
+    WHERE paciente_id = $PACIENTE_ID AND vigente_hasta IS NULL")->fetchColumn();
+check('EPS + prepagada conviven vigentes (una por tipo)', $r['success'] && $vigentes === 2);
+
+// Duplicado exacto rechazado
+$r = $asegSrv->declarar($PACIENTE_ID, $nuevaEps, 'AF-999', $USUARIO_PACIENTE);
+check('declarar la misma aseguradora vigente → rechazado', !$r['success']);
+
+// Verificación por el coordinador (insurances.verify) — no implica cobertura
+$r = $asegSrv->verificar($af2, $USUARIO_COORDINADOR);
+$fila = $pdo->query("SELECT verificado, verificado_por FROM paciente_aseguramiento WHERE id = $af2")->fetch();
+check('coordinador marca la afiliación como verificada (con actor)',
+    $r['success'] && (int)$fila['verificado'] === 1 && (int)$fila['verificado_por'] === $USUARIO_COORDINADOR);
+$r = $asegSrv->verificar($af2, $USUARIO_COORDINADOR);
+check('doble verificación rechazada', !$r['success']);
+
+// El paciente NO puede verificar (sin insurances.verify)
+$r = $asegSrv->verificar($af1, $USUARIO_PACIENTE);
+check('el paciente no puede verificar afiliaciones', !$r['success']);
+
+// Retirar → historial
+$r = $asegSrv->retirar($PACIENTE_ID, $af2, $USUARIO_PACIENTE);
+$fila = $pdo->query("SELECT vigente_hasta FROM paciente_aseguramiento WHERE id = $af2")->fetch();
+check('retirar afiliación → vigente_hasta hoy (historial, no borrado)',
+    $r['success'] && $fila['vigente_hasta'] !== null);
+
+// El profesional sigue con vista restringida: sin permisos de aseguramiento
+check('profesional sin acceso al aseguramiento (02 §5 vista restringida)',
+    !$authz->can($USUARIO_PROFESIONAL, 'insurances.verify')
+    && !$authz->can($USUARIO_PROFESIONAL, 'insurances.manage_own'));
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

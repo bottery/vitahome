@@ -72,12 +72,12 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ (detalle en el registro
-de cambios v2.2–v2.19 más abajo). Los dominios clínico (C-1…C-5), financiero
-(F-1…F-4) y de operaciones (O-1…O-5) están completos en su tramo
+→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ (detalle en el
+registro de cambios v2.2–v2.20 más abajo). Los dominios clínico (C-1…C-5),
+financiero (F-1…F-4) y de operaciones (O-1…O-5) están completos en su tramo
 implementable; Compliance tiene retención e integridad operando. Siguientes
-fases candidatas: P-2 (aseguramiento declarativo), TM-1 (telemedicina tras
-feature flag), CO-3 (registro de riesgos + políticas versionadas).
+fases candidatas: TM-1 (telemedicina tras feature flag), P-3 (estados del
+paciente + consentimientos generales), CO-3 (riesgos + políticas versionadas).
 
 ### Motores automáticos (bus de eventos)
 
@@ -136,6 +136,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/026_dispatch_d2.sql
    mysql -u root vitahome_db < database/migrations/027_compliance_co1.sql
    mysql -u root vitahome_db < database/migrations/028_compliance_co2.sql
+   mysql -u root vitahome_db < database/migrations/029_aseguramiento_p2.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -342,7 +343,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **130 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **141 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -699,6 +700,24 @@ por fase.
   `run_checks` solo Admin). E2E ampliado a **130 checks** — incluye alterar
   una historia firmada y ver al verificador detectarla, y borrar una fila de
   auditoría y ver el hueco.
+
+### 🏥 v2.20 — Fase P-2: aseguramiento declarativo
+- **Catálogo `aseguradoras`** (migración 029) con el mercado colombiano
+  sembrado: 9 EPS, 4 prepagadas y 4 seguros particulares, administrable con
+  `catalogs.manage`.
+- **`paciente_aseguramiento`**: el paciente **declara** sus afiliaciones
+  desde "Mi Aseguramiento" en su perfil — una vigente por tipo (declarar
+  otra del mismo tipo cierra la anterior **al historial**, nunca se borra),
+  y EPS + prepagada + seguro pueden convivir. Retirar también es histórico.
+- **Declarativo por diseño (02 §9.6)**: registrar NO implica cobertura — la
+  validación real es del futuro Insurance Platform. El coordinador ve el
+  aseguramiento vigente en la pantalla de asignación y puede **marcarlo
+  verificado** (`insurances.verify`, vio el soporte), con actor y fecha.
+- **Mínimo privilegio**: el profesional no recibe ningún permiso de
+  aseguramiento (02 §5 — vista restringida solo con lo necesario para
+  atender). Permisos nuevos: `insurances.manage_own` (paciente) e
+  `insurances.verify` (coordinador/admin). Toda acción queda auditada.
+  E2E ampliado a **141 checks**.
 
 ---
 

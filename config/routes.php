@@ -133,6 +133,11 @@ return [
 
     'get:paciente/perfil'                  => ['PerfilController', 'index', 'GET', ['auth', 'paciente']],
     'post:paciente/perfil/actualizar'      => ['PerfilController', 'postActualizar', 'POST', ['auth', 'paciente', 'csrf']],
+
+    // Aseguramiento declarativo P-2 (02 §4): declarar no implica cobertura
+    'post:paciente/perfil/aseguramiento'         => ['PerfilController', 'postAseguramientoDeclarar', 'POST', ['auth', 'can:insurances.manage_own', 'csrf']],
+    'post:paciente/perfil/aseguramiento/retirar' => ['PerfilController', 'postAseguramientoRetirar', 'POST', ['auth', 'can:insurances.manage_own', 'csrf']],
+    'post:coordinador/aseguramiento/verificar'   => ['CoordinadorController', 'postVerificarAseguramiento', 'POST', ['auth', 'can:insurances.verify', 'csrf']],
     'post:paciente/beneficiarios/crear'    => ['PerfilController', 'postBeneficiarioCrear', 'POST', ['auth', 'paciente', 'csrf']],
     'post:paciente/beneficiarios/toggle'   => ['PerfilController', 'postBeneficiarioToggle', 'POST', ['auth', 'paciente', 'csrf']],
     'post:paciente/direcciones/crear'      => ['PerfilController', 'postDireccionCrear', 'POST', ['auth', 'paciente', 'csrf']],

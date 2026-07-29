@@ -51,8 +51,51 @@ $_csrf        = $_csrf ?? ''; // Si estuviera disponible
                 basándose en proximidad, especialidad y disponibilidad.
             </p>
         </div>
-        <!-- Nota: El backend en este sprint solo envía solicitud_id. 
+        <!-- Nota: El backend en este sprint solo envía solicitud_id.
              La data del paciente/servicio debe ser inyectada aquí en futuros sprints. -->
+
+        <?php
+        // P-2: aseguramiento declarado del paciente (vigente)
+        $afiliaciones = $afiliaciones ?? [];
+        $puede_verificar = $puede_verificar ?? false;
+        $tiposAseg = \App\Services\AseguramientoService::TIPOS;
+        ?>
+        <div class="mt-4">
+            <h3 class="font-semibold mb-2 d-flex items-center gap-2">
+                <?= \Core\View::component('icon', ['name' => 'shield', 'size' => 16]) ?>
+                Aseguramiento declarado
+            </h3>
+            <?php if (empty($afiliaciones)): ?>
+                <p class="text-sm text-muted">El paciente no ha declarado EPS, prepagada ni seguro.</p>
+            <?php else: ?>
+                <div class="d-flex gap-3 flex-wrap">
+                    <?php foreach ($afiliaciones as $af): ?>
+                    <div class="card p-3 d-flex items-center gap-3">
+                        <div>
+                            <div class="font-medium text-sm"><?= \Core\View::e($af['aseguradora']) ?></div>
+                            <div class="text-xs text-muted">
+                                <?= \Core\View::e($tiposAseg[$af['tipo']] ?? $af['tipo']) ?>
+                                <?= $af['numero_afiliacion'] ? ' · Nº ' . \Core\View::e($af['numero_afiliacion']) : '' ?>
+                            </div>
+                        </div>
+                        <?php if ((int)$af['verificado'] === 1): ?>
+                            <span class="badge badge--success" title="Verificada por <?= \Core\View::e($af['verificador'] ?? '') ?> — no implica cobertura">Verificada</span>
+                        <?php elseif ($puede_verificar): ?>
+                            <form method="POST" action="<?= \Core\View::url('coordinador/aseguramiento/verificar') ?>">
+                                <?= \Core\Csrf::tokenField() ?>
+                                <input type="hidden" name="afiliacion_id" value="<?= (int)$af['id'] ?>">
+                                <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud_id ?>">
+                                <button type="submit" class="btn btn--outline-primary btn--sm" title="Marca que viste el soporte — no implica cobertura">Marcar verificada</button>
+                            </form>
+                        <?php else: ?>
+                            <span class="badge badge--info">Declarada</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <p class="text-xs text-muted mt-2">Declarativo (02 §9.6): verificar registra que viste el soporte, no valida cobertura.</p>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 

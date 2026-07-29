@@ -397,6 +397,94 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
             </form>
         </details>
     </div>
+
+    <!-- ==========================================
+         MI ASEGURAMIENTO (P-2)
+         ========================================== -->
+    <?php
+    $afiliaciones = $afiliaciones ?? [];
+    $aseguradoras = $aseguradoras ?? [];
+    $tiposAseg = \App\Services\AseguramientoService::TIPOS;
+    ?>
+    <div class="panel p-6 mt-6">
+        <h2 class="text-xl font-semibold text-primary mb-1">Mi Aseguramiento</h2>
+        <p class="text-muted text-sm mb-4">Declara tu EPS, medicina prepagada o seguro particular. Registrarlo no implica cobertura del servicio: es información para tu atención.</p>
+
+        <?php if (empty($afiliaciones)): ?>
+            <div class="alert alert--info mb-4">
+                Aún no has declarado ninguna afiliación.
+            </div>
+        <?php else: ?>
+            <div class="table-responsive mb-4">
+                <table class="perfil-table">
+                    <thead>
+                        <tr><th>Aseguradora</th><th>Tipo</th><th>Nº afiliación</th><th>Vigencia</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($afiliaciones as $af): ?>
+                        <?php $vigente = $af['vigente_hasta'] === null; ?>
+                        <tr<?= $vigente ? '' : ' style="opacity:.6;"' ?>>
+                            <td><?= \Core\View::e($af['aseguradora']) ?></td>
+                            <td><?= \Core\View::e($tiposAseg[$af['tipo']] ?? $af['tipo']) ?></td>
+                            <td><?= \Core\View::e($af['numero_afiliacion'] ?? '—') ?></td>
+                            <td class="text-sm">
+                                <?= \Core\View::e($af['vigente_desde']) ?>
+                                <?= $vigente ? '' : ' → ' . \Core\View::e($af['vigente_hasta']) ?>
+                            </td>
+                            <td>
+                                <?php if (!$vigente): ?>
+                                    <span class="badge badge--muted">Historial</span>
+                                <?php elseif ((int)$af['verificado'] === 1): ?>
+                                    <span class="badge badge--success">Verificada</span>
+                                <?php else: ?>
+                                    <span class="badge badge--info">Declarada</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-right">
+                                <?php if ($vigente): ?>
+                                    <form method="POST" action="<?= \Core\View::url('paciente/perfil/aseguramiento/retirar') ?>" style="display:inline;"
+                                          onsubmit="return confirm('¿Retirar esta afiliación? Quedará en tu historial.');">
+                                        <?= \Core\View::csrf() ?>
+                                        <input type="hidden" name="id" value="<?= (int)$af['id'] ?>">
+                                        <button type="submit" class="btn btn--outline-error btn--sm">Retirar</button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <details>
+            <summary class="btn btn--secondary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Declarar afiliación</summary>
+            <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/perfil/aseguramiento') ?>">
+                <?= \Core\View::csrf() ?>
+                <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Aseguradora</label>
+                        <select class="form-select" name="aseguradora_id" required>
+                            <option value="">Selecciona…</option>
+                            <?php foreach ($aseguradoras as $tipo => $lista): ?>
+                                <optgroup label="<?= \Core\View::e($tiposAseg[$tipo] ?? $tipo) ?>">
+                                    <?php foreach ($lista as $a): ?>
+                                        <option value="<?= (int)$a['id'] ?>"><?= \Core\View::e($a['nombre']) ?></option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Número de afiliación</label>
+                        <input class="form-input" type="text" name="numero_afiliacion" maxlength="50" placeholder="Opcional">
+                    </div>
+                </div>
+                <p class="text-muted text-xs mt-2">Si ya tienes una afiliación vigente del mismo tipo, la nueva la reemplaza y la anterior queda en tu historial.</p>
+                <button type="submit" class="btn btn--primary mt-3">Declarar</button>
+            </form>
+        </details>
+    </div>
 </div>
 
 <style>
