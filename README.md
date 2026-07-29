@@ -73,12 +73,13 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
 → `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ → `TM-1` ✅
-(detalle en el registro de cambios v2.2–v2.21 más abajo). Los dominios clínico
-(C-1…C-5), financiero (F-1…F-4) y de operaciones (O-1…O-5) están completos en
-su tramo implementable; Compliance tiene retención e integridad operando y la
-telemedicina abre el dominio 07 tras su feature flag. Siguientes fases
-candidatas: LB-1 (laboratorio ciclo manual), P-3 (estados del paciente +
-consentimientos generales), CO-3 (riesgos + políticas versionadas).
+→ `LB-1` ✅ (detalle en el registro de cambios v2.2–v2.22 más abajo). Los
+dominios clínico (C-1…C-5), financiero (F-1…F-4) y de operaciones (O-1…O-5)
+están completos en su tramo implementable; Compliance tiene retención e
+integridad operando y el dominio 07 ya corre telemedicina y laboratorio tras
+sus feature flags. Siguientes fases candidatas: PH-1 (farmacia pedido y
+entrega), P-3 (estados del paciente + consentimientos generales), CO-3
+(riesgos + políticas versionadas).
 
 ### Motores automáticos (bus de eventos)
 
@@ -139,6 +140,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/028_compliance_co2.sql
    mysql -u root vitahome_db < database/migrations/029_aseguramiento_p2.sql
    mysql -u root vitahome_db < database/migrations/030_telemedicina_tm1.sql
+   mysql -u root vitahome_db < database/migrations/031_laboratorio_lb1.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -345,7 +347,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **156 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **171 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -746,6 +748,28 @@ por fase.
   `telemedicina.salas` las crea automáticamente el día de la cita y cancela
   las de citas caídas. Grabación OFF por defecto (TM-3). E2E ampliado a
   **156 checks**.
+
+### 🧪 v2.22 — Fase LB-1: laboratorio, ciclo manual
+- **Segundo dominio del 07 tras su flag** (`laboratory.enabled`, migración
+  031): catálogo `laboratorios` (aliados con convenio y tiempos de entrega)
+  y `ordenes_laboratorio_proceso` — la extensión **operativa** 1:1 de la
+  orden clínica tipo laboratorio (C-4).
+- **Una sola verdad clínica (04)**: abrir el proceso sincroniza la orden a
+  `programada`; cargar el resultado la ejecuta **con el adjunto clínico**
+  (reutiliza el flujo de C-4 — el proceso guarda referencias, jamás
+  contenido). Etapas obligatorias: programada → muestra tomada (código de
+  trazabilidad `MU-`) → en procesamiento → resultado disponible → revisado.
+- **La revisión del profesional emisor cierra el ciclo** — si hay que anotar
+  algo clínico el camino es la adenda (04), nunca editar el resultado. El
+  resultado notifica a paciente y profesional (`resultado_laboratorio`,
+  categoría clínica no silenciable).
+- **Tablero del coordinador** (`coordinador/laboratorio`): radar de órdenes
+  pendientes sin proceso (abrir con selector de laboratorio) + tabla de
+  procesos con acciones por etapa (muestra, procesamiento, carga de
+  resultado, cancelar con motivo — solo antes de la toma). La toma
+  domiciliaria sigue siendo una cita del motor 05 (especialidad "Laboratorio
+  Clínico") ligable por `solicitud_toma_id`. Permisos `lab.*` por rol (el
+  coordinador nunca "revisa" clínicamente). E2E ampliado a **171 checks**.
 
 ---
 

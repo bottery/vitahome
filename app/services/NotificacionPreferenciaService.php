@@ -90,6 +90,7 @@ class NotificacionPreferenciaService
         'incapacidad_lista'       => 'clinico',
         'consentimiento_pendiente' => 'clinico',
         'consentimiento_firmado'  => 'clinico',
+        'resultado_laboratorio'   => 'clinico',
         'documento_subido'        => 'documentos',
         'documento_aprobado'      => 'documentos',
         'documento_rechazado'     => 'documentos',

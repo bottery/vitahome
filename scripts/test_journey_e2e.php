@@ -302,6 +302,12 @@ $r = $ordenService->emitir($evolucionId, [
 $ordenId = (int)($r['data']['orden_id'] ?? 0);
 check('orden médica emitida con código OM- (pendiente)', $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'OM-'), $r['message'] ?? '');
 
+// Segunda orden de laboratorio: queda PENDIENTE para el ciclo LB-1 (sección 16)
+$r = $ordenService->emitir($evolucionId, [
+    'tipo' => 'laboratorio', 'detalle' => 'Perfil lipídico completo', 'justificacion' => 'Control metabólico',
+], $USUARIO_PROFESIONAL);
+$ordenIdLB1 = (int)($r['data']['orden_id'] ?? 0);
+
 $incapacidadService = new \App\Services\IncapacidadService();
 $r = $incapacidadService->emitir($evolucionId, [
     'tipo' => 'ambulatoria', 'fecha_inicio' => date('Y-m-d'), 'dias' => 3,
@@ -1065,6 +1071,87 @@ $pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'telemedicine.enab
 
 // Limpieza del mini-journey TM
 $pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $solTM");
+
+// ------------------------------------------------------------------
+// 16. LB-1 — Laboratorio: ciclo manual
+// ------------------------------------------------------------------
+echo "\n16. LB-1: laboratorio (ciclo manual)\n";
+$labSrv = new \App\Services\LaboratorioService();
+check('flag laboratory.enabled activo y catálogo de laboratorios sembrado',
+    $labSrv->habilitado() && count($labSrv->laboratorios()) >= 3);
+
+$labId = (int)$labSrv->laboratorios()[0]['id'];
+
+// Flag apagado → dominio apagado
+$pdo->exec("UPDATE feature_flags SET activo = 0 WHERE clave = 'laboratory.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+$r = $labSrv->abrirProceso($ordenIdLB1, $labId, $USUARIO_COORDINADOR);
+check('flag apagado → el laboratorio se apaga (FLAG_OFF)', ($r['errors']['code'] ?? '') === 'FLAG_OFF');
+$pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'laboratory.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+
+// Solo órdenes tipo laboratorio pendientes; radar la muestra
+$radarLab = array_filter($labSrv->ordenesSinProceso(), fn($o) => (int)$o['id'] === $ordenIdLB1);
+check('radar del coordinador: orden de laboratorio pendiente sin proceso', count($radarLab) === 1);
+$r = $labSrv->abrirProceso($ordenId, $labId, $USUARIO_COORDINADOR);
+check('una orden ya ejecutada (C-4) no abre proceso', !$r['success']);
+
+// Abrir proceso → LAB- y la orden clínica sincroniza a 'programada' (04)
+$r = $labSrv->abrirProceso($ordenIdLB1, $labId, $USUARIO_COORDINADOR);
+$procesoLab = (int)($r['data']['proceso_id'] ?? 0);
+check('proceso LAB- abierto y orden clínica → programada (una sola verdad, 04)',
+    $r['success'] && str_starts_with((string)$r['data']['codigo'], 'LAB-')
+    && (string)$pdo->query("SELECT estado FROM ordenes_medicas WHERE id = $ordenIdLB1")->fetchColumn() === 'programada',
+    $r['message'] ?? '');
+$r = $labSrv->abrirProceso($ordenIdLB1, $labId, $USUARIO_COORDINADOR);
+check('segundo proceso para la misma orden → rechazado (1:1)', !$r['success']);
+
+// Resultado antes de tiempo → rechazado (etapas obligatorias)
+$archivoLab = ['name' => 'resultado.png', 'type' => 'image/png', 'tmp_name' => $tmpComprobante, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmpComprobante)];
+$r = $labSrv->cargarResultado($procesoLab, $archivoLab, $USUARIO_COORDINADOR);
+check('cargar resultado sin muestra tomada → rechazado (etapas en orden)', !$r['success']);
+
+// Muestra tomada → trazabilidad MU-; luego procesamiento
+$r = $labSrv->marcarMuestraTomada($procesoLab, $USUARIO_COORDINADOR);
+$muestra = (string)$pdo->query("SELECT codigo_muestra FROM ordenes_laboratorio_proceso WHERE id = $procesoLab")->fetchColumn();
+check('muestra tomada → código de trazabilidad MU-', $r['success'] && str_starts_with($muestra, 'MU-'));
+$r = $labSrv->marcarEnProcesamiento($procesoLab, $USUARIO_COORDINADOR);
+check('muestra → en procesamiento', $r['success']);
+
+// Resultado: entra como ADJUNTO CLÍNICO y ejecuta la orden (04) + notifica
+$tmpLab = tempnam(sys_get_temp_dir(), 'vh_lab');
+copy($tmpComprobante, $tmpLab);
+$archivoLab['tmp_name'] = $tmpLab;
+$notifAntes = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'resultado_laboratorio'")->fetchColumn();
+$r = $labSrv->cargarResultado($procesoLab, $archivoLab, $USUARIO_COORDINADOR);
+$filaLab = $pdo->query("SELECT p.estado, p.resultado_adjunto_id, om.estado AS orden_estado, om.resultado_adjunto_id AS orden_adj
+    FROM ordenes_laboratorio_proceso p JOIN ordenes_medicas om ON p.orden_medica_id = om.id WHERE p.id = $procesoLab")->fetch();
+check('resultado cargado → proceso resultado_disponible + orden ejecutada con adjunto clínico',
+    $r['success'] && $filaLab['estado'] === 'resultado_disponible'
+    && $filaLab['orden_estado'] === 'ejecutada'
+    && (int)$filaLab['resultado_adjunto_id'] > 0
+    && (int)$filaLab['resultado_adjunto_id'] === (int)$filaLab['orden_adj'], $r['message'] ?? '');
+$notifDespues = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'resultado_laboratorio'")->fetchColumn();
+check('resultado notificado a paciente Y profesional', $notifDespues - $notifAntes === 2);
+
+// Revisión: SOLO el profesional emisor cierra el ciclo
+$r = $labSrv->marcarRevisado($procesoLab, $USUARIO_COORDINADOR);
+check('el coordinador no puede marcar revisado (solo el emisor)', !$r['success']);
+$r = $labSrv->marcarRevisado($procesoLab, $USUARIO_PROFESIONAL);
+$filaLab = $pdo->query("SELECT estado, resultado_revisado_por FROM ordenes_laboratorio_proceso WHERE id = $procesoLab")->fetch();
+check('el profesional emisor revisa → ciclo cerrado (revisado)',
+    $r['success'] && $filaLab['estado'] === 'revisado' && (int)$filaLab['resultado_revisado_por'] === $USUARIO_PROFESIONAL);
+
+// La historia no se reescribe: revisado no se cancela
+$r = $labSrv->cancelar($procesoLab, $USUARIO_COORDINADOR, 'Intento de cancelación tardía');
+check('un proceso revisado ya no se cancela', !$r['success']);
+
+// RBAC: paciente sin upload; profesional ve resultados
+check('RBAC laboratorio: paciente sin upload, coordinador sin revisar clínicamente',
+    !$authz->can($USUARIO_PACIENTE, 'lab.upload_result')
+    && $authz->can($USUARIO_PACIENTE, 'lab.download_results_own')
+    && $authz->can($USUARIO_PROFESIONAL, 'lab.view_results')
+    && !$authz->can($USUARIO_COORDINADOR, 'lab.view_results'));
 
 // ------------------------------------------------------------------
 echo "\n=========================================================\n";

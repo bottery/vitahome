@@ -105,6 +105,15 @@ return [
     'post:coordinador/telemedicina/crear'  => ['TelemedicinaController', 'crearSala', 'POST', ['auth', 'can:telemedicine.monitor', 'csrf']],
     'post:coordinador/telemedicina/fallida' => ['TelemedicinaController', 'marcarFallida', 'POST', ['auth', 'can:telemedicine.resolve_incidents', 'csrf']],
 
+    // Laboratorio LB-1: ciclo manual tras feature flag (07 §3)
+    'get:coordinador/laboratorio'             => ['LaboratorioController', 'tablero', 'GET', ['auth', 'can:lab.track']],
+    'post:coordinador/laboratorio/abrir'      => ['LaboratorioController', 'abrir', 'POST', ['auth', 'can:lab.schedule_sample', 'csrf']],
+    'post:coordinador/laboratorio/muestra'    => ['LaboratorioController', 'muestra', 'POST', ['auth', 'can:lab.track', 'csrf']],
+    'post:coordinador/laboratorio/procesando' => ['LaboratorioController', 'procesando', 'POST', ['auth', 'can:lab.track', 'csrf']],
+    'post:coordinador/laboratorio/resultado'  => ['LaboratorioController', 'resultado', 'POST', ['auth', 'can:lab.upload_result', 'csrf']],
+    'post:coordinador/laboratorio/cancelar'   => ['LaboratorioController', 'cancelar', 'POST', ['auth', 'can:lab.resolve_incidents', 'csrf']],
+    'post:profesional/laboratorio/revisar'    => ['LaboratorioController', 'revisar', 'POST', ['auth', 'can:lab.view_results', 'csrf']],
+
     // Compliance CO-2: motor de retención + verificador de integridad (09 §4)
     'get:auditoria/retencion'           => ['ComplianceController', 'retencion', 'GET', ['auth', 'can:compliance.view_retention']],
     'post:auditoria/retencion/guardar'  => ['ComplianceController', 'postRetencion', 'POST', ['auth', 'can:compliance.manage_retention', 'csrf']],

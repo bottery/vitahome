@@ -51,6 +51,7 @@ class NotificationService
         'orden_cancelada'         => 'alta',
         'reprogramacion_por_resolver' => 'alta',
         'incapacidad_lista'       => 'alta',
+        'resultado_laboratorio'   => 'alta',
         'consentimiento_pendiente' => 'alta',
         'encuesta_disponible'     => 'baja',
         'documento_subido'        => 'baja',
