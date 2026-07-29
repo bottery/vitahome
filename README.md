@@ -73,16 +73,16 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
 → `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ → `TM-1` ✅
-→ `LB-1` ✅ → `PH-1` ✅ (detalle en el registro de cambios v2.2–v2.23 más
-abajo). Los dominios clínico (C-1…C-5), financiero (F-1…F-4) y de operaciones
-(O-1…O-5) están completos en su tramo implementable; Compliance tiene
-retención e integridad operando y el **dominio 07 está completo en nivel 1**
-(telemedicina + laboratorio + farmacia). **Lanzamiento por etapas**: el trío
-complementario está construido pero APAGADO por defecto — se enciende por
+→ `LB-1` ✅ → `PH-1` ✅ → `P-3` ✅ (detalle en el registro de cambios
+v2.2–v2.24 más abajo). Los dominios clínico (C-1…C-5), financiero (F-1…F-4) y
+de operaciones (O-1…O-5) están completos en su tramo implementable; Compliance
+tiene retención e integridad operando y el **dominio 07 está completo en nivel
+1** (telemedicina + laboratorio + farmacia). **Lanzamiento por etapas**: el
+trío complementario está construido pero APAGADO por defecto — se enciende por
 servicio desde Admin → Feature Flags cuando el negocio lo lance (primero lo
-médico, luego lo complementario). Siguientes fases candidatas: P-3 (estados
-del paciente + consentimientos generales), CO-3 (riesgos + políticas
-versionadas), I-2 (estados de cuenta + sesiones).
+médico, luego lo complementario). Siguientes fases candidatas: P-4 (familiares
+autorizados + fusión de duplicados), CO-3 (riesgos + políticas versionadas),
+I-2 (estados de cuenta + sesiones).
 
 ### Motores automáticos (bus de eventos)
 
@@ -145,6 +145,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/030_telemedicina_tm1.sql
    mysql -u root vitahome_db < database/migrations/031_laboratorio_lb1.sql
    mysql -u root vitahome_db < database/migrations/032_farmacia_ph1.sql
+   mysql -u root vitahome_db < database/migrations/033_paciente_p3.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -351,7 +352,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **185 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **200 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -798,6 +799,28 @@ por fase.
   encender farmacia la hace aparecer para el coordinador, apagarla la
   desaparece. Tablero `coordinador/farmacia` con acciones por etapa.
   E2E ampliado a **185 checks**.
+
+### 🧾 v2.24 — Fase P-3: estados del paciente + consentimientos generales
+- **Estado ADMINISTRATIVO del paciente** (migración 033, 02 §6) —
+  independiente del estado de la cuenta: `pacientes.estado`
+  (activo/suspendido/eliminado) con motivo, actor y fecha. **Suspendido no
+  crea solicitudes nuevas** (compuerta `PATIENT_SUSPENDED` en el servicio)
+  pero sigue viendo su historial; la **eliminación es lógica y exclusiva del
+  admin** (`patients.delete`, crítico) — historia clínica y trazas
+  intocables. Gestión desde el detalle de usuario del admin, siempre con
+  motivo y auditada.
+- **Consentimientos generales versionados** (02 §3): términos, tratamiento
+  de datos (obligatorios) y comunicaciones (opcional, retirable) en
+  `plantillas_consentimiento_general` + `consentimientos_generales` —
+  **inmutables**: aceptar es un INSERT con versión, IP y canal; nueva
+  versión = nuevo registro. El checkbox histórico del registro **se
+  formaliza** (backfill v1 + registro real en el alta) y publicar una nueva
+  versión (`consents.manage_versions`, crítico) exige **re-aceptación en el
+  siguiente ingreso**: compuerta al login que lleva a la pantalla
+  "Actualizamos nuestros términos" antes de continuar.
+- El **inventario de Compliance (CO-1) ahora incluye los generales** —
+  la deuda anotada en v2.18 queda saldada: versiones, aceptaciones y
+  vigencia por tipo junto a los clínicos C-5. E2E ampliado a **200 checks**.
 
 ---
 

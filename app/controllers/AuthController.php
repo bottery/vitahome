@@ -119,6 +119,17 @@ class AuthController extends Controller
 
         // 5. Evaluar resultado
         if ($result['success']) {
+            // P-3 (02 §9.8): un cambio de versión de términos/datos exige
+            // re-aceptación en el siguiente ingreso — compuerta aquí
+            $usuarioActual = \Core\Session::getUser();
+            if ($usuarioActual && (int)($usuarioActual['rol_id'] ?? 0) === 1) {
+                $pendientes = (new \App\Services\ConsentimientoGeneralService())
+                    ->pendientesDe((int)$usuarioActual['id']);
+                if (!empty($pendientes)) {
+                    $this->redirect('consentimientos/pendientes');
+                }
+            }
+
             $safeReturn = \Core\Session::get('safe_return_url');
             if ($safeReturn) {
                 \Core\Session::remove('safe_return_url');
@@ -316,6 +327,12 @@ class AuthController extends Controller
             $this->pacienteModel->createForUsuario($usuarioId, $pacienteData);
 
             $this->usuarioModel->commit();
+
+            // P-3 (02 §2): el checkbox del registro se formaliza — quedan
+            // registradas las versiones VIGENTES de términos y datos
+            $consentGral = new \App\Services\ConsentimientoGeneralService();
+            $consentGral->aceptar($usuarioId, 'terminos', $this->clientIp(), 'registro');
+            $consentGral->aceptar($usuarioId, 'datos_personales', $this->clientIp(), 'registro');
         } catch (\Throwable $e) {
             $this->usuarioModel->rollBack();
 

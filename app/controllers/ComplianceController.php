@@ -75,6 +75,8 @@ class ComplianceController extends Controller
             'title'      => 'Inventario de consentimientos',
             'inventario' => $this->service->inventarioConsentimientos(),
             'tipos'      => \App\Services\ConsentimientoService::TIPOS,
+            'generales'  => (new \App\Services\ConsentimientoGeneralService())->resumenCompliance(),
+            'tipos_generales' => \App\Services\ConsentimientoGeneralService::TIPOS,
         ]);
     }
 

@@ -45,6 +45,17 @@ class SolicitudService
             ];
         }
 
+        // 1b. Estado administrativo del paciente (P-3, 02 §6): un
+        // paciente suspendido no crea solicitudes nuevas
+        if (!(new PacienteEstadoService())->puedeOperar($pacienteId)) {
+            return [
+                'success' => false,
+                'message' => 'Tu perfil está suspendido administrativamente. Contacta a soporte para regularizarlo — puedes seguir consultando tu historial.',
+                'data'    => null,
+                'errors'  => ['code' => 'PATIENT_SUSPENDED']
+            ];
+        }
+
         // 2. Obtener tarifa activa para la especialidad y la modalidad
         $tarifa = $this->tarifaModel->getTarifaEstandar(
             (int) $data['especialidad_id'], 

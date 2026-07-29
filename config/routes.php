@@ -126,6 +126,11 @@ return [
     'post:coordinador/farmacia/entregar'  => ['FarmaciaController', 'entregar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
     'post:coordinador/farmacia/cancelar'  => ['FarmaciaController', 'cancelar', 'POST', ['auth', 'can:pharmacy.resolve_incidents', 'csrf']],
 
+    // P-3: consentimientos generales versionados + estado del paciente (02 §3/§6)
+    'get:consentimientos/pendientes' => ['ConsentimientoGeneralController', 'pendientes', 'GET', ['auth']],
+    'post:consentimientos/aceptar'   => ['ConsentimientoGeneralController', 'aceptar', 'POST', ['auth', 'csrf']],
+    'post:admin/pacientes/estado'    => ['AdminUsuariosController', 'postEstadoPaciente', 'POST', ['auth', 'can:patients.suspend', 'csrf']],
+
     // Compliance CO-2: motor de retención + verificador de integridad (09 §4)
     'get:auditoria/retencion'           => ['ComplianceController', 'retencion', 'GET', ['auth', 'can:compliance.view_retention']],
     'post:auditoria/retencion/guardar'  => ['ComplianceController', 'postRetencion', 'POST', ['auth', 'can:compliance.manage_retention', 'csrf']],

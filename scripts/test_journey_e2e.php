@@ -1254,6 +1254,73 @@ check('lanzamiento por etapas: trío complementario apagado por defecto (interru
     !$tmSrv->habilitado() && !$labSrv->habilitado() && !$phSrv->habilitado());
 
 // ------------------------------------------------------------------
+// 18. P-3 — Estados del paciente + consentimientos generales
+// ------------------------------------------------------------------
+echo "\n18. P-3: estados del paciente + consentimientos generales\n";
+$estadoSrv = new \App\Services\PacienteEstadoService();
+$consGralSrv = new \App\Services\ConsentimientoGeneralService();
+
+// Consentimientos generales: 3 plantillas vigentes; el backfill dejó al paciente al día
+check('plantillas generales vigentes (términos + datos obligatorios, comunicaciones opcional)',
+    count($consGralSrv->vigentes()) === 3
+    && count(array_filter($consGralSrv->vigentes(), fn($p) => (int)$p['obligatorio'] === 1)) === 2);
+check('paciente al día tras el backfill del registro histórico',
+    count($consGralSrv->pendientesDe($USUARIO_PACIENTE)) === 0);
+
+// Inmutables: re-aceptar la misma versión se rechaza
+$r = $consGralSrv->aceptar($USUARIO_PACIENTE, 'terminos', '127.0.0.1');
+check('re-aceptar la misma versión → rechazado (inmutable)', !$r['success']);
+
+// Nueva versión (permiso crítico del admin) → re-aceptación pendiente
+$r = $consGralSrv->publicarVersion('terminos', 'Términos y condiciones', str_repeat('Términos actualizados E2E. ', 5), $USUARIO_COORDINADOR);
+check('publicar versión es exclusivo del admin (permiso crítico)', !$r['success']);
+$r = $consGralSrv->publicarVersion('terminos', 'Términos y condiciones v2', str_repeat('Términos actualizados E2E. ', 5), $USUARIO_ADMIN);
+$v2 = (int)($r['data']['version'] ?? 0);
+check('nueva versión publicada → la anterior deja de estar vigente', $r['success'] && $v2 >= 2);
+$pend = $consGralSrv->pendientesDe($USUARIO_PACIENTE);
+check('cambio de versión → re-aceptación pendiente al siguiente ingreso',
+    count($pend) === 1 && $pend[0]['tipo'] === 'terminos' && (int)$pend[0]['version'] === $v2);
+
+// Aceptar v2 = NUEVO registro (historial completo, nada se sobreescribe)
+$r = $consGralSrv->aceptar($USUARIO_PACIENTE, 'terminos', '127.0.0.1', 'ingreso');
+$versionesAceptadas = (int)$pdo->query(
+    "SELECT COUNT(*) FROM consentimientos_generales WHERE usuario_id = $USUARIO_PACIENTE AND tipo = 'terminos'"
+)->fetchColumn();
+check('aceptar v2 → nuevo registro inmutable (el historial conserva ambas versiones)',
+    $r['success'] && $versionesAceptadas >= 2 && count($consGralSrv->pendientesDe($USUARIO_PACIENTE)) === 0);
+
+// Estado administrativo del paciente (02 §6)
+check('paciente nace/está activo y puede operar', $estadoSrv->puedeOperar($PACIENTE_ID));
+$r = $estadoSrv->cambiarEstado($PACIENTE_ID, 'suspendido', '', $USUARIO_COORDINADOR);
+check('suspender sin motivo → rechazado', !$r['success']);
+$r = $estadoSrv->cambiarEstado($PACIENTE_ID, 'suspendido', 'Cartera vencida (E2E)', $USUARIO_COORDINADOR);
+check('coordinador suspende con motivo → suspendido y auditado', $r['success'] && !$estadoSrv->puedeOperar($PACIENTE_ID));
+
+// Suspendido: NO crea solicitudes nuevas (compuerta en el servicio)
+$r = $solicitudService->createSolicitud($USUARIO_PACIENTE, $PACIENTE_ID, [
+    'especialidad_id' => 1, 'modalidad_id' => 1, 'direccion_id' => 1,
+    'fecha_solicitud' => $fechaTM, 'hora_inicio' => '08:00:00', 'hora_fin' => '09:00:00',
+    'motivo_consulta' => 'No debería crearse',
+], '127.0.0.1', 'E2E-Test');
+check('paciente suspendido → no crea solicitudes (PATIENT_SUSPENDED)',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'PATIENT_SUSPENDED');
+
+// El paciente no cambia su propio estado; eliminación solo admin
+$r = $estadoSrv->cambiarEstado($PACIENTE_ID, 'activo', 'Autoactivación', $USUARIO_PACIENTE);
+check('el paciente no cambia su propio estado', !$r['success']);
+$r = $estadoSrv->cambiarEstado($PACIENTE_ID, 'eliminado', 'Intento del coordinador', $USUARIO_COORDINADOR);
+check('eliminación lógica negada al coordinador (solo admin, crítico)', !$r['success']);
+
+// Reactivación con motivo → vuelve a operar
+$r = $estadoSrv->cambiarEstado($PACIENTE_ID, 'activo', 'Cartera regularizada (E2E)', $USUARIO_COORDINADOR);
+check('reactivado con motivo → vuelve a operar', $r['success'] && $estadoSrv->puedeOperar($PACIENTE_ID));
+
+// Inventario Compliance ahora incluye los generales
+$resumenGral = $consGralSrv->resumenCompliance();
+check('inventario de Compliance con generales (versiones y aceptaciones)',
+    count($resumenGral['filas']) >= 2 && ($resumenGral['vigentes']['terminos'] ?? 0) === $v2);
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

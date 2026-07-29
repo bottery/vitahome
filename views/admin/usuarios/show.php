@@ -83,6 +83,63 @@ if (\Core\Session::hasFlash('success')): ?>
             </form>
         </div>
     </div>
+
+    <?php
+    // P-3 (02 §6): estado ADMINISTRATIVO del paciente — independiente de la cuenta
+    $estado_paciente = $estado_paciente ?? null;
+    $paciente_id = $paciente_id ?? null;
+    $puede_suspender_paciente = $puede_suspender_paciente ?? false;
+    $puede_eliminar_paciente = $puede_eliminar_paciente ?? false;
+    ?>
+    <?php if ($estado_paciente && $paciente_id): ?>
+    <div class="detail-card mt-2">
+        <h2 class="detail-card-title">Estado administrativo del paciente</h2>
+        <p class="drawer-help-text">Independiente del estado de la cuenta: suspendido no crea solicitudes nuevas pero sigue viendo su historial. La eliminación es lógica (historia clínica y trazas intocables).</p>
+        <p class="text-sm mb-3">
+            Estado actual: <strong><?= \Core\View::e(\App\Services\PacienteEstadoService::ESTADOS[$estado_paciente['estado']] ?? $estado_paciente['estado']) ?></strong>
+            <?php if ($estado_paciente['estado_motivo']): ?>
+                — <?= \Core\View::e($estado_paciente['estado_motivo']) ?>
+                <span class="text-xs" style="color: var(--color-text-muted, #64748b);">(<?= \Core\View::e($estado_paciente['cambiado_por'] ?? '') ?>, <?= \Core\View::e(substr((string)$estado_paciente['estado_cambiado_en'], 0, 16)) ?>)</span>
+            <?php endif; ?>
+        </p>
+        <?php if ($estado_paciente['estado'] !== 'eliminado'): ?>
+        <div class="action-buttons">
+            <?php if ($estado_paciente['estado'] === 'activo' && $puede_suspender_paciente): ?>
+            <form method="POST" action="<?= \Core\View::url('admin/pacientes/estado') ?>"
+                  onsubmit="var m = prompt('Motivo de la suspensión administrativa:'); if (!m) return false; this.motivo.value = m; return true;">
+                <?= \Core\Csrf::tokenField() ?>
+                <input type="hidden" name="paciente_id" value="<?= (int)$paciente_id ?>">
+                <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                <input type="hidden" name="estado" value="suspendido">
+                <input type="hidden" name="motivo" value="">
+                <button type="submit" class="btn-action btn-warning">Suspender paciente</button>
+            </form>
+            <?php elseif ($estado_paciente['estado'] === 'suspendido' && $puede_suspender_paciente): ?>
+            <form method="POST" action="<?= \Core\View::url('admin/pacientes/estado') ?>"
+                  onsubmit="var m = prompt('Motivo de la reactivación:'); if (!m) return false; this.motivo.value = m; return true;">
+                <?= \Core\Csrf::tokenField() ?>
+                <input type="hidden" name="paciente_id" value="<?= (int)$paciente_id ?>">
+                <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                <input type="hidden" name="estado" value="activo">
+                <input type="hidden" name="motivo" value="">
+                <button type="submit" class="btn-action btn-success">Reactivar paciente</button>
+            </form>
+            <?php endif; ?>
+            <?php if ($puede_eliminar_paciente): ?>
+            <form method="POST" action="<?= \Core\View::url('admin/pacientes/estado') ?>"
+                  onsubmit="var m = prompt('ELIMINACIÓN LÓGICA — motivo (la historia clínica queda intacta):'); if (!m) return false; this.motivo.value = m; return confirm('¿Confirmas la eliminación lógica de este paciente?');">
+                <?= \Core\Csrf::tokenField() ?>
+                <input type="hidden" name="paciente_id" value="<?= (int)$paciente_id ?>">
+                <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                <input type="hidden" name="estado" value="eliminado">
+                <input type="hidden" name="motivo" value="">
+                <button type="submit" class="btn-action btn-danger">Eliminación lógica</button>
+            </form>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 </div>
 
 <style>

@@ -58,13 +58,48 @@ class AdminUsuariosController extends Controller
         try {
             $usuario = $this->usuariosService->getUsuarioById($id);
 
+            // P-3: estado administrativo del paciente (independiente de la cuenta)
+            $estadoPaciente = null;
+            $pacienteId = null;
+            if ((int)($usuario['rol_id'] ?? 0) === 1) {
+                $pacienteId = (int)\Core\Database::getInstance()
+                    ->query("SELECT id FROM pacientes WHERE usuario_id = {$id} LIMIT 1")->fetchColumn();
+                if ($pacienteId) {
+                    $estadoPaciente = (new \App\Services\PacienteEstadoService())->estadoDe($pacienteId);
+                }
+            }
+
+            $actor = \Core\Session::getUser();
+            $auth = new \App\Services\AuthorizationService();
+
             $this->view('admin/usuarios/show', [
-                'pageTitle' => 'Detalle de Usuario — VitaHome',
-                'usuario'   => $usuario,
+                'pageTitle'       => 'Detalle de Usuario — VitaHome',
+                'usuario'         => $usuario,
+                'paciente_id'     => $pacienteId,
+                'estado_paciente' => $estadoPaciente,
+                'puede_suspender_paciente' => $auth->can((int)$actor['id'], 'patients.suspend'),
+                'puede_eliminar_paciente'  => $auth->can((int)$actor['id'], 'patients.delete'),
             ]);
         } catch (Exception $e) {
             $this->redirectWith('admin/usuarios', 'error', $e->getMessage());
         }
+    }
+
+    /**
+     * POST admin/pacientes/estado — P-3 (02 §6): suspender/activar/
+     * eliminar lógico, siempre con motivo (validado en el servicio).
+     */
+    public function postEstadoPaciente(): void
+    {
+        $actor = \Core\Session::getUser();
+        $r = (new \App\Services\PacienteEstadoService())->cambiarEstado(
+            (int)($_POST['paciente_id'] ?? 0),
+            (string)($_POST['estado'] ?? ''),
+            (string)($_POST['motivo'] ?? ''),
+            (int)$actor['id']
+        );
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('admin/usuarios/ver?id=' . (int)($_POST['usuario_id'] ?? 0));
     }
 
     /**
