@@ -100,6 +100,7 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
     <link rel="stylesheet" href="<?= \Core\View::asset('css/utilities.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/responsive.css') ?>">
     <link rel="stylesheet" href="<?= \Core\View::asset('css/modern.css') ?>">
+    <link rel="stylesheet" href="<?= \Core\View::asset('css/appskin.css') ?>">
 
     <!-- Fuente: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -222,17 +223,9 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
     <!-- ============================================
          JAVASCRIPT
          ============================================ -->
-    <!-- Scripts Globales (Vanilla JS) -->
-    <script src="<?= \Core\View::asset('js/config.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/storage.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/eventbus.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/api.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/utils.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/toast.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/modal.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/validation.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/forms.js') ?>"></script>
-    <script src="<?= \Core\View::asset('js/notifications.js') ?>"></script>
+    <!-- Shell de la app (menú hamburguesa, sidebar). Los módulos
+         config/storage/eventbus/... del plan original nunca se
+         crearon y sus <script> daban 404 silencioso — retirados. -->
     <script src="<?= \Core\View::asset('js/app.js') ?>"></script>
 
     <!-- Scripts Modulares Específicos por Vista -->

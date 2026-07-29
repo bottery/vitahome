@@ -822,6 +822,29 @@ por fase.
   la deuda anotada en v2.18 queda saldada: versiones, aceptaciones y
   vigencia por tipo junto a los clínicos C-5. E2E ampliado a **200 checks**.
 
+### 📱 v2.25 — UI con alma de app móvil + menú hamburguesa funcional
+- **El hamburguesa por fin funciona**: el botón `#sidebar-toggle`, los
+  estados CSS (`.app__sidebar--open`, overlay, `.app--sidebar-collapsed`) y
+  el markup existían desde el MVP — pero los 9 `<script>` del plan original
+  (`js/config.js`, `js/api.js`…) **nunca se crearon** y daban 404 silencioso.
+  Nuevo `assets/js/app.js` real: en móvil abre el sidebar como overlay
+  (cierre por overlay, Escape o navegación, con `aria-expanded` y bloqueo de
+  scroll); en desktop colapsa/expande a 72px **con persistencia** en
+  localStorage. Los scripts fantasma se retiraron del layout.
+- **App Skin** (`assets/css/appskin.css`, capa final sobre el design
+  system): paleta energizada pensando en la futura app — primario
+  `#1268B3`, acento teal salud `#10B5A5`, fondo `#EEF3FA`; **sidebar oscuro
+  con degradado de marca** e items tipo píldora (activo con barra teal);
+  header translúcido con blur; tarjetas redondeadas (18px) con sombras
+  suaves; botones primarios con degradado; **bottom nav flotante estilo
+  app** (bordes 18px, elevación, indicador superior en el item activo);
+  pantalla de login con fondos radiales de marca. Sin tocar una sola vista:
+  todo por tokens y componentes del shell. Siguen vigentes las reglas v2.8
+  (cero emojis, SVG, hover sobrio).
+- Nota: `public/js/` es una carpeta legada nunca cableada (los scripts por
+  vista siguen apuntando a archivos inexistentes — la app funciona con JS
+  inline); queda anotada para limpieza futura.
+
 ---
 
 ## 🗺️ Pendientes conocidos
