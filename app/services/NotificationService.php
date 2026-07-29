@@ -42,6 +42,7 @@ class NotificationService
         'solicitud_reprogramada'  => 'alta',
         'profesional_en_camino'   => 'alta',
         'profesional_llego'       => 'alta',
+        'telemedicina_sala'       => 'alta',
         'pago_expirado'           => 'alta',
         'devolucion_requerida'    => 'alta',
         'reembolso_por_autorizar' => 'alta',

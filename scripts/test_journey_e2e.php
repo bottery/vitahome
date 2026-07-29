@@ -967,6 +967,106 @@ check('profesional sin acceso al aseguramiento (02 §5 vista restringida)',
     && !$authz->can($USUARIO_PROFESIONAL, 'insurances.manage_own'));
 
 // ------------------------------------------------------------------
+// 15. TM-1 — Telemedicina: sala gestionada tras feature flag
+// ------------------------------------------------------------------
+echo "\n15. TM-1: telemedicina (sala gestionada)\n";
+$tmSrv = new \App\Services\TelemedicinaService();
+check('flag telemedicine.enabled activo', $tmSrv->habilitado());
+
+// Mini-journey virtual: solicitud modalidad Virtual pagada y asignada
+$fechaTM = (new DateTime($fechaStr))->modify('+28 days')->format('Y-m-d');
+$slotsTM = $availability->getSlotsDisponibles($fechaTM, 1, 1);
+if (empty($slotsTM)) { $fechaTM = (new DateTime($fechaTM))->modify('+7 days')->format('Y-m-d'); $slotsTM = $availability->getSlotsDisponibles($fechaTM, 1, 1); }
+$r = $solicitudService->createSolicitud($USUARIO_PACIENTE, $PACIENTE_ID, [
+    'especialidad_id' => 1, 'modalidad_id' => 3, 'direccion_id' => 1,
+    'fecha_solicitud' => $fechaTM, 'hora_inicio' => $slotsTM[0]['hora_inicio'] . ':00', 'hora_fin' => $slotsTM[0]['hora_fin'] . ':00',
+    'motivo_consulta' => 'Teleconsulta E2E TM-1',
+], '127.0.0.1', 'E2E-Test');
+$solTM = (int)$r['data']['solicitud_id'];
+$pagoTM = (int)$r['data']['pago_id'];
+$tmpTM = tempnam(sys_get_temp_dir(), 'vh_comp');
+copy($tmpComprobante, $tmpTM);
+$checkoutService->reportarTransferencia($pagoTM, $USUARIO_PACIENTE, ['name' => 'c4.png', 'type' => 'image/png', 'tmp_name' => $tmpTM, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmpTM)], 'REF-TM-' . $solTM);
+$coordinadorService->validarPago($solTM, true, 'TM E2E', $USUARIO_COORDINADOR, '127.0.0.1');
+$coordinadorService->asignarProfesionalManual($solTM, 1, $USUARIO_COORDINADOR, '127.0.0.1');
+
+// Compuerta de consentimiento: sin firma la sala NO se crea (07 §4.5.2)
+$r = $tmSrv->crearSala($solTM, $USUARIO_COORDINADOR);
+check('sin consentimiento de telemedicina → la sala NO se crea',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'CONSENT_REQUIRED');
+
+// La cita aparece en el radar del coordinador con consentimiento pendiente
+$radar = array_values(array_filter($tmSrv->citasVirtualesSinSala($fechaTM), fn($c) => (int)$c['id'] === $solTM));
+check('radar del coordinador: cita virtual sin sala, consentimiento pendiente',
+    count($radar) === 1 && (int)$radar[0]['con_consentimiento'] === 0);
+
+// Firmar consentimiento de telemedicina (C-5) y crear la sala
+$r = $consentService->solicitar($solTM, 'telemedicina', $USUARIO_PROFESIONAL);
+$consTM = (int)$r['data']['consentimiento_id'];
+$consentService->firmar($consTM, $USUARIO_PACIENTE, null, '127.0.0.1');
+$pdo->exec("UPDATE profesionales SET enlace_consulta_virtual = 'https://meet.ejemplo.com/sala-fija-del-profesional' WHERE id = 1");
+$r = $tmSrv->crearSala($solTM, $USUARIO_COORDINADOR);
+check('con consentimiento firmado → sala TMS- creada', $r['success'], $r['message'] ?? '');
+$sesionTM = $tmSrv->porSolicitud($solTM);
+check('enlace ÚNICO por sesión (token 32 hex, jamás el enlace fijo del profesional)',
+    strlen((string)$sesionTM['enlace_token']) === 32
+    && str_contains((string)$sesionTM['sala_id'], 'vitahome-')
+    && !str_contains((string)$sesionTM['sala_id'], 'sala-fija'));
+$notifsTM = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'telemedicina_sala'
+    AND url LIKE '%id={$sesionTM['id']}'")->fetchColumn();
+check('enlaces enviados a AMBAS partes (paciente y profesional)', $notifsTM === 2);
+
+// 1:1 con la cita: segunda sala rechazada
+$r = $tmSrv->crearSala($solTM, $USUARIO_COORDINADOR);
+check('segunda sala para la misma cita → rechazada (1:1)',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'ALREADY_EXISTS');
+
+// Entradas: paciente → esperando_profesional; profesional → en_curso
+$sesionIdTM = (int)$sesionTM['id'];
+$r = $tmSrv->registrarEntrada($sesionIdTM, $USUARIO_PACIENTE, '127.0.0.1', 'E2E-Nav');
+$estadoTM = (string)$pdo->query("SELECT estado FROM sesiones_telemedicina WHERE id = $sesionIdTM")->fetchColumn();
+check('entra el paciente → esperando_profesional + conexión registrada',
+    $r['success'] && $estadoTM === 'esperando_profesional'
+    && (int)$pdo->query("SELECT COUNT(*) FROM sesion_conexiones WHERE sesion_id = $sesionIdTM AND rol_en_sesion = 'paciente' AND evento = 'entra' AND ip = '127.0.0.1'")->fetchColumn() === 1);
+$r = $tmSrv->registrarEntrada($sesionIdTM, $USUARIO_PROFESIONAL, '127.0.0.1', 'E2E-Nav');
+$estadoTM = (string)$pdo->query("SELECT estado FROM sesiones_telemedicina WHERE id = $sesionIdTM")->fetchColumn();
+check('entra el profesional → ambos presentes, sesión EN CURSO', $r['success'] && $estadoTM === 'en_curso');
+
+// El coordinador NO entra a la sala (solo monitorea metadatos)
+$r = $tmSrv->registrarEntrada($sesionIdTM, $USUARIO_COORDINADOR, '127.0.0.1', 'E2E-Nav');
+check('el coordinador no puede entrar a la sala (solo las partes)', !$r['success']);
+
+// Tablero del día: metadatos con presencia, sin contenido clínico
+$tablero = array_values(array_filter($tmSrv->tablero($fechaTM), fn($s) => (int)$s['id'] === $sesionIdTM));
+check('tablero del coordinador: sesión con presencia y conexiones (solo metadatos)',
+    count($tablero) === 1 && (int)$tablero[0]['paciente_presente'] === 1
+    && (int)$tablero[0]['conexiones'] >= 2 && !array_key_exists('enlace_token', $tablero[0]));
+
+// Finalizar (solo el profesional): NO cierra la cita — la cierra la firma (04)
+$r = $tmSrv->finalizar($sesionIdTM, $USUARIO_PACIENTE, 5);
+check('el paciente no puede finalizar la sesión (telemedicine.host)', !$r['success']);
+$estadoSolAntes = (int)$pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solTM")->fetchColumn();
+$r = $tmSrv->finalizar($sesionIdTM, $USUARIO_PROFESIONAL, 5);
+$fila = $pdo->query("SELECT estado, calidad_puntuacion FROM sesiones_telemedicina WHERE id = $sesionIdTM")->fetch();
+check('el profesional finaliza → sesión finalizada con calidad, la CITA sigue viva',
+    $r['success'] && $fila['estado'] === 'finalizada' && (int)$fila['calidad_puntuacion'] === 5
+    && (int)$pdo->query("SELECT estado_id FROM solicitudes WHERE id = $solTM")->fetchColumn() === $estadoSolAntes);
+$r = $tmSrv->marcarFallida($sesionIdTM, $USUARIO_COORDINADOR, 'Fallo de prueba tras finalizar');
+check('una sesión terminada no puede marcarse fallida', !$r['success']);
+
+// Flag apagado: telemedicina en silencio (un flag nunca salta el RBAC, pero sí apaga el dominio)
+$pdo->exec("UPDATE feature_flags SET activo = 0 WHERE clave = 'telemedicine.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+$r = $tmSrv->crearSala($solTM, $USUARIO_COORDINADOR);
+check('flag apagado → el dominio entero se apaga (FLAG_OFF)',
+    !$tmSrv->habilitado() && ($r['errors']['code'] ?? '') === 'FLAG_OFF');
+$pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'telemedicine.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+
+// Limpieza del mini-journey TM
+$pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $solTM");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

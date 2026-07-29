@@ -72,6 +72,7 @@ class NotificacionPreferenciaService
         'recordatorio_cita'       => 'citas',
         'profesional_en_camino'   => 'citas',
         'profesional_llego'       => 'citas',
+        'telemedicina_sala'       => 'citas',
         'comprobante_recibido'    => 'pagos',
         'pago_aprobado'           => 'pagos',
         'pago_en_revision'        => 'pagos',

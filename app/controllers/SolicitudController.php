@@ -250,6 +250,7 @@ class SolicitudController extends Controller
             'incapacidades' => (new \App\Services\IncapacidadService())->deSolicitud($id),
             'reprogramacion' => (new \App\Services\ReprogramacionService())->deSolicitud($id),
             'consentimientos' => (new \App\Services\ConsentimientoService())->deSolicitud($id),
+            'sesion_telemedicina' => (new \App\Services\TelemedicinaService())->porSolicitud($id),
             'motivos_cancelacion' => $result['data']['puede_cancelar']
                 ? $this->solicitudService->getMotivosCancelacionPaciente()
                 : [],

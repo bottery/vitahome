@@ -96,6 +96,15 @@ return [
     'get:auditoria/consentimientos'  => ['ComplianceController', 'consentimientos', 'GET', ['auth', 'can:compliance.view_consents']],
     'get:paciente/mi-historia/accesos' => ['ComplianceController', 'misAccesos', 'GET', ['auth', 'paciente']],
 
+    // Telemedicina TM-1: sala gestionada tras feature flag (07 §4)
+    'get:telemedicina/sesion'              => ['TelemedicinaController', 'sesion', 'GET', ['auth']],
+    'post:telemedicina/entrar'             => ['TelemedicinaController', 'entrar', 'POST', ['auth', 'csrf']],
+    'post:telemedicina/salir'              => ['TelemedicinaController', 'salir', 'POST', ['auth', 'csrf']],
+    'post:telemedicina/finalizar'          => ['TelemedicinaController', 'finalizar', 'POST', ['auth', 'can:telemedicine.host', 'csrf']],
+    'get:coordinador/telemedicina'         => ['TelemedicinaController', 'tablero', 'GET', ['auth', 'can:telemedicine.monitor']],
+    'post:coordinador/telemedicina/crear'  => ['TelemedicinaController', 'crearSala', 'POST', ['auth', 'can:telemedicine.monitor', 'csrf']],
+    'post:coordinador/telemedicina/fallida' => ['TelemedicinaController', 'marcarFallida', 'POST', ['auth', 'can:telemedicine.resolve_incidents', 'csrf']],
+
     // Compliance CO-2: motor de retención + verificador de integridad (09 §4)
     'get:auditoria/retencion'           => ['ComplianceController', 'retencion', 'GET', ['auth', 'can:compliance.view_retention']],
     'post:auditoria/retencion/guardar'  => ['ComplianceController', 'postRetencion', 'POST', ['auth', 'can:compliance.manage_retention', 'csrf']],

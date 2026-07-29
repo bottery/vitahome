@@ -112,6 +112,14 @@ function complianceCorrioHoy(string $tipo): bool
     return (int)$stmt->fetchColumn() > 0;
 }
 
+// Salas de telemedicina del día (TM-1) — gobernado por flag
+runJob('telemedicina.salas', function () use ($flags) {
+    if (!$flags->isEnabled('telemedicine.enabled')) {
+        return null;
+    }
+    return (new \App\Services\TelemedicinaService())->sincronizarSalasDelDia();
+});
+
 // Motor de retención (CO-2) — nunca toca artefactos clínicos ni de auditoría
 runJob('compliance.retencion', function () {
     if (complianceCorrioHoy('retencion')) {

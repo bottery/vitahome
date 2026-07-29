@@ -36,6 +36,7 @@ $paths = [
     'users'     => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16.5 4.9a3.5 3.5 0 0 1 0 6.2M18.5 14.9c2 .8 3 2.4 3 5.1"/>',
     'money'     => '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 10v.01M18 15v.01"/>',
     'logout'    => '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+    'video'     => '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10.5 6-3.5v10l-6-3.5"/>',
 
     // ── Estados y feedback ──────────────────────
     'check'          => '<path d="m4.5 12.5 5 5L19.5 7"/>',

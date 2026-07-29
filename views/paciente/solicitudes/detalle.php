@@ -220,6 +220,18 @@ $historial = $solicitud['historial_estados'] ?? [];
                     <?php endif; ?>
                 <?php endforeach; ?>
 
+                <?php $sesion_telemedicina = $sesion_telemedicina ?? null; ?>
+                <?php if ($sesion_telemedicina && !in_array($sesion_telemedicina['estado'], ['cancelada'], true)): ?>
+                    <!-- TM-1: sala de consulta virtual -->
+                    <div class="mt-3">
+                        <a href="<?= \Core\View::url('telemedicina/sesion?id=' . (int)$sesion_telemedicina['id']) ?>"
+                           class="btn btn--primary btn--block text-center">
+                            <?= \Core\View::component('icon', ['name' => 'video', 'size' => 16]) ?>
+                            Consulta virtual <?= \Core\View::e($sesion_telemedicina['codigo']) ?> — entrar a la sala
+                        </a>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (!empty($reprogPendiente)): ?>
                     <!-- O-4: petición de reprogramación en revisión -->
                     <div class="mt-3 p-3 rounded-lg d-flex gap-2" style="background: var(--gray-50); border: 1px solid var(--border-color); align-items:flex-start;">

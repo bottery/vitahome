@@ -72,12 +72,13 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ (detalle en el
-registro de cambios v2.2–v2.20 más abajo). Los dominios clínico (C-1…C-5),
-financiero (F-1…F-4) y de operaciones (O-1…O-5) están completos en su tramo
-implementable; Compliance tiene retención e integridad operando. Siguientes
-fases candidatas: TM-1 (telemedicina tras feature flag), P-3 (estados del
-paciente + consentimientos generales), CO-3 (riesgos + políticas versionadas).
+→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ → `TM-1` ✅
+(detalle en el registro de cambios v2.2–v2.21 más abajo). Los dominios clínico
+(C-1…C-5), financiero (F-1…F-4) y de operaciones (O-1…O-5) están completos en
+su tramo implementable; Compliance tiene retención e integridad operando y la
+telemedicina abre el dominio 07 tras su feature flag. Siguientes fases
+candidatas: LB-1 (laboratorio ciclo manual), P-3 (estados del paciente +
+consentimientos generales), CO-3 (riesgos + políticas versionadas).
 
 ### Motores automáticos (bus de eventos)
 
@@ -137,6 +138,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/027_compliance_co1.sql
    mysql -u root vitahome_db < database/migrations/028_compliance_co2.sql
    mysql -u root vitahome_db < database/migrations/029_aseguramiento_p2.sql
+   mysql -u root vitahome_db < database/migrations/030_telemedicina_tm1.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -343,7 +345,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **141 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **156 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -718,6 +720,32 @@ por fase.
   atender). Permisos nuevos: `insurances.manage_own` (paciente) e
   `insurances.verify` (coordinador/admin). Toda acción queda auditada.
   E2E ampliado a **141 checks**.
+
+### 📹 v2.21 — Fase TM-1: telemedicina, sala gestionada
+- **El dominio 07 abre tras su feature flag**: `telemedicine.enabled`
+  encendido (migración 030) — apagarlo apaga el dominio entero (cron, salas,
+  todo), y los permisos `telemedicine.*` rigen además del flag.
+- **Sala por sesión con enlace único** (`sesiones_telemedicina`, 1:1 con la
+  cita virtual): nombre de sala y token generados por sesión — **nunca el
+  enlace personal fijo del profesional** (`enlace_consulta_virtual` queda
+  obsoleto). Compuertas: cita virtual asignada y pagada (05/06) **y
+  consentimiento de telemedicina aceptado (C-5)** — sin firma la sala no se
+  crea, y puede firmarse hasta antes de entrar.
+- **Estados y presencia**: sala_creada → esperando_paciente/profesional →
+  en_curso (ambas partes presentes; sincroniza con la máquina operativa
+  iniciando la atención si la fecha lo permite) → finalizada | fallida.
+  **Finalizar NO cierra la cita** — el cierre operativo sigue siendo la firma
+  de la evolución (04). Fallida se resuelve por el circuito de no-show.
+- **`sesion_conexiones`**: el "quién estuvo y cuándo" auditable (entradas y
+  salidas con IP y dispositivo). El enlace de video solo se muestra tras
+  registrar la entrada.
+- **Tablero del coordinador** (`coordinador/telemedicina`): sesiones del día
+  con estados, presencia, conexiones y calidad — **jamás el contenido de la
+  consulta**; radar de citas virtuales sin sala (con semáforo de
+  consentimiento) y creación de sala bajo demanda; el cron
+  `telemedicina.salas` las crea automáticamente el día de la cita y cancela
+  las de citas caídas. Grabación OFF por defecto (TM-3). E2E ampliado a
+  **156 checks**.
 
 ---
 
