@@ -145,6 +145,8 @@ $navByRole = [
             'items' => [
                 ['icon' => 'wallet',    'label' => 'Nómina (lotes)',   'route' => 'contabilidad/lotes'],
                 ['icon' => 'file-text', 'label' => 'Notas de ajuste',  'route' => 'contabilidad/notas'],
+                ['icon' => 'repeat',    'label' => 'Conciliación',     'route' => 'contabilidad/conciliacion'],
+                ['icon' => 'lock',      'label' => 'Cierres',          'route' => 'contabilidad/cierres'],
             ],
         ],
     ],

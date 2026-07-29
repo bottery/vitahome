@@ -82,6 +82,14 @@ return [
     'post:contabilidad/notas/decidir'  => ['ContabilidadController', 'postDecidirNota', 'POST', ['auth', 'can:adjustment_notes.approve', 'csrf']],
     'get:profesional/certificado-ingresos' => ['ContabilidadController', 'certificadoIngresos', 'GET', ['auth', 'can:income_certificates.download_own']],
 
+    // Conciliación bancaria + cierres contables (F-4)
+    'get:contabilidad/conciliacion'          => ['ContabilidadController', 'conciliacion', 'GET', ['auth', 'can:reconciliation.manage']],
+    'post:contabilidad/conciliacion/cargar'  => ['ContabilidadController', 'postCargarExtracto', 'POST', ['auth', 'can:reconciliation.manage', 'csrf']],
+    'post:contabilidad/conciliacion/resolver' => ['ContabilidadController', 'postResolverPartida', 'POST', ['auth', 'can:reconciliation.manage', 'csrf']],
+    'get:contabilidad/cierres'               => ['ContabilidadController', 'cierres', 'GET', ['auth', 'can:closings.manage']],
+    'post:contabilidad/cierres/cerrar'       => ['ContabilidadController', 'postCerrarPeriodo', 'POST', ['auth', 'can:closings.manage', 'csrf']],
+    'post:contabilidad/cierres/reabrir'      => ['ContabilidadController', 'postReabrirPeriodo', 'POST', ['auth', 'can:closings.reopen', 'csrf']],
+
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
     'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],

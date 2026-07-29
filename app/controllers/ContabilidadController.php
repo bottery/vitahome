@@ -141,6 +141,104 @@ class ContabilidadController extends Controller
     }
 
     /**
+     * GET contabilidad/conciliacion (F-4)
+     */
+    public function conciliacion(): void
+    {
+        $service = new \App\Services\ConciliacionService();
+        $this->view('contabilidad/conciliacion', [
+            'title'    => 'Conciliación bancaria',
+            'corridas' => $service->listar(),
+            'partidas' => $service->partidasEnInvestigacion(),
+        ]);
+    }
+
+    /**
+     * POST contabilidad/conciliacion/cargar — extracto CSV (F-4)
+     */
+    public function postCargarExtracto(): void
+    {
+        $usuario = Session::getUser();
+        $archivo = $_FILES['extracto'] ?? null;
+
+        if ($archivo === null || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+            || (int)$archivo['size'] > 1024 * 1024) {
+            $this->flash('error', 'Sube el extracto en CSV (máximo 1 MB).');
+            $this->redirect('contabilidad/conciliacion');
+            return;
+        }
+
+        $contenido = (string)file_get_contents($archivo['tmp_name']);
+        $result = (new \App\Services\ConciliacionService())
+            ->procesarExtracto((string)$archivo['name'], $contenido, (int)$usuario['id']);
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('contabilidad/conciliacion');
+    }
+
+    /**
+     * POST contabilidad/conciliacion/resolver (F-4)
+     */
+    public function postResolverPartida(): void
+    {
+        $usuario = Session::getUser();
+        $result = (new \App\Services\ConciliacionService())->resolverPartida(
+            (int)($_POST['partida_id'] ?? 0),
+            (string)($_POST['resolucion'] ?? ''),
+            (int)$usuario['id']
+        );
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('contabilidad/conciliacion');
+    }
+
+    /**
+     * GET contabilidad/cierres (F-4)
+     */
+    public function cierres(): void
+    {
+        $usuarioId = (int)Session::getUser()['id'];
+        $service = new \App\Services\CierreContableService();
+        $mesAnterior = date('Y-m', strtotime('first day of last month'));
+
+        $this->view('contabilidad/cierres', [
+            'title'        => 'Cierres contables',
+            'cierres'      => $service->listar(),
+            'mes_anterior' => $mesAnterior,
+            'preview'      => $service->resumenPeriodo($mesAnterior),
+            'puede_reabrir' => (new \App\Services\AuthorizationService())->can($usuarioId, 'closings.reopen'),
+        ]);
+    }
+
+    /**
+     * POST contabilidad/cierres/cerrar (F-4)
+     */
+    public function postCerrarPeriodo(): void
+    {
+        $usuario = Session::getUser();
+        $result = (new \App\Services\CierreContableService())->cerrar(
+            (string)($_POST['periodo'] ?? ''),
+            (int)$usuario['id']
+        );
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('contabilidad/cierres');
+    }
+
+    /**
+     * POST contabilidad/cierres/reabrir — excepcional, Superadmin (F-4)
+     */
+    public function postReabrirPeriodo(): void
+    {
+        $usuario = Session::getUser();
+        $result = (new \App\Services\CierreContableService())->reabrir(
+            (int)($_POST['cierre_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            (int)$usuario['id']
+        );
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('contabilidad/cierres');
+    }
+
+    /**
      * GET profesional/certificado-ingresos?desde=&hasta= — PDF propio (F-3)
      */
     public function certificadoIngresos(): void

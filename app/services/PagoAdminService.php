@@ -42,7 +42,8 @@ class PagoAdminService
 
             $stmt = $this->db->prepare(
                 "SELECT s.id, s.codigo, s.estado_id, s.profesional_id,
-                        p.id AS pago_id, p.codigo AS pago_codigo, p.estado_id AS pago_estado_id, p.monto
+                        p.id AS pago_id, p.codigo AS pago_codigo, p.estado_id AS pago_estado_id, p.monto,
+                        p.fecha_verificacion
                  FROM solicitudes s
                  INNER JOIN pagos p ON p.solicitud_id = s.id
                      AND p.id = (SELECT MAX(p2.id) FROM pagos p2 WHERE p2.solicitud_id = s.id)
@@ -50,6 +51,14 @@ class PagoAdminService
             );
             $stmt->execute([':sid' => $solicitudId]);
             $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            // F-4 (06 §4.1): un período cerrado no se reescribe — la reversa
+            // toca un hecho contable pasado; corrige con reembolso/nota.
+            if ($fila && !empty($fila['fecha_verificacion'])
+                && (new CierreContableService())->periodoCerrado((string)$fila['fecha_verificacion'])) {
+                $this->db->rollBack();
+                return ['success' => false, 'message' => 'El pago pertenece a un período contable CERRADO: no se revierte. Corrige hacia adelante con un reembolso o una nota de ajuste.', 'data' => null, 'errors' => ['code' => 'PERIODO_CERRADO']];
+            }
 
             if (!$fila) {
                 $this->db->rollBack();
@@ -136,7 +145,8 @@ class PagoAdminService
 
             $stmt = $this->db->prepare(
                 "SELECT s.id, s.codigo, s.estado_id,
-                        p.id AS pago_id, p.codigo AS pago_codigo, p.estado_id AS pago_estado_id
+                        p.id AS pago_id, p.codigo AS pago_codigo, p.estado_id AS pago_estado_id,
+                        p.fecha_creacion AS pago_fecha_creacion
                  FROM solicitudes s
                  INNER JOIN pagos p ON p.solicitud_id = s.id
                      AND p.id = (SELECT MAX(p2.id) FROM pagos p2 WHERE p2.solicitud_id = s.id)
@@ -156,6 +166,12 @@ class PagoAdminService
             if ((int)$fila['estado_id'] !== 4) {
                 $this->db->rollBack();
                 return $this->fallo('La solicitud no está en Pago Pendiente; su pago no puede anularse desde aquí.');
+            }
+            // F-4 (06 §4.1): período contable cerrado = intocable
+            if (!empty($fila['pago_fecha_creacion'])
+                && (new CierreContableService())->periodoCerrado((string)$fila['pago_fecha_creacion'])) {
+                $this->db->rollBack();
+                return ['success' => false, 'message' => 'El pago pertenece a un período contable CERRADO: no se anula. Corrige hacia adelante con un reembolso o una nota de ajuste.', 'data' => null, 'errors' => ['code' => 'PERIODO_CERRADO']];
             }
 
             $stmt = $this->db->prepare(

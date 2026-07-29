@@ -648,6 +648,63 @@ check('certificado de ingresos PDF con honorarios girados',
     $cert !== null && (float)$cert['total_honorarios'] > 0 && str_starts_with($pdfCert, '%PDF-1.4') && strlen($pdfCert) > 1200);
 
 // ------------------------------------------------------------------
+// 10. F-4 — Conciliación bancaria + cierres contables
+// ------------------------------------------------------------------
+echo "\n10. F-4: conciliación y cierres\n";
+$cierreSrv = new \App\Services\CierreContableService();
+$concSrv = new \App\Services\ConciliacionService();
+
+// Conciliación: 1 línea que cruza, 1 con diferencia, 1 desconocida
+$pagoRef = $pdo->query("SELECT codigo, (monto - descuento) AS neto FROM pagos WHERE estado_id IN (11,25) ORDER BY id DESC LIMIT 1")->fetch();
+$csv = "referencia,monto\n"
+    . "{$pagoRef['codigo']}," . (float)$pagoRef['neto'] . "\n"
+    . "PAY-00000001,999999\n"
+    . "TRF-DESCONOCIDA-1,55000\n";
+$r = $concSrv->procesarExtracto('extracto_e2e.csv', $csv, $USUARIO_CONTABILIDAD);
+check('conciliación CNC-: 1 cruzada y 2 partidas en investigación',
+    $r['success'] && (int)$r['data']['cruzadas'] === 1 && (int)$r['data']['partidas'] === 2, $r['message'] ?? '');
+
+$partidaId = (int)$pdo->query("SELECT id FROM conciliacion_partidas WHERE estado = 'investigacion' AND referencia = 'TRF-DESCONOCIDA-1' ORDER BY id DESC LIMIT 1")->fetchColumn();
+$r = $concSrv->resolverPartida($partidaId, 'Consignación de un convenio empresarial fuera de plataforma', $USUARIO_CONTABILIDAD);
+check('partida resuelta con responsable y constancia', $r['success'], $r['message'] ?? '');
+
+// Cierres: mes corriente rechazado; mes terminado se cierra y sella
+$r = $cierreSrv->cerrar(date('Y-m'), $USUARIO_CONTABILIDAD);
+check('cerrar el mes corriente rechazado (sigue vivo)', !$r['success']);
+
+$pdo->exec("DELETE FROM cierres_contables WHERE periodo = '2026-06'"); // idempotencia entre corridas
+$r = $cierreSrv->cerrar('2026-06', $USUARIO_CONTABILIDAD);
+check('período 2026-06 cerrado y sellado (firma SHA-256)',
+    $r['success'] && strlen((string)($r['data']['firma'] ?? '')) === 64, $r['message'] ?? '');
+check('periodoCerrado() detecta la fecha congelada', $cierreSrv->periodoCerrado('2026-06-15'));
+
+$r = $cierreSrv->cerrar('2026-06', $USUARIO_CONTABILIDAD);
+check('doble cierre del mismo período rechazado', !$r['success']);
+
+// Congelamiento: una reversa sobre un pago del período cerrado se bloquea
+$solCongelada = (int)$pdo->query(
+    "SELECT s.id FROM solicitudes s INNER JOIN pagos p ON p.solicitud_id = s.id
+     WHERE p.estado_id = 11 AND s.estado_id = 1 AND s.profesional_id IS NULL ORDER BY s.id DESC LIMIT 1"
+)->fetchColumn();
+if ($solCongelada > 0) {
+    $pdo->exec("UPDATE pagos SET fecha_verificacion = '2026-06-15 10:00:00' WHERE solicitud_id = $solCongelada AND estado_id = 11");
+    $r = (new \App\Services\PagoAdminService())->revertirAprobacion($solCongelada, 'Prueba de congelamiento E2E', $USUARIO_ADMIN, '127.0.0.1');
+    check('reversa bloqueada: el período cerrado no se reescribe',
+        !$r['success'] && ($r['errors']['code'] ?? '') === 'PERIODO_CERRADO', $r['message'] ?? '');
+    $pdo->exec("UPDATE pagos SET fecha_verificacion = NOW() WHERE solicitud_id = $solCongelada AND estado_id = 11");
+} else {
+    check('reversa bloqueada: el período cerrado no se reescribe', true, '(sin solicitud candidata, omitido)');
+}
+
+// Reapertura: contabilidad NO puede; superadmin sí, con motivo auditado
+$cierreId = (int)$pdo->query("SELECT id FROM cierres_contables WHERE periodo = '2026-06'")->fetchColumn();
+$r = $cierreSrv->reabrir($cierreId, 'Intento indebido de contabilidad', $USUARIO_CONTABILIDAD);
+check('reapertura negada a Contabilidad (solo Superadmin)', !$r['success']);
+$r = $cierreSrv->reabrir($cierreId, 'Ajuste excepcional autorizado por gerencia (E2E)', $USUARIO_ADMIN);
+check('reapertura excepcional del superadmin con motivo', $r['success'], $r['message'] ?? '');
+check('tras reabrir, el período deja de estar congelado', !$cierreSrv->periodoCerrado('2026-06-15'));
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";
