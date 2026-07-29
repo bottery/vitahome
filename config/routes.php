@@ -162,6 +162,14 @@ return [
     'post:profesional/incapacidades/anular' => ['ProfesionalController', 'postIncapacidadAnular', 'POST', ['auth', 'can:disabilities.issue', 'csrf']],
     'get:clinica/incapacidad'               => ['ProfesionalController', 'incapacidad', 'GET', ['auth']],
     'get:clinica/orden/resultado'           => ['ProfesionalController', 'ordenResultado', 'GET', ['auth']],
+
+    // Consentimientos clínicos (C-5)
+    'post:profesional/consentimientos/solicitar' => ['ProfesionalController', 'postConsentimiento', 'POST', ['auth', 'can:clinical_consents.request', 'csrf']],
+    'post:profesional/consentimientos/anular'    => ['ProfesionalController', 'postConsentimientoAnular', 'POST', ['auth', 'can:clinical_consents.request', 'csrf']],
+    'get:paciente/consentimientos/ver'           => ['SolicitudController', 'verConsentimiento', 'GET', ['auth']],
+    'post:paciente/consentimientos/firmar'       => ['SolicitudController', 'firmarConsentimiento', 'POST', ['auth', 'can:clinical_consents.sign_own', 'csrf']],
+    'get:clinica/consentimiento'                 => ['ProfesionalController', 'consentimientoPdf', 'GET', ['auth']],
+    'get:clinica/consentimiento/firma'           => ['ProfesionalController', 'consentimientoFirma', 'GET', ['auth']],
     'get:coordinador/ordenes'               => ['CoordinadorController', 'ordenes', 'GET', ['auth', 'can:medical_orders.update_status']],
     'post:coordinador/ordenes/estado'       => ['CoordinadorController', 'postOrdenEstado', 'POST', ['auth', 'can:medical_orders.update_status', 'csrf']],
 

@@ -355,6 +355,8 @@ class ProfesionalController extends Controller
             'tipos_orden' => \App\Services\OrdenMedicaService::TIPOS,
             'incapacidades' => $evolucion ? (new \App\Services\IncapacidadService())->deEvolucion((int)$evolucion['id']) : [],
             'tipos_incapacidad' => \App\Services\IncapacidadService::TIPOS,
+            'consentimientos' => (new \App\Services\ConsentimientoService())->deSolicitud((int)$result['data']['solicitud']['id']),
+            'tipos_consentimiento' => \App\Services\ConsentimientoService::TIPOS,
         ]);
     }
 
@@ -475,6 +477,104 @@ class ProfesionalController extends Controller
         header('Content-Disposition: inline; filename="incapacidad-' . $datos['codigo'] . '.pdf"');
         header('X-Content-Type-Options: nosniff');
         echo $pdf;
+        exit;
+    }
+
+    /**
+     * POST /profesional/consentimientos/solicitar (C-5)
+     */
+    public function postConsentimiento()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\ConsentimientoService())->solicitar(
+            (int)($_POST['solicitud_id'] ?? 0),
+            (string)($_POST['tipo'] ?? ''),
+            (int)$user['id'],
+            (int)($_POST['evolucion_id'] ?? 0) ?: null
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect($atencionId > 0
+            ? 'profesional/historia_clinica?atencion_id=' . $atencionId
+            : 'profesional/cita/detalle?id=' . (int)($_POST['solicitud_id'] ?? 0));
+    }
+
+    /**
+     * POST /profesional/consentimientos/anular — solo pendientes (C-5)
+     */
+    public function postConsentimientoAnular()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\ConsentimientoService())->anular(
+            (int)($_POST['consentimiento_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect($atencionId > 0
+            ? 'profesional/historia_clinica?atencion_id=' . $atencionId
+            : 'profesional/cita/detalle?id=' . (int)($_POST['solicitud_id'] ?? 0));
+    }
+
+    /**
+     * GET /clinica/consentimiento?id= — documento PDF (C-5).
+     * Pertenencia validada en el servicio.
+     */
+    public function consentimientoPdf()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+
+        $service = new \App\Services\ConsentimientoService();
+        $datos = $service->detalle((int)($_GET['id'] ?? 0), (int)$user['id'], (int)$user['rol_id']);
+
+        if (!$datos) {
+            http_response_code(404);
+            Session::flash('error', 'El consentimiento no existe o no tienes acceso a él.');
+            $this->redirect((int)$user['rol_id'] === 1 ? 'paciente/solicitudes' : 'profesional/agenda');
+            return;
+        }
+
+        $pdf = $service->generarPdf($datos);
+
+        header('Content-Type: application/pdf');
+        header('Content-Length: ' . strlen($pdf));
+        header('Content-Disposition: inline; filename="consentimiento-' . $datos['codigo'] . '.pdf"');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+        exit;
+    }
+
+    /**
+     * GET /clinica/consentimiento/firma?id= — trazo de la firma (C-5).
+     */
+    public function consentimientoFirma()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+
+        $ruta = (new \App\Services\ConsentimientoService())
+            ->rutaFirma((int)($_GET['id'] ?? 0), (int)$user['id'], (int)$user['rol_id']);
+
+        if ($ruta === null) {
+            http_response_code(404);
+            exit;
+        }
+
+        header('Content-Type: image/png');
+        header('Content-Length: ' . (string)filesize($ruta));
+        readfile($ruta);
         exit;
     }
 

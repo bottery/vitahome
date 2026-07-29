@@ -249,6 +249,7 @@ class SolicitudController extends Controller
             'ordenes' => (new \App\Services\OrdenMedicaService())->deSolicitud($id),
             'incapacidades' => (new \App\Services\IncapacidadService())->deSolicitud($id),
             'reprogramacion' => (new \App\Services\ReprogramacionService())->deSolicitud($id),
+            'consentimientos' => (new \App\Services\ConsentimientoService())->deSolicitud($id),
             'motivos_cancelacion' => $result['data']['puede_cancelar']
                 ? $this->solicitudService->getMotivosCancelacionPaciente()
                 : [],
@@ -371,6 +372,48 @@ class SolicitudController extends Controller
         } else {
             $this->redirect('paciente/solicitudes/reprogramar?id=' . $solicitudId);
         }
+    }
+
+    /**
+     * GET /paciente/consentimientos/ver?id= — revisión y firma (C-5).
+     */
+    public function verConsentimiento(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $service = new \App\Services\ConsentimientoService();
+        $con = $service->detalle((int)($_GET['id'] ?? 0), (int)$usuario['id'], (int)$usuario['rol_id']);
+
+        if (!$con) {
+            $this->flash('error', 'El consentimiento no existe o no tienes acceso a él.');
+            $this->redirect('paciente/solicitudes');
+            return;
+        }
+
+        $this->view('paciente/consentimientos/ver', [
+            'title' => 'Consentimiento ' . $con['codigo'],
+            'consentimiento' => $con,
+            'tipos' => \App\Services\ConsentimientoService::TIPOS,
+        ]);
+    }
+
+    /**
+     * POST /paciente/consentimientos/firmar (C-5)
+     */
+    public function firmarConsentimiento(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $consentimientoId = (int)($_POST['consentimiento_id'] ?? 0);
+
+        $firma = (string)($_POST['firma_png'] ?? '');
+        $result = (new \App\Services\ConsentimientoService())->firmar(
+            $consentimientoId,
+            (int)$usuario['id'],
+            $firma !== '' ? $firma : null,
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/consentimientos/ver?id=' . $consentimientoId);
     }
 
     /**

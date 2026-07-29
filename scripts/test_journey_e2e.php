@@ -318,6 +318,39 @@ $pdfInc = $datosInc ? $incapacidadService->generarPdf($datosInc) : '';
 check('certificado de incapacidad PDF válido para el dueño',
     $datosInc !== null && str_starts_with($pdfInc, '%PDF-1.4') && strlen($pdfInc) > 1200);
 
+// ── C-5: consentimientos clínicos ──
+$consentService = new \App\Services\ConsentimientoService();
+$r = $consentService->solicitar($solicitudId, 'tratamiento', $USUARIO_PROFESIONAL, $evolucionId);
+$consentId = (int)($r['data']['consentimiento_id'] ?? 0);
+$render = (string)$pdo->query("SELECT contenido_render FROM consentimientos_clinicos WHERE id = $consentId")->fetchColumn();
+check('consentimiento solicitado CON- con render congelado e interpolado',
+    $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'CON-') && strpos($render, 'María García') !== false,
+    $r['message'] ?? '');
+
+$r = $consentService->solicitar($solicitudId, 'tratamiento', $USUARIO_PROFESIONAL, $evolucionId);
+check('duplicado del mismo tipo rechazado', !$r['success']);
+
+$r = $consentService->firmar($consentId, $USUARIO_PROFESIONAL, null, '127.0.0.1');
+check('firma ajena rechazada (solo el paciente titular)', !$r['success']);
+
+// Trazo PNG simulado (PNG 1x1 válido + relleno tras IEND, >200 bytes)
+$pngBin = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') . str_repeat('0', 220);
+$r = $consentService->firmar($consentId, $USUARIO_PACIENTE, 'data:image/png;base64,' . base64_encode($pngBin), '127.0.0.1');
+$conRow = $pdo->query("SELECT estado, metodo_firma, sello_integridad, firma_imagen FROM consentimientos_clinicos WHERE id = $consentId")->fetch();
+check('firmado por el dueño con trazo (sello SHA-256 + archivo)',
+    $r['success'] && $conRow['estado'] === 'aceptado' && $conRow['metodo_firma'] === 'firma_en_pantalla'
+    && strlen((string)$conRow['sello_integridad']) === 64
+    && file_exists(ROOT_PATH . '/storage/consentimientos/' . $conRow['firma_imagen']),
+    $r['message'] ?? '');
+
+$r = $consentService->anular($consentId, 'Intento de anular firmado', $USUARIO_PROFESIONAL);
+check('lo firmado es inmutable (anulación rechazada)', !$r['success']);
+
+$datosCon = $consentService->detalle($consentId, $USUARIO_PACIENTE, 1);
+$pdfCon = $datosCon ? $consentService->generarPdf($datosCon) : '';
+check('consentimiento PDF válido para el dueño',
+    $datosCon !== null && str_starts_with($pdfCon, '%PDF-1.4') && strlen($pdfCon) > 1500);
+
 // ------------------------------------------------------------------
 // 6. Cierre clínico -> eventos BIFM / CQTP / ACE
 // ------------------------------------------------------------------

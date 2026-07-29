@@ -87,6 +87,8 @@ class NotificacionPreferenciaService
         'orden_ejecutada'         => 'clinico',
         'orden_cancelada'         => 'clinico',
         'incapacidad_lista'       => 'clinico',
+        'consentimiento_pendiente' => 'clinico',
+        'consentimiento_firmado'  => 'clinico',
         'documento_subido'        => 'documentos',
         'documento_aprobado'      => 'documentos',
         'documento_rechazado'     => 'documentos',

@@ -680,6 +680,73 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
             </button>
         </form>
     </div>
+
+    <!-- ==========================================
+         C-5: Consentimientos clínicos (04 §4)
+         ========================================== -->
+    <?php
+        $consentimientos = $consentimientos ?? [];
+        $tiposConsentimiento = $tipos_consentimiento ?? [];
+        $solicitudIdHC = (int)($solicitud['id'] ?? 0);
+        $badgeCon = ['pendiente' => 'badge--warning', 'aceptado' => 'badge--success', 'anulado' => 'badge--danger'];
+        $tiposVivos = array_map(fn($c) => $c['tipo'], array_filter($consentimientos, fn($c) => in_array($c['estado'], ['pendiente', 'aceptado'], true)));
+    ?>
+    <div class="mt-6 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+        <h2 class="text-lg font-bold mb-3" style="display:flex; align-items:center; gap:8px;">
+            <?= \Core\View::component('icon', ['name' => 'shield', 'size' => 18, 'class' => 'icon--primary']) ?> Consentimientos clínicos
+        </h2>
+
+        <?php foreach ($consentimientos as $con): ?>
+            <div class="mb-2 p-3 rounded-lg d-flex justify-between items-center flex-wrap gap-2" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                <div>
+                    <span class="font-bold"><?= \Core\View::e($con['codigo']) ?></span>
+                    <span class="text-sm text-secondary ml-1"><?= \Core\View::e($tiposConsentimiento[$con['tipo']] ?? $con['tipo']) ?></span>
+                    <span class="badge <?= $badgeCon[$con['estado']] ?? 'badge--info' ?> ml-1"><?= ucfirst(\Core\View::e($con['estado'])) ?></span>
+                    <?php if ($con['estado'] === 'aceptado'): ?>
+                        <span class="text-xs text-muted ml-1"><?= $con['metodo_firma'] === 'firma_en_pantalla' ? 'Trazo en pantalla' : 'Clic autenticado' ?> · <?= \Core\View::e(substr((string)$con['aceptado_en'], 0, 16)) ?></span>
+                    <?php endif; ?>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="<?= \Core\View::url('clinica/consentimiento?id=' . (int)$con['id']) ?>" target="_blank" rel="noopener" class="btn btn--outline-primary btn--xs">
+                        <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 13]) ?> PDF
+                    </a>
+                    <?php if ($con['estado'] === 'pendiente'): ?>
+                        <form method="POST" action="<?= \Core\View::url('profesional/consentimientos/anular') ?>" style="display:inline;"
+                              onsubmit="var m = prompt('Motivo de la anulación:'); if (m === null || m.trim() === '') { return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                            <?= \Core\View::csrf() ?>
+                            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                            <input type="hidden" name="consentimiento_id" value="<?= (int)$con['id'] ?>">
+                            <input type="hidden" name="motivo" value="">
+                            <button type="submit" class="btn btn--outline-error btn--xs"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 13]) ?> Anular</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+
+        <!-- Solicitar consentimiento -->
+        <form method="POST" action="<?= \Core\View::url('profesional/consentimientos/solicitar') ?>" class="mt-2 d-flex gap-2" style="align-items:flex-end; flex-wrap:wrap;">
+            <?= \Core\View::csrf() ?>
+            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+            <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+            <input type="hidden" name="solicitud_id" value="<?= $solicitudIdHC ?>">
+            <div>
+                <label class="form-label text-xs">Tipo de consentimiento</label>
+                <select name="tipo" class="form-select" required>
+                    <option value="">Seleccionar…</option>
+                    <?php foreach ($tiposConsentimiento as $clave => $etiqueta): ?>
+                        <?php if (!in_array($clave, $tiposVivos, true)): ?>
+                            <option value="<?= \Core\View::eAttr($clave) ?>"><?= \Core\View::e($etiqueta) ?></option>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm">
+                <?= \Core\View::component('icon', ['name' => 'send-money', 'size' => 15]) ?> Enviar a firma del paciente
+            </button>
+        </form>
+        <p class="text-xs text-muted mt-2 mb-0">El paciente recibe el texto exacto de la plantilla vigente y firma desde su cuenta. Lo firmado es inmutable.</p>
+    </div>
     <?php endif; ?>
 </div>
 

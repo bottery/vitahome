@@ -233,6 +233,28 @@ $historial = $solicitud['historial_estados'] ?? [];
                     </div>
                 <?php endif; ?>
 
+                <?php $consentimientos = $consentimientos ?? []; ?>
+                <?php foreach ($consentimientos as $con): ?>
+                    <?php if ($con['estado'] === 'pendiente'): ?>
+                    <!-- C-5: consentimiento por firmar -->
+                    <div class="mt-2">
+                        <a href="<?= \Core\View::url('paciente/consentimientos/ver?id=' . (int)$con['id']) ?>"
+                           class="btn btn--primary btn--block text-center">
+                            <?= \Core\View::component('icon', ['name' => 'shield', 'size' => 16]) ?>
+                            Revisar y firmar consentimiento <?= \Core\View::e($con['codigo']) ?>
+                        </a>
+                    </div>
+                    <?php elseif ($con['estado'] === 'aceptado'): ?>
+                    <div class="mt-2">
+                        <a href="<?= \Core\View::url('clinica/consentimiento?id=' . (int)$con['id']) ?>"
+                           target="_blank" rel="noopener" class="btn btn--outline-primary btn--block text-center">
+                            <?= \Core\View::component('icon', ['name' => 'shield', 'size' => 16]) ?>
+                            Consentimiento <?= \Core\View::e($con['codigo']) ?> firmado (PDF)
+                        </a>
+                    </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+
                 <?php $ordenes = $ordenes ?? []; ?>
                 <?php if (!empty($ordenes)): ?>
                     <!-- C-4: órdenes médicas con su estado -->

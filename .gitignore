@@ -44,3 +44,7 @@ storage/reembolsos/*
 # Fotos de perfil (Mi Perfil PR-1)
 storage/avatares/*
 !storage/avatares/.gitkeep
+
+# Trazos de firma de consentimientos (C-5)
+storage/consentimientos/*
+!storage/consentimientos/.gitkeep
