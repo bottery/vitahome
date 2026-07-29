@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ (detalle en el registro de
-cambios v2.2–v2.12 más abajo). Siguientes fases candidatas: N-3 (envíos
-manuales y campañas), F-3 (rol Contabilidad), C-5 (consentimientos clínicos),
-O-5 (Dispatch D2 con score explicable).
+→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ (detalle en el
+registro de cambios v2.2–v2.13 más abajo). Siguientes fases candidatas: N-3
+(envíos manuales y campañas), F-3 (rol Contabilidad), O-5 (Dispatch D2 con
+score explicable), P-2 (aseguramiento declarativo).
 
 ### Motores automáticos (bus de eventos)
 
@@ -126,6 +126,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/019_perfil_profesional_preferencias.sql
    mysql -u root vitahome_db < database/migrations/020_ordenes_incapacidades.sql
    mysql -u root vitahome_db < database/migrations/021_reprogramacion_completa.sql
+   mysql -u root vitahome_db < database/migrations/022_consentimientos_clinicos.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -330,7 +331,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **70 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **76 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -549,6 +550,24 @@ por fase.
 - El detalle del paciente muestra la petición en revisión; el profesional
   nunca reprograma unilateralmente (reporta novedad, O-2). E2E ampliado a
   **70 checks** con mini-journey completo de reprogramación.
+
+### 🖋️ v2.13 — Fase C-5: consentimientos clínicos
+- **Plantillas versionadas** (migración 022): 5 tipos (procedimiento,
+  tratamiento, telemedicina, uso de imágenes, especial) con semillas v1;
+  editar una plantilla jamás reescribe lo emitido — el texto que el paciente
+  vio queda **congelado** en el consentimiento con las variables
+  interpoladas.
+- **Flujo de firma**: el profesional solicita desde la historia clínica
+  (`CON-XXXXXXXX`, sin duplicados vivos del mismo tipo); el paciente recibe la
+  notificación, revisa el texto íntegro y firma con **trazo en pantalla**
+  (canvas táctil/mouse, PNG servido autenticado) o **clic autenticado** —
+  siempre con IP, momento y **sello SHA-256**. Lo firmado es **inmutable**
+  (solo lo pendiente se anula, con motivo). Evento `ConsentSigned` sin
+  contenido clínico en el payload.
+- **Documento PDF** con el texto congelado y el bloque de firma (método,
+  fecha, IP, sello), descargable por el paciente desde el detalle de su
+  solicitud. RBAC: request (profesional), sign_own (paciente), view
+  (admin/auditor). E2E ampliado a **76 checks**.
 
 ---
 
