@@ -72,11 +72,12 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ (detalle en el registro de cambios
-v2.2–v2.17 más abajo). Los dominios clínico (C-1…C-5), financiero (F-1…F-4)
-y de operaciones (O-1…O-5) están completos en su tramo implementable.
-Siguientes fases candidatas: P-2 (aseguramiento declarativo), TM-1
-(telemedicina tras feature flag), CO-1 (visor de auditoría).
+→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ (detalle en el registro de
+cambios v2.2–v2.18 más abajo). Los dominios clínico (C-1…C-5), financiero
+(F-1…F-4) y de operaciones (O-1…O-5) están completos en su tramo
+implementable. Siguientes fases candidatas: P-2 (aseguramiento declarativo),
+TM-1 (telemedicina tras feature flag), CO-2 (retención + verificador de
+integridad).
 
 ### Motores automáticos (bus de eventos)
 
@@ -133,6 +134,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/024_contabilidad_f3.sql
    mysql -u root vitahome_db < database/migrations/025_conciliacion_cierres.sql
    mysql -u root vitahome_db < database/migrations/026_dispatch_d2.sql
+   mysql -u root vitahome_db < database/migrations/027_compliance_co1.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -166,6 +168,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
 | Coordinador | `coordinador@vitahome.com` | `Coordinador2026!` |
 | Admin | `admin@vitahome.com` | `VitaHome2026!` |
 | Contabilidad | `contabilidad@vitahome.com` | `Contabilidad2026!` |
+| Auditor | `auditor@vitahome.com` | `Auditor2026!` |
 
 > ℹ️ El profesional de prueba solo tiene disponibilidad los **martes de 08:00 a 18:00** — el selector de horarios del formulario "Solicitar Servicio" solo ofrecerá esos slots.
 
@@ -338,7 +341,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **107 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **114 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -644,6 +647,22 @@ por fase.
   re-entrenar pesos); `estadisticas()` expone la tasa de acierto del motor.
   Gate por flag `dispatch.d2_propuesta` (sin flag, se conserva D1). E2E
   ampliado a **107 checks**.
+
+### 🛡️ v2.18 — Fase CO-1: Compliance — visores de auditoría
+- **Visor de auditoría** (migración 027, deuda de la Ola 2 original): el
+  audit trail central gana pantalla con filtros por usuario, entidad, acción
+  y rango de fechas, paginado, con detalle expandible de cambios
+  (antes/después) y dispositivo. Rutas `auditoria`, `auditoria/accesos`
+  (lecturas clínicas con motivo) y `auditoria/consentimientos` (inventario
+  con versión de plantilla, método de firma y resumen por estado).
+- **"¿Quién ha visto mi historia?"** (04 §1.3): el paciente ve cada apertura
+  de su expediente — lector, rol y motivo en lenguaje claro — **sin exponer
+  IPs de terceros**. Entrada propia en su menú.
+- **Rol Auditor operativo**: usuario semilla `auditor@vitahome.com` /
+  `Auditor2026!` con dashboard y sidebar propios. **Garantía estructural
+  verificada en la suite**: el auditor no tiene ningún permiso de escritura
+  (01 §6.3) — chequeado contra la matriz RBAC real. E2E ampliado a
+  **114 checks**.
 
 ---
 
