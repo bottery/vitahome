@@ -72,9 +72,9 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-(detalle en el registro de cambios v2.2–v2.14 más abajo). Siguientes fases
-candidatas: F-3 (rol Contabilidad), O-5 (Dispatch D2 con score explicable),
-P-2 (aseguramiento declarativo).
+→ `F-3` ✅ (detalle en el registro de cambios v2.2–v2.15 más abajo).
+Siguientes fases candidatas: F-4 (conciliación y cierres contables), O-5
+(Dispatch D2 con score explicable), P-2 (aseguramiento declarativo).
 
 ### Motores automáticos (bus de eventos)
 
@@ -128,6 +128,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/021_reprogramacion_completa.sql
    mysql -u root vitahome_db < database/migrations/022_consentimientos_clinicos.sql
    mysql -u root vitahome_db < database/migrations/023_campanias_notificacion.sql
+   mysql -u root vitahome_db < database/migrations/024_contabilidad_f3.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -160,6 +161,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
 | Profesional | `profesional@vitahome.com` | `Profesional2026!` |
 | Coordinador | `coordinador@vitahome.com` | `Coordinador2026!` |
 | Admin | `admin@vitahome.com` | `VitaHome2026!` |
+| Contabilidad | `contabilidad@vitahome.com` | `Contabilidad2026!` |
 
 > ℹ️ El profesional de prueba solo tiene disponibilidad los **martes de 08:00 a 18:00** — el selector de horarios del formulario "Solicitar Servicio" solo ofrecerá esos slots.
 
@@ -332,7 +334,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **83 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **91 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -585,6 +587,24 @@ por fase.
   misma pantalla. RBAC: `notifications.send_manual` (coordinador/admin) y
   `notifications.manage_campaigns` (admin, crítico). E2E ampliado a
   **83 checks**.
+
+### 💼 v2.15 — Fase F-3: rol Contabilidad y nómina consolidada
+- **Rol semilla Contabilidad** (id 7, migración 024) con **segregación de
+  funciones** en servidor: registra y consulta, nunca aprueba pagos ni
+  dispersa, y sin ningún acceso clínico. Usuario de prueba:
+  `contabilidad@vitahome.com` / `Contabilidad2026!`.
+- **Nómina consolidada** (`lotes_dispersion`): Contabilidad arma el lote del
+  período (`LOT-XXXXXXXX`, agrupa liquidaciones pendientes con desglose por
+  profesional); el admin lo **aprueba** (doble control: aprobador ≠ creador)
+  y lo **dispersa** con referencia bancaria — todas las liquidaciones pasan a
+  pagadas y cada profesional recibe la notificación de su giro. La dispersión
+  individual se mantiene para casos sueltos.
+- **Notas crédito/débito** (`NA-XXXXXXXX`): crea Contabilidad, decide el
+  admin (doble control); al aprobar, el ajuste entra al **ledger como
+  movimiento nuevo** referenciando al original — el asiento previo jamás se
+  toca.
+- **Certificado de ingresos** del profesional en PDF (honorarios girados por
+  período), descargable desde Mi Perfil. E2E ampliado a **91 checks**.
 
 ---
 
