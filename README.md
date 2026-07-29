@@ -72,9 +72,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ (detalle en el registro de cambios v2.2–v2.15 más abajo).
-Siguientes fases candidatas: F-4 (conciliación y cierres contables), O-5
-(Dispatch D2 con score explicable), P-2 (aseguramiento declarativo).
+→ `F-3` ✅ → `F-4` ✅ (detalle en el registro de cambios v2.2–v2.16 más
+abajo). El dominio financiero operativo (F-1…F-4) está completo. Siguientes
+fases candidatas: O-5 (Dispatch D2 con score explicable), P-2 (aseguramiento
+declarativo), TM-1 (telemedicina tras feature flag).
 
 ### Motores automáticos (bus de eventos)
 
@@ -129,6 +130,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/022_consentimientos_clinicos.sql
    mysql -u root vitahome_db < database/migrations/023_campanias_notificacion.sql
    mysql -u root vitahome_db < database/migrations/024_contabilidad_f3.sql
+   mysql -u root vitahome_db < database/migrations/025_conciliacion_cierres.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -334,7 +336,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **91 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **101 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -605,6 +607,24 @@ por fase.
   toca.
 - **Certificado de ingresos** del profesional en PDF (honorarios girados por
   período), descargable desde Mi Perfil. E2E ampliado a **91 checks**.
+
+### 🔒 v2.16 — Fase F-4: conciliación y cierres contables
+- **Conciliación bancaria** (migración 025): carga del extracto CSV
+  (`referencia,monto[,fecha]`) y cruce contra los pagos aprobados por código
+  `PAY-` o referencia del paciente + monto exacto. Corridas `CNC-XXXXXXXX`;
+  lo que no cruza (referencia desconocida o **monto distinto**, con la
+  diferencia calculada) queda como **partida en investigación** hasta
+  resolverse con responsable y constancia.
+- **Cierres mensuales con congelamiento**: solo meses terminados; el resumen
+  (ingresos, comisiones, honorarios, reembolsos, saldo por pagar al corte)
+  queda **sellado con firma SHA-256**. El congelamiento es efectivo: revertir
+  o anular un pago cuyo hecho contable cae en un mes cerrado se **bloquea en
+  servidor** (`PERIODO_CERRADO`) — se corrige hacia adelante con reembolso o
+  nota. Los movimientos nuevos nunca se bloquean.
+- **Reapertura excepcional**: exclusiva del Superadmin (`closings.reopen`,
+  crítico — ningún otro rol lo recibe), con motivo auditado; validada en la
+  ruta **y** en el servicio. El re-cierre genera nuevo resumen y nueva firma.
+  E2E ampliado a **101 checks**.
 
 ---
 
