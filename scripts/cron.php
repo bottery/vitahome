@@ -96,5 +96,41 @@ runJob('sla.alertas', fn() => $jobs->alertasSla());
 // Resumen diario de notificaciones de baja prioridad (N-2)
 runJob('notificaciones.resumen', fn() => $jobs->resumenDiarioBajaPrioridad());
 
+/**
+ * CO-2: las corridas programadas de compliance van UNA vez al día
+ * (el cron corre cada 15 min; cada corrida queda registrada en
+ * compliance_corridas y no tiene sentido acumular 96 al día).
+ */
+function complianceCorrioHoy(string $tipo): bool
+{
+    global $db;
+    $stmt = $db->prepare(
+        "SELECT COUNT(*) FROM compliance_corridas
+         WHERE tipo = :tipo AND ejecutada_por IS NULL AND DATE(ejecutada_en) = CURDATE()"
+    );
+    $stmt->execute([':tipo' => $tipo]);
+    return (int)$stmt->fetchColumn() > 0;
+}
+
+// Motor de retención (CO-2) — nunca toca artefactos clínicos ni de auditoría
+runJob('compliance.retencion', function () {
+    if (complianceCorrioHoy('retencion')) {
+        return ['omitido' => 'ya corrió hoy'];
+    }
+    $r = (new \App\Services\RetencionService())->ejecutar();
+    return ['corrida_id' => $r['corrida_id'], 'tocados' => $r['tocados']];
+});
+
+// Verificador de integridad (CO-2) — sellos clínicos, consentimientos,
+// cierres contables y cadena de auditoría
+runJob('compliance.integridad', function () {
+    if (complianceCorrioHoy('integridad')) {
+        return ['omitido' => 'ya corrió hoy'];
+    }
+    $r = (new \App\Services\IntegridadService())->verificar();
+    return ['corrida_id' => $r['corrida_id'], 'estado' => $r['estado'],
+            'verificados' => $r['total'], 'anomalias' => $r['anomalias']];
+});
+
 echo "Fin.\n";
 exit(0);

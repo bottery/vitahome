@@ -96,6 +96,12 @@ return [
     'get:auditoria/consentimientos'  => ['ComplianceController', 'consentimientos', 'GET', ['auth', 'can:compliance.view_consents']],
     'get:paciente/mi-historia/accesos' => ['ComplianceController', 'misAccesos', 'GET', ['auth', 'paciente']],
 
+    // Compliance CO-2: motor de retención + verificador de integridad (09 §4)
+    'get:auditoria/retencion'           => ['ComplianceController', 'retencion', 'GET', ['auth', 'can:compliance.view_retention']],
+    'post:auditoria/retencion/guardar'  => ['ComplianceController', 'postRetencion', 'POST', ['auth', 'can:compliance.manage_retention', 'csrf']],
+    'get:auditoria/integridad'          => ['ComplianceController', 'integridad', 'GET', ['auth', 'can:compliance.view_integrity']],
+    'post:auditoria/verificar'          => ['ComplianceController', 'postVerificar', 'POST', ['auth', 'can:compliance.run_checks', 'csrf']],
+
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
     'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],

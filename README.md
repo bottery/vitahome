@@ -72,12 +72,12 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ (detalle en el registro de
-cambios v2.2–v2.18 más abajo). Los dominios clínico (C-1…C-5), financiero
+→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ (detalle en el registro
+de cambios v2.2–v2.19 más abajo). Los dominios clínico (C-1…C-5), financiero
 (F-1…F-4) y de operaciones (O-1…O-5) están completos en su tramo
-implementable. Siguientes fases candidatas: P-2 (aseguramiento declarativo),
-TM-1 (telemedicina tras feature flag), CO-2 (retención + verificador de
-integridad).
+implementable; Compliance tiene retención e integridad operando. Siguientes
+fases candidatas: P-2 (aseguramiento declarativo), TM-1 (telemedicina tras
+feature flag), CO-3 (registro de riesgos + políticas versionadas).
 
 ### Motores automáticos (bus de eventos)
 
@@ -135,6 +135,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/025_conciliacion_cierres.sql
    mysql -u root vitahome_db < database/migrations/026_dispatch_d2.sql
    mysql -u root vitahome_db < database/migrations/027_compliance_co1.sql
+   mysql -u root vitahome_db < database/migrations/028_compliance_co2.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -341,7 +342,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **114 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **130 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -663,6 +664,41 @@ por fase.
   verificada en la suite**: el auditor no tiene ningún permiso de escritura
   (01 §6.3) — chequeado contra la matriz RBAC real. E2E ampliado a
   **114 checks**.
+
+### 🔐 v2.19 — Fase CO-2: motor de retención + verificador de integridad
+- **Políticas de retención** (migración 028) con presets legales Colombia:
+  historia clínica y consentimientos **retener_siempre** (mín. 15 años, Res.
+  1995/1999 y 839/2017 — nunca se eliminan), financieros y auditoría 10 años
+  (archivar), logs técnicos 1 año (eliminación lógica). Protección dura en el
+  servicio: lo clínico y el rastro de auditoría **jamás se tocan**, sin
+  importar la configuración; las editables respetan su **piso legal**
+  (`minimo_anios`) y toda edición dispara `PolicyChanged` auditado.
+- **Motor de retención** (job `compliance.retencion`, 1×/día): la única
+  acción destructiva permitida es la eliminación lógica de logs vencidos —
+  notificaciones leídas ganan `eliminada_en` (dejan de listarse) y los
+  correos viejos **purgan el cuerpo pero conservan el rastro** (fecha, tipo,
+  destinatario). Cada corrida queda en `compliance_corridas` con detalle por
+  política.
+- **Verificador de integridad** (job `compliance.integridad`, 1×/día o bajo
+  demanda): recalcula los 4 sellos del sistema — hash de evoluciones
+  firmadas (04 §3), sello de consentimientos aceptados, firma de cierres
+  contables y **cadena de auditoría** (huecos de id con auto-baseline: una
+  fila borrada del rastro dispara alerta). Anomalías **nuevas** → notificación
+  crítica a Admin y Auditor (`ComplianceAlertCreated`, sin re-alertar cada
+  corrida) + `IntegrityCheckCompleted`.
+- **Hallazgo del propio verificador en su primera corrida**: 9 firmas de la
+  era dev sellaron el momento con el reloj CLI de Berlín (+7h) en vez del de
+  la app — `Evolucion::firmar` ahora guarda **el mismo momento que hashea**
+  (sello recomputable), el verificador tolera offsets de horas enteras en
+  firmas antiguas, y `scripts/resellar_firmas.php` reselló las irreparables
+  dejando rastro en auditoría.
+- Pantallas `auditoria/retencion` (tarjetas por política con candado
+  "protegida por ley", edición inline para Admin) y `auditoria/integridad`
+  (historial de corridas con detalle por sección). Auditor: solo lectura
+  (nuevos permisos `view_retention`/`view_integrity`; `manage_retention` y
+  `run_checks` solo Admin). E2E ampliado a **130 checks** — incluye alterar
+  una historia firmada y ver al verificador detectarla, y borrar una fila de
+  auditoría y ver el hueco.
 
 ---
 

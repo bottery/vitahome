@@ -134,6 +134,8 @@ $navByRole = [
             'items' => [
                 ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
                 ['icon' => 'search', 'label' => 'Auditoría',           'route' => 'auditoria'],
+                ['icon' => 'shield', 'label' => 'Integridad',          'route' => 'auditoria/integridad'],
+                ['icon' => 'lock',   'label' => 'Retención',           'route' => 'auditoria/retencion'],
             ],
         ],
     ],
@@ -148,6 +150,8 @@ $navByRole = [
                 ['icon' => 'search', 'label' => 'Auditoría',          'route' => 'auditoria'],
                 ['icon' => 'eye',    'label' => 'Lecturas clínicas',  'route' => 'auditoria/accesos'],
                 ['icon' => 'shield', 'label' => 'Consentimientos',    'route' => 'auditoria/consentimientos'],
+                ['icon' => 'shield', 'label' => 'Integridad',         'route' => 'auditoria/integridad'],
+                ['icon' => 'lock',   'label' => 'Retención',          'route' => 'auditoria/retencion'],
             ],
         ],
     ],

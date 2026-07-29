@@ -810,6 +810,95 @@ check('garantía estructural: auditor sin permisos de escritura (01 §6.3)', $es
     "permisos de escritura encontrados: $escrituraAuditor");
 
 // ------------------------------------------------------------------
+// 13. CO-2 — Motor de retención + verificador de integridad
+// ------------------------------------------------------------------
+echo "\n13. CO-2: retención e integridad\n";
+$retencionSrv = new \App\Services\RetencionService();
+$integridadSrv = new \App\Services\IntegridadService();
+
+// Presets legales sembrados
+$politicas = $retencionSrv->politicas();
+$porClave = array_column($politicas, null, 'clave');
+check('5 políticas de retención con presets legales Colombia', count($politicas) === 5
+    && isset($porClave['historia_clinica'], $porClave['financieros'], $porClave['logs_tecnicos']));
+check('historia clínica: retener_siempre, protegida y NO editable',
+    $porClave['historia_clinica']['accion'] === 'retener_siempre'
+    && $porClave['historia_clinica']['proteccion'] === 'clinico'
+    && (int)$porClave['historia_clinica']['editable'] === 0);
+
+// Edición: la protegida se rechaza; el piso legal se respeta
+$r = $retencionSrv->editar((int)$porClave['historia_clinica']['id'], 20, 'archivar', $USUARIO_ADMIN);
+check('editar política protegida por ley → rechazado', !$r['success']);
+$r = $retencionSrv->editar((int)$porClave['financieros']['id'], 5, 'archivar', $USUARIO_ADMIN);
+check('bajar del piso legal (financieros a 5 años) → rechazado', !$r['success']);
+$r = $retencionSrv->editar((int)$porClave['financieros']['id'], 12, 'archivar', $USUARIO_ADMIN);
+check('subir financieros a 12 años → aceptado y auditado', $r['success']);
+$retencionSrv->editar((int)$porClave['financieros']['id'], 10, 'archivar', $USUARIO_ADMIN); // restaurar
+
+// Motor: un log técnico vencido se elimina lógicamente; lo reciente queda
+$pdo->exec("INSERT INTO notificaciones (usuario_id, tipo, prioridad, titulo, mensaje, leida, fecha_creacion)
+            VALUES ($USUARIO_PACIENTE, 'aviso_manual', 'baja', 'Vieja E2E', 'Log técnico vencido', 1, DATE_SUB(NOW(), INTERVAL 2 YEAR))");
+$notifViejaId = (int)$pdo->lastInsertId();
+$antesEvo = (int)$pdo->query("SELECT COUNT(*) FROM evoluciones")->fetchColumn();
+$corridaRet = $retencionSrv->ejecutar($USUARIO_ADMIN);
+check('motor de retención: notificación vencida eliminada lógicamente',
+    $corridaRet['tocados'] >= 1
+    && $pdo->query("SELECT eliminada_en FROM notificaciones WHERE id = $notifViejaId")->fetchColumn() !== null);
+check('motor de retención: lo clínico y lo reciente quedan intactos',
+    (int)$pdo->query("SELECT COUNT(*) FROM evoluciones")->fetchColumn() === $antesEvo
+    && (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE eliminada_en IS NULL AND fecha_creacion > DATE_SUB(NOW(), INTERVAL 1 DAY)")->fetchColumn() > 0);
+check('corrida del motor registrada con detalle por política',
+    isset($corridaRet['politicas']['historia_clinica'])
+    && $corridaRet['politicas']['historia_clinica']['tocados'] === 0);
+
+// Verificador: estado base en verde (todos los sellos recomputan)
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+check('verificador de integridad: todos los sellos intactos',
+    $v['estado'] === 'ok' && $v['total'] > 0, json_encode(['anomalias' => $v['anomalias']]));
+
+// Manipulación clínica post-firma → detectada + alerta crítica
+$evoFirmada = $pdo->query("SELECT id, plan_manejo FROM evoluciones WHERE estado = 'firmada' ORDER BY id DESC LIMIT 1")->fetch();
+$planOriginal = (string)$evoFirmada['plan_manejo'];
+$pdo->prepare("UPDATE evoluciones SET plan_manejo = 'ALTERADO POST-FIRMA E2E' WHERE id = :id")
+    ->execute([':id' => $evoFirmada['id']]);
+$notifAntes = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'compliance_alerta'")->fetchColumn();
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+$evoAnomalias = array_column($v['detalle']['evoluciones']['anomalias'], 'id');
+check('alterar una historia firmada → el verificador la detecta',
+    $v['estado'] === 'anomalia' && in_array((int)$evoFirmada['id'], $evoAnomalias, true));
+$notifDespues = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'compliance_alerta' AND prioridad = 'critica'")->fetchColumn();
+check('anomalía nueva → alerta crítica a Admin y Auditor (ComplianceAlertCreated)', $notifDespues > $notifAntes);
+
+// Restaurar y confirmar que vuelve el verde
+$pdo->prepare("UPDATE evoluciones SET plan_manejo = :p WHERE id = :id")
+    ->execute([':p' => $planOriginal, ':id' => $evoFirmada['id']]);
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+check('restaurado el contenido → verificador de vuelta en verde', $v['estado'] === 'ok');
+
+// Cadena de auditoría: borrar una fila del rastro deja hueco detectable
+$filaAud = $pdo->query("SELECT * FROM auditoria ORDER BY id DESC LIMIT 1 OFFSET 5")->fetch(PDO::FETCH_ASSOC);
+$pdo->exec("DELETE FROM auditoria WHERE id = {$filaAud['id']}");
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+$huecosNuevos = array_column($v['detalle']['auditoria']['anomalias'], 'id');
+check('borrar una fila de auditoría → hueco NUEVO detectado en la cadena',
+    in_array((int)$filaAud['id'], $huecosNuevos, true));
+$cols = implode(', ', array_keys($filaAud));
+$marcas = implode(', ', array_map(fn($c) => ":$c", array_keys($filaAud)));
+$pdo->prepare("INSERT INTO auditoria ($cols) VALUES ($marcas)")->execute($filaAud);
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+check('fila restaurada → cadena de auditoría sin huecos nuevos',
+    empty($v['detalle']['auditoria']['anomalias']));
+
+// RBAC CO-2: auditor solo lectura; admin gestiona
+$authz = new \App\Services\AuthorizationService();
+$rol6 = (int)$pdo->query("SELECT id FROM usuarios WHERE email = 'auditor@vitahome.com'")->fetchColumn();
+check('auditor VE retención e integridad pero NO gestiona ni dispara',
+    $authz->can($rol6, 'compliance.view_retention') && $authz->can($rol6, 'compliance.view_integrity')
+    && !$authz->can($rol6, 'compliance.manage_retention') && !$authz->can($rol6, 'compliance.run_checks'));
+check('admin gestiona retención y dispara verificaciones',
+    $authz->can($USUARIO_ADMIN, 'compliance.manage_retention') && $authz->can($USUARIO_ADMIN, 'compliance.run_checks'));
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

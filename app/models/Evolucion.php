@@ -199,21 +199,26 @@ class Evolucion extends Model
         $signos = $this->getSignos($evolucionId);
         $dxs    = $this->getDiagnosticos($evolucionId);
 
+        // El momento hasheado y el guardado deben ser EL MISMO string:
+        // el verificador de integridad (CO-2) recalcula el hash desde
+        // las columnas — con NOW() de MySQL el sello no sería recomputable.
+        $momento = date('Y-m-d H:i:s');
+
         $contenido = implode('|', [
             $evo['uuid_publico'], $evo['atencion_id'], $evo['paciente_id'], $evo['profesional_id'],
             (string)$evo['motivo_consulta'], (string)$evo['enfermedad_actual'],
             (string)$evo['examen_fisico'], (string)$evo['analisis_evolucion'],
             (string)$evo['plan_manejo'], (string)$evo['recomendaciones'], (string)$evo['observaciones'],
             json_encode($signos), json_encode($dxs),
-            (string)$firmadaPorUsuarioId, date('Y-m-d H:i:s')
+            (string)$firmadaPorUsuarioId, $momento
         ]);
         $hash = hash('sha256', $contenido);
 
         return $this->execute(
             "UPDATE evoluciones
-             SET estado = 'firmada', firmada_en = NOW(), firmada_por = :por, hash_integridad = :hash
+             SET estado = 'firmada', firmada_en = :momento, firmada_por = :por, hash_integridad = :hash
              WHERE id = :id AND estado = 'borrador'",
-            [':por' => $firmadaPorUsuarioId, ':hash' => $hash, ':id' => $evolucionId]
+            [':momento' => $momento, ':por' => $firmadaPorUsuarioId, ':hash' => $hash, ':id' => $evolucionId]
         );
     }
 

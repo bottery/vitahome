@@ -101,6 +101,7 @@ class NotificacionPreferenciaService
         'noshow_resuelto'         => 'operativo',
         'sla_advertencia'         => 'operativo',
         'sla_incumplido'          => 'operativo',
+        'compliance_alerta'       => 'seguridad',
     ];
 
     private PDO $db;

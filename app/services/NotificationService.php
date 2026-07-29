@@ -33,6 +33,7 @@ class NotificationService
     public const TIPO_PRIORIDAD = [
         'servicio_cancelado'      => 'critica',
         'noshow_reportado'        => 'critica',
+        'compliance_alerta'       => 'critica',
         'profesional_suspendido'  => 'critica',
         'sla_incumplido'          => 'critica',
         'recordatorio_cita'       => 'alta',
@@ -101,7 +102,7 @@ class NotificationService
         $stmt = $this->db->prepare(
             "SELECT id, tipo, titulo, mensaje, url, leida, fecha_creacion
              FROM notificaciones
-             WHERE usuario_id = :uid
+             WHERE usuario_id = :uid AND eliminada_en IS NULL
              ORDER BY id DESC
              LIMIT {$limit}"
         );
@@ -112,7 +113,7 @@ class NotificationService
     public function contarNoLeidas(int $usuarioId): int
     {
         $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FROM notificaciones WHERE usuario_id = :uid AND leida = 0"
+            "SELECT COUNT(*) FROM notificaciones WHERE usuario_id = :uid AND leida = 0 AND eliminada_en IS NULL"
         );
         $stmt->execute([':uid' => $usuarioId]);
         return (int)$stmt->fetchColumn();
