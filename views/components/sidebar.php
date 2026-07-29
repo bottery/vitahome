@@ -99,6 +99,7 @@ $navByRole = [
                 ['icon' => 'clipboard', 'label' => 'Documentos',         'route' => 'coordinador/documentos'],
                 ['icon' => 'heart-pulse', 'label' => 'Órdenes médicas',   'route' => 'coordinador/ordenes'],
                 ['icon' => 'repeat',   'label' => 'Reprogramaciones',   'route' => 'coordinador/reprogramaciones'],
+                ['icon' => 'mail',     'label' => 'Comunicaciones',     'route' => 'comunicaciones'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],
@@ -119,6 +120,7 @@ $navByRole = [
         [
             'title' => 'Operación',
             'items' => [
+                ['icon' => 'mail',  'label' => 'Comunicaciones',      'route' => 'comunicaciones'],
                 ['icon' => 'money', 'label' => 'Finanzas',            'route' => 'admin/finanzas'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'admin/reembolsos'],
                 ['icon' => 'clipboard', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],

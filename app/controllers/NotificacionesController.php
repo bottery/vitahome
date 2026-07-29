@@ -82,6 +82,53 @@ class NotificacionesController extends Controller
     }
 
     /**
+     * Envíos manuales y campañas (N-3). GET comunicaciones
+     */
+    public function comunicaciones(): void
+    {
+        $service = new \App\Services\CampaniaService();
+        $rolesStmt = \Core\Database::getInstance()->query("SELECT id, nombre FROM roles ORDER BY id");
+
+        $this->view('notificaciones/comunicaciones', [
+            'title'     => 'Comunicaciones',
+            'segmentos' => \App\Services\CampaniaService::SEGMENTOS,
+            'roles'     => $rolesStmt->fetchAll(\PDO::FETCH_ASSOC),
+            'historial' => $service->historial(),
+        ]);
+    }
+
+    /**
+     * POST comunicaciones/enviar (N-3)
+     */
+    public function enviarComunicacion(): void
+    {
+        $usuario = Session::getUser();
+        $result = (new \App\Services\CampaniaService())->enviar($_POST, (int)$usuario['id']);
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('comunicaciones');
+    }
+
+    /**
+     * GET comunicaciones/previsualizar — conteo del segmento (JSON, N-3)
+     */
+    public function previsualizarSegmento(): void
+    {
+        $destinatarios = (new \App\Services\CampaniaService())->resolverSegmento(
+            (string)($_GET['segmento'] ?? ''),
+            isset($_GET['valor']) ? (string)$_GET['valor'] : null
+        );
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => true,
+            'total'   => count($destinatarios),
+            'muestra' => array_slice(array_column($destinatarios, 'nombre'), 0, 5),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
      * POST notificaciones/preferencias/guardar
      */
     public function guardarPreferencias(): void

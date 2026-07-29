@@ -550,6 +550,52 @@ check("Notificación nueva con prioridad 'baja' automática", $prio === 'baja', 
 $prefSrv->guardar($USUARIO_PACIENTE, ['pagos' => 1, 'documentos' => 1, 'operativo' => 1]);
 
 // ------------------------------------------------------------------
+// 8. N-3 — Envíos manuales y campañas segmentadas
+// ------------------------------------------------------------------
+echo "\n8. N-3: envíos manuales y campañas\n";
+$campSrv = new \App\Services\CampaniaService();
+
+// A un usuario específico (por email)
+$r = $campSrv->enviar([
+    'titulo' => 'Aviso E2E individual', 'mensaje' => 'Mensaje de prueba directo para un usuario.',
+    'segmento' => 'usuario', 'segmento_valor' => 'paciente@vitahome.com',
+], $USUARIO_COORDINADOR);
+$notifCount = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE usuario_id = $USUARIO_PACIENTE AND tipo = 'aviso_manual' AND titulo = 'Aviso E2E individual'")->fetchColumn();
+check('campaña a usuario específico: CAM- con 1 destinatario e in-app creada',
+    $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'CAM-') && (int)$r['data']['destinatarios'] === 1 && $notifCount >= 1,
+    $r['message'] ?? '');
+
+// A todo un rol, con prioridad alta
+$r = $campSrv->enviar([
+    'titulo' => 'Aviso E2E por rol', 'mensaje' => 'Mensaje para todos los coordinadores.',
+    'segmento' => 'rol', 'segmento_valor' => '3', 'prioridad' => 'alta',
+], $USUARIO_COORDINADOR);
+$prioAlta = (string)$pdo->query("SELECT prioridad FROM notificaciones WHERE tipo = 'aviso_manual' AND titulo = 'Aviso E2E por rol' ORDER BY id DESC LIMIT 1")->fetchColumn();
+check('campaña por rol con prioridad alta', $r['success'] && (int)$r['data']['destinatarios'] >= 1 && $prioAlta === 'alta', $r['message'] ?? '');
+
+// A todos los activos, con email — respeta preferencias N-2
+$prefSrv->guardar($USUARIO_PACIENTE, ['pagos' => 1, 'documentos' => 1]); // paciente silencia 'operativo'
+$activos = (int)$pdo->query("SELECT COUNT(*) FROM usuarios WHERE activo = 1")->fetchColumn();
+$r = $campSrv->enviar([
+    'titulo' => 'Aviso E2E masivo', 'mensaje' => 'Mensaje para todos los usuarios activos.',
+    'segmento' => 'activos', 'con_email' => 1,
+], $USUARIO_COORDINADOR);
+$emailPaciente = (int)$pdo->query("SELECT COUNT(*) FROM notificaciones_email WHERE usuario_id = $USUARIO_PACIENTE AND asunto LIKE 'Aviso E2E masivo%'")->fetchColumn();
+check('campaña masiva: in-app a todos los activos', $r['success'] && (int)$r['data']['destinatarios'] === $activos, $r['message'] ?? '');
+check('email respeta preferencias N-2 (paciente silenciado, sin correo)', $emailPaciente === 0);
+$prefSrv->guardar($USUARIO_PACIENTE, ['pagos' => 1, 'documentos' => 1, 'operativo' => 1]);
+
+// Registro de la campaña con totales
+$cam = $pdo->query("SELECT total_destinatarios, enviado_por FROM campanias_notificacion ORDER BY id DESC LIMIT 1")->fetch();
+check('campaña registrada con totales y actor', (int)$cam['total_destinatarios'] === $activos && (int)$cam['enviado_por'] === $USUARIO_COORDINADOR);
+
+// Validaciones
+$r = $campSrv->enviar(['titulo' => 'X', 'mensaje' => 'corto', 'segmento' => 'activos'], $USUARIO_COORDINADOR);
+check('campaña inválida rechazada (título/mensaje cortos)', !$r['success']);
+$r = $campSrv->enviar(['titulo' => 'Enlace externo', 'mensaje' => 'Con URL externa prohibida.', 'segmento' => 'activos', 'url' => 'https://evil.example.com'], $USUARIO_COORDINADOR);
+check('enlace externo rechazado (solo rutas internas)', !$r['success']);
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

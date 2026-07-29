@@ -72,6 +72,11 @@ return [
     'get:notificaciones/preferencias'          => ['NotificacionesController', 'preferencias', 'GET', ['auth', 'can:notifications.configure_own']],
     'post:notificaciones/preferencias/guardar' => ['NotificacionesController', 'guardarPreferencias', 'POST', ['auth', 'can:notifications.configure_own', 'csrf']],
 
+    // Envíos manuales y campañas segmentadas (N-3)
+    'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
+    'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],
+    'get:comunicaciones/previsualizar'  => ['NotificacionesController', 'previsualizarSegmento', 'GET', ['auth', 'can:notifications.send_manual']],
+
     // ================================================================
     // SOLICITUDES (PACIENTE)
     // ================================================================
