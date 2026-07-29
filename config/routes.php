@@ -114,6 +114,18 @@ return [
     'post:coordinador/laboratorio/cancelar'   => ['LaboratorioController', 'cancelar', 'POST', ['auth', 'can:lab.resolve_incidents', 'csrf']],
     'post:profesional/laboratorio/revisar'    => ['LaboratorioController', 'revisar', 'POST', ['auth', 'can:lab.view_results', 'csrf']],
 
+    // Farmacia PH-1: pedido y entrega tras feature flag (07 §2)
+    'post:paciente/farmacia/pedir'        => ['FarmaciaController', 'pedir', 'POST', ['auth', 'can:pharmacy.order_own', 'csrf']],
+    'post:paciente/farmacia/confirmar'    => ['FarmaciaController', 'confirmar', 'POST', ['auth', 'can:pharmacy.confirm_delivery_own', 'csrf']],
+    'post:paciente/farmacia/cancelar'     => ['FarmaciaController', 'cancelarPropio', 'POST', ['auth', 'can:pharmacy.order_own', 'csrf']],
+    'get:coordinador/farmacia'            => ['FarmaciaController', 'tablero', 'GET', ['auth', 'can:pharmacy.manage_orders']],
+    'post:coordinador/farmacia/validar'   => ['FarmaciaController', 'validar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
+    'post:coordinador/farmacia/rechazar'  => ['FarmaciaController', 'rechazar', 'POST', ['auth', 'can:pharmacy.resolve_incidents', 'csrf']],
+    'post:coordinador/farmacia/preparar'  => ['FarmaciaController', 'preparar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
+    'post:coordinador/farmacia/despachar' => ['FarmaciaController', 'despachar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
+    'post:coordinador/farmacia/entregar'  => ['FarmaciaController', 'entregar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
+    'post:coordinador/farmacia/cancelar'  => ['FarmaciaController', 'cancelar', 'POST', ['auth', 'can:pharmacy.resolve_incidents', 'csrf']],
+
     // Compliance CO-2: motor de retención + verificador de integridad (09 §4)
     'get:auditoria/retencion'           => ['ComplianceController', 'retencion', 'GET', ['auth', 'can:compliance.view_retention']],
     'post:auditoria/retencion/guardar'  => ['ComplianceController', 'postRetencion', 'POST', ['auth', 'can:compliance.manage_retention', 'csrf']],

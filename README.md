@@ -73,13 +73,16 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
 → `F-3` ✅ → `F-4` ✅ → `O-5` ✅ → `CO-1` ✅ → `CO-2` ✅ → `P-2` ✅ → `TM-1` ✅
-→ `LB-1` ✅ (detalle en el registro de cambios v2.2–v2.22 más abajo). Los
-dominios clínico (C-1…C-5), financiero (F-1…F-4) y de operaciones (O-1…O-5)
-están completos en su tramo implementable; Compliance tiene retención e
-integridad operando y el dominio 07 ya corre telemedicina y laboratorio tras
-sus feature flags. Siguientes fases candidatas: PH-1 (farmacia pedido y
-entrega), P-3 (estados del paciente + consentimientos generales), CO-3
-(riesgos + políticas versionadas).
+→ `LB-1` ✅ → `PH-1` ✅ (detalle en el registro de cambios v2.2–v2.23 más
+abajo). Los dominios clínico (C-1…C-5), financiero (F-1…F-4) y de operaciones
+(O-1…O-5) están completos en su tramo implementable; Compliance tiene
+retención e integridad operando y el **dominio 07 está completo en nivel 1**
+(telemedicina + laboratorio + farmacia). **Lanzamiento por etapas**: el trío
+complementario está construido pero APAGADO por defecto — se enciende por
+servicio desde Admin → Feature Flags cuando el negocio lo lance (primero lo
+médico, luego lo complementario). Siguientes fases candidatas: P-3 (estados
+del paciente + consentimientos generales), CO-3 (riesgos + políticas
+versionadas), I-2 (estados de cuenta + sesiones).
 
 ### Motores automáticos (bus de eventos)
 
@@ -141,6 +144,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/029_aseguramiento_p2.sql
    mysql -u root vitahome_db < database/migrations/030_telemedicina_tm1.sql
    mysql -u root vitahome_db < database/migrations/031_laboratorio_lb1.sql
+   mysql -u root vitahome_db < database/migrations/032_farmacia_ph1.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -347,7 +351,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **171 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **185 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -770,6 +774,30 @@ por fase.
   domiciliaria sigue siendo una cita del motor 05 (especialidad "Laboratorio
   Clínico") ligable por `solicitud_toma_id`. Permisos `lab.*` por rol (el
   coordinador nunca "revisa" clínicamente). E2E ampliado a **171 checks**.
+
+### 💊 v2.23 — Fase PH-1: farmacia + lanzamiento por etapas del trío
+- **El dominio 07 se completa en nivel 1** (migración 032): catálogo
+  `farmacias` (aliadas con convenio y cobertura) y `pedidos_farmacia` +
+  `pedido_farmacia_items` — el paciente convierte su **fórmula firmada y
+  vigente** (C-3, vigencia configurable de 30 días) en pedido a domicilio
+  desde el detalle de su solicitud. Un pedido nace SIEMPRE de una
+  prescripción (nunca ítems sueltos) y solo hay uno vivo por fórmula.
+- **Ciclo completo**: pendiente → validada (la farmacia confirma stock y
+  fija costos — cobro **contra entrega**, separado del pago del servicio
+  médico) → en preparación → en despacho (con responsable) → **entregada
+  con confirmación del paciente**; sin confirmación en 24 h, el cron
+  `farmacia.entregas` cierra automático con nota y derecho a reclamo.
+  Rechazo con motivo que orienta al paciente. El profesional **no** gestiona
+  pedidos (solo ve estado): si el medicamento cambia, el camino es clínico.
+- **🎛️ Lanzamiento por etapas (decisión de negocio)**: el trío complementario
+  (telemedicina, laboratorio, farmacia) queda **construido pero APAGADO por
+  defecto** — primero lo médico, luego lo complementario. El interruptor por
+  servicio vive en **Admin → Feature Flags** (activar/desactivar con un
+  clic); apagado el flag: el sidebar oculta la entrada, los tableros avisan,
+  los cron se omiten y toda creación se rechaza. Verificado en navegador:
+  encender farmacia la hace aparecer para el coordinador, apagarla la
+  desaparece. Tablero `coordinador/farmacia` con acciones por etapa.
+  E2E ampliado a **185 checks**.
 
 ---
 

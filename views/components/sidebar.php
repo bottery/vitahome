@@ -99,8 +99,9 @@ $navByRole = [
                 ['icon' => 'star', 'label' => 'Novedades',           'route' => 'coordinador/novedades'],
                 ['icon' => 'clipboard', 'label' => 'Documentos',         'route' => 'coordinador/documentos'],
                 ['icon' => 'heart-pulse', 'label' => 'Órdenes médicas',   'route' => 'coordinador/ordenes'],
-                ['icon' => 'video',    'label' => 'Telemedicina',       'route' => 'coordinador/telemedicina'],
-                ['icon' => 'flask',    'label' => 'Laboratorio',        'route' => 'coordinador/laboratorio'],
+                ['icon' => 'video',    'label' => 'Telemedicina',       'route' => 'coordinador/telemedicina', 'flag' => 'telemedicine.enabled'],
+                ['icon' => 'flask',    'label' => 'Laboratorio',        'route' => 'coordinador/laboratorio',  'flag' => 'laboratory.enabled'],
+                ['icon' => 'pill',     'label' => 'Farmacia',           'route' => 'coordinador/farmacia',     'flag' => 'pharmacy.enabled'],
                 ['icon' => 'repeat',   'label' => 'Reprogramaciones',   'route' => 'coordinador/reprogramaciones'],
                 ['icon' => 'mail',     'label' => 'Comunicaciones',     'route' => 'comunicaciones'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
@@ -174,12 +175,16 @@ $navByRole = [
     ],
 ];
 
-// Obtener la navegación del rol actual, ocultando secciones sin items disponibles
+// Obtener la navegación del rol actual, ocultando secciones sin items
+// disponibles. Los items con 'flag' solo aparecen con el feature flag
+// encendido (lanzamiento por etapas: apagar el servicio lo oculta).
+$flagService = new \App\Services\FeatureFlagService();
 $navSections = array_filter(
-    array_map(function ($section) use ($availableRoutes) {
+    array_map(function ($section) use ($availableRoutes, $flagService) {
         $section['items'] = array_filter(
             $section['items'],
             fn($item) => in_array($item['route'], $availableRoutes, true)
+                && (empty($item['flag']) || $flagService->isEnabled($item['flag']))
         );
         return $section;
     }, $navByRole[$_rol_id] ?? []),

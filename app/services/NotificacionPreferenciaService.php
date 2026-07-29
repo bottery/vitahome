@@ -103,6 +103,7 @@ class NotificacionPreferenciaService
         'noshow_resuelto'         => 'operativo',
         'sla_advertencia'         => 'operativo',
         'sla_incumplido'          => 'operativo',
+        'pedido_farmacia'         => 'operativo',
         'compliance_alerta'       => 'seguridad',
     ];
 

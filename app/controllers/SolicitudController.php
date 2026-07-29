@@ -251,6 +251,14 @@ class SolicitudController extends Controller
             'reprogramacion' => (new \App\Services\ReprogramacionService())->deSolicitud($id),
             'consentimientos' => (new \App\Services\ConsentimientoService())->deSolicitud($id),
             'sesion_telemedicina' => (new \App\Services\TelemedicinaService())->porSolicitud($id),
+            'farmacia_habilitada' => ($farmaciaSrv = new \App\Services\FarmaciaService())->habilitado(),
+            'farmacias' => $farmaciaSrv->habilitado() ? $farmaciaSrv->farmacias() : [],
+            'pedidos_farmacia' => $farmaciaSrv->pedidosDeSolicitud($id),
+            'direcciones_entrega' => \Core\Database::getInstance()
+                ->query("SELECT d.id, d.etiqueta, d.direccion FROM direcciones d
+                         INNER JOIN pacientes p ON d.paciente_id = p.id
+                         WHERE p.usuario_id = " . (int)\Core\Session::getUser()['id'] . " AND d.activo = 1
+                         ORDER BY d.principal DESC")->fetchAll(\PDO::FETCH_ASSOC),
             'motivos_cancelacion' => $result['data']['puede_cancelar']
                 ? $this->solicitudService->getMotivosCancelacionPaciente()
                 : [],

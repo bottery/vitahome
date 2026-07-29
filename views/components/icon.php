@@ -38,6 +38,7 @@ $paths = [
     'logout'    => '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
     'video'     => '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10.5 6-3.5v10l-6-3.5"/>',
     'flask'     => '<path d="M10 3h4M11 3v6.5L5.5 19a1.8 1.8 0 0 0 1.6 2.7h9.8a1.8 1.8 0 0 0 1.6-2.7L13 9.5V3"/><path d="M7.5 15h9"/>',
+    'pill'      => '<rect x="3.2" y="8.8" width="17.6" height="6.4" rx="3.2" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7"/>',
 
     // ── Estados y feedback ──────────────────────
     'check'          => '<path d="m4.5 12.5 5 5L19.5 7"/>',

@@ -192,7 +192,18 @@ $historial = $solicitud['historial_estados'] ?? [];
                     </div>
                 <?php endif; ?>
 
-                <?php $formulas = $formulas ?? []; ?>
+                <?php
+                $formulas = $formulas ?? [];
+                $farmacia_habilitada = $farmacia_habilitada ?? false;
+                $farmacias = $farmacias ?? [];
+                $direcciones_entrega = $direcciones_entrega ?? [];
+                $pedidos_farmacia = $pedidos_farmacia ?? [];
+                $pedidosPorFormula = [];
+                foreach ($pedidos_farmacia as $ped) {
+                    $pedidosPorFormula[(int)$ped['prescripcion_id']][] = $ped;
+                }
+                $estadosPedido = class_exists('\App\Services\FarmaciaService') ? \App\Services\FarmaciaService::ESTADOS : [];
+                ?>
                 <?php foreach ($formulas as $formula): ?>
                     <?php if ($formula['estado'] === 'emitida'): ?>
                     <!-- C-3: fórmula médica descargable -->
@@ -203,6 +214,75 @@ $historial = $solicitud['historial_estados'] ?? [];
                             Fórmula médica <?= \Core\View::e($formula['codigo']) ?> (PDF)
                         </a>
                     </div>
+
+                    <?php
+                    // PH-1: pedido a domicilio de esta fórmula
+                    $pedidosDeEsta = $pedidosPorFormula[(int)$formula['id']] ?? [];
+                    $pedidoVivo = null;
+                    foreach ($pedidosDeEsta as $ped) {
+                        if (!in_array($ped['estado'], ['cancelada','rechazada','entregada'], true)) { $pedidoVivo = $ped; }
+                    }
+                    ?>
+                    <?php if ($pedidoVivo): ?>
+                        <div class="mt-2 p-3 rounded-lg" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                            <div class="d-flex items-center gap-2 text-sm">
+                                <?= \Core\View::component('icon', ['name' => 'pill', 'size' => 16]) ?>
+                                <strong><?= \Core\View::e($pedidoVivo['codigo']) ?></strong> — <?= \Core\View::e($estadosPedido[$pedidoVivo['estado']] ?? $pedidoVivo['estado']) ?>
+                                (<?= \Core\View::e($pedidoVivo['farmacia']) ?>)
+                            </div>
+                            <?php if ($pedidoVivo['costo_medicamentos'] !== null): ?>
+                                <div class="text-xs text-muted mt-1">Total contra entrega: $<?= number_format((float)$pedidoVivo['costo_medicamentos'] + (float)$pedidoVivo['costo_domicilio'], 0, ',', '.') ?></div>
+                            <?php endif; ?>
+                            <div class="d-flex gap-2 mt-2">
+                                <?php if ($pedidoVivo['estado'] === 'en_despacho'): ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/farmacia/confirmar') ?>">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="pedido_id" value="<?= (int)$pedidoVivo['id'] ?>">
+                                    <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+                                    <button type="submit" class="btn btn--success btn--sm">Recibí mi pedido</button>
+                                </form>
+                                <?php elseif ($pedidoVivo['estado'] === 'pendiente'): ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/farmacia/cancelar') ?>"
+                                      onsubmit="return confirm('¿Cancelar este pedido?');">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="pedido_id" value="<?= (int)$pedidoVivo['id'] ?>">
+                                    <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+                                    <input type="hidden" name="motivo" value="Cancelado por el paciente">
+                                    <button type="submit" class="btn btn--outline-error btn--sm">Cancelar pedido</button>
+                                </form>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php elseif ($farmacia_habilitada && !empty($farmacias) && !empty($direcciones_entrega)): ?>
+                        <details class="mt-2">
+                            <summary class="btn btn--secondary btn--sm" style="display:inline-flex; cursor:pointer;">
+                                <?= \Core\View::component('icon', ['name' => 'pill', 'size' => 14]) ?> Pedir a domicilio
+                            </summary>
+                            <form method="POST" action="<?= \Core\View::url('paciente/farmacia/pedir') ?>" class="mt-2 d-flex gap-2 flex-wrap items-end">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="prescripcion_id" value="<?= (int)$formula['id'] ?>">
+                                <input type="hidden" name="solicitud_id" value="<?= (int)$solicitud['id'] ?>">
+                                <div>
+                                    <label class="form-label text-xs">Farmacia</label>
+                                    <select name="farmacia_id" class="form-select form-select--sm" required>
+                                        <?php foreach ($farmacias as $far): ?>
+                                            <option value="<?= (int)$far['id'] ?>"><?= \Core\View::e($far['nombre']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label text-xs">Entregar en</label>
+                                    <select name="direccion_id" class="form-select form-select--sm" required>
+                                        <?php foreach ($direcciones_entrega as $dir): ?>
+                                            <option value="<?= (int)$dir['id'] ?>"><?= \Core\View::e(($dir['etiqueta'] ? $dir['etiqueta'] . ' — ' : '') . $dir['direccion']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn--primary btn--sm">Pedir</button>
+                            </form>
+                            <p class="text-xs text-muted mt-1">El cobro es contra entrega, separado del pago del servicio médico.</p>
+                        </details>
+                    <?php endif; ?>
                     <?php endif; ?>
                 <?php endforeach; ?>
 

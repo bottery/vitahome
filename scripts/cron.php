@@ -120,6 +120,14 @@ runJob('telemedicina.salas', function () use ($flags) {
     return (new \App\Services\TelemedicinaService())->sincronizarSalasDelDia();
 });
 
+// Cierre automático de entregas de farmacia a las 24h (PH-1) — por flag
+runJob('farmacia.entregas', function () use ($flags) {
+    if (!$flags->isEnabled('pharmacy.enabled')) {
+        return null;
+    }
+    return (new \App\Services\FarmaciaService())->cierreAutomaticoEntregas();
+});
+
 // Motor de retención (CO-2) — nunca toca artefactos clínicos ni de auditoría
 runJob('compliance.retencion', function () {
     if (complianceCorrioHoy('retencion')) {

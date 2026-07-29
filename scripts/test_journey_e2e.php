@@ -977,7 +977,11 @@ check('profesional sin acceso al aseguramiento (02 §5 vista restringida)',
 // ------------------------------------------------------------------
 echo "\n15. TM-1: telemedicina (sala gestionada)\n";
 $tmSrv = new \App\Services\TelemedicinaService();
-check('flag telemedicine.enabled activo', $tmSrv->habilitado());
+// Lanzamiento por etapas: el trío complementario está OFF por defecto —
+// la suite lo enciende para probar y lo vuelve a apagar al final.
+$pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'telemedicine.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+check('flag telemedicine.enabled encendido para la prueba', $tmSrv->habilitado());
 
 // Mini-journey virtual: solicitud modalidad Virtual pagada y asignada
 $fechaTM = (new DateTime($fechaStr))->modify('+28 days')->format('Y-m-d');
@@ -1077,7 +1081,9 @@ $pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $solTM");
 // ------------------------------------------------------------------
 echo "\n16. LB-1: laboratorio (ciclo manual)\n";
 $labSrv = new \App\Services\LaboratorioService();
-check('flag laboratory.enabled activo y catálogo de laboratorios sembrado',
+$pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'laboratory.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+check('flag laboratory.enabled encendido para la prueba y catálogo sembrado',
     $labSrv->habilitado() && count($labSrv->laboratorios()) >= 3);
 
 $labId = (int)$labSrv->laboratorios()[0]['id'];
@@ -1152,6 +1158,100 @@ check('RBAC laboratorio: paciente sin upload, coordinador sin revisar clínicame
     && $authz->can($USUARIO_PACIENTE, 'lab.download_results_own')
     && $authz->can($USUARIO_PROFESIONAL, 'lab.view_results')
     && !$authz->can($USUARIO_COORDINADOR, 'lab.view_results'));
+
+// ------------------------------------------------------------------
+// 17. PH-1 — Farmacia: pedido y entrega
+// ------------------------------------------------------------------
+echo "\n17. PH-1: farmacia (pedido y entrega)\n";
+$phSrv = new \App\Services\FarmaciaService();
+
+// Flag apagado por defecto (lanzamiento por etapas) → dominio apagado
+$r = $phSrv->pedir($prescripcionId, $USUARIO_PACIENTE, 1, 1);
+check('farmacia OFF por defecto → pedir se rechaza (FLAG_OFF)',
+    !$phSrv->habilitado() && ($r['errors']['code'] ?? '') === 'FLAG_OFF');
+
+$pdo->exec("UPDATE feature_flags SET activo = 1 WHERE clave = 'pharmacy.enabled'");
+\App\Services\FeatureFlagService::flushCache();
+check('flag pharmacy.enabled encendido para la prueba y catálogo sembrado',
+    $phSrv->habilitado() && count($phSrv->farmacias()) >= 3);
+
+// Limpieza para re-ejecución
+$pdo->exec("DELETE i FROM pedido_farmacia_items i INNER JOIN pedidos_farmacia p ON i.pedido_id = p.id WHERE p.prescripcion_id = $prescripcionId");
+$pdo->exec("DELETE FROM pedidos_farmacia WHERE prescripcion_id = $prescripcionId");
+
+$farmaciaId = (int)$phSrv->farmacias()[0]['id'];
+
+// El pedido nace de la fórmula firmada del journey (C-3), con sus ítems
+$r = $phSrv->pedir($prescripcionId, $USUARIO_PACIENTE, 1, $farmaciaId);
+$pedidoId = (int)($r['data']['pedido_id'] ?? 0);
+check('fórmula firmada → pedido PED- con ítems referenciados (nunca sueltos)',
+    $r['success'] && str_starts_with((string)$r['data']['codigo'], 'PED-')
+    && (int)$pdo->query("SELECT COUNT(*) FROM pedido_farmacia_items WHERE pedido_id = $pedidoId")->fetchColumn() >= 1,
+    $r['message'] ?? '');
+
+// Un pedido vivo por prescripción; el coordinador fue notificado
+$r = $phSrv->pedir($prescripcionId, $USUARIO_PACIENTE, 1, $farmaciaId);
+check('segundo pedido de la misma fórmula → rechazado (uno vivo)',
+    !$r['success'] && ($r['errors']['code'] ?? '') === 'ALREADY_EXISTS');
+check('coordinación notificada del pedido nuevo',
+    (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'pedido_farmacia'
+        AND usuario_id = $USUARIO_COORDINADOR AND mensaje LIKE '%PED-%'")->fetchColumn() >= 1);
+
+// El profesional NO gestiona pedidos (camino clínico: adenda/nueva fórmula)
+check('el profesional no gestiona pedidos (solo ve estado)',
+    !$authz->can($USUARIO_PROFESIONAL, 'pharmacy.manage_orders')
+    && $authz->can($USUARIO_PROFESIONAL, 'pharmacy.view_status'));
+
+// Despacho antes de validar → rechazado (etapas en orden)
+$r = $phSrv->despachar($pedidoId, $USUARIO_COORDINADOR, 'Mensajero E2E');
+check('despachar sin validar → rechazado (etapas en orden)', !$r['success']);
+
+// Validación fija costos y notifica al paciente
+$r = $phSrv->validar($pedidoId, $USUARIO_COORDINADOR, 48000, 6000);
+$fila = $pdo->query("SELECT estado, costo_medicamentos, costo_domicilio FROM pedidos_farmacia WHERE id = $pedidoId")->fetch();
+check('validada con costos (cobro contra entrega, separado del servicio médico)',
+    $r['success'] && $fila['estado'] === 'validada'
+    && (float)$fila['costo_medicamentos'] === 48000.0 && (float)$fila['costo_domicilio'] === 6000.0);
+
+// Preparación → despacho con responsable → confirmación del PACIENTE
+$phSrv->preparar($pedidoId, $USUARIO_COORDINADOR);
+$r = $phSrv->despachar($pedidoId, $USUARIO_COORDINADOR, 'Mensajero E2E');
+check('en despacho con responsable y paciente avisado', $r['success']
+    && (string)$pdo->query("SELECT responsable_entrega FROM pedidos_farmacia WHERE id = $pedidoId")->fetchColumn() === 'Mensajero E2E');
+$r = $phSrv->confirmarEntrega($pedidoId, $USUARIO_PACIENTE);
+$fila = $pdo->query("SELECT estado, confirmada_por FROM pedidos_farmacia WHERE id = $pedidoId")->fetch();
+check('el paciente confirma la recepción → entregada (cierra el ciclo)',
+    $r['success'] && $fila['estado'] === 'entregada' && $fila['confirmada_por'] === 'paciente');
+$r = $phSrv->cancelar($pedidoId, $USUARIO_COORDINADOR, 'Intento tardío');
+check('un pedido entregado ya no se cancela', !$r['success']);
+
+// Rechazo con orientación (nuevo pedido → rechazar)
+$pdo->exec("DELETE i FROM pedido_farmacia_items i INNER JOIN pedidos_farmacia p ON i.pedido_id = p.id WHERE p.prescripcion_id = $prescripcionId AND p.id <> $pedidoId");
+$pdo->exec("DELETE FROM pedidos_farmacia WHERE prescripcion_id = $prescripcionId AND id <> $pedidoId");
+// (el entregado no bloquea: entregada no es 'vivo')
+$r = $phSrv->pedir($prescripcionId, $USUARIO_PACIENTE, 1, $farmaciaId);
+$pedido2 = (int)($r['data']['pedido_id'] ?? 0);
+$r = $phSrv->rechazar($pedido2, $USUARIO_COORDINADOR, 'Sin stock del medicamento — sugerimos Droguería Colsubsidio');
+check('rechazo con motivo que orienta al paciente', $r['success']
+    && (string)$pdo->query("SELECT estado FROM pedidos_farmacia WHERE id = $pedido2")->fetchColumn() === 'rechazada');
+
+// Cierre automático a las 24h sin confirmación (cron farmacia.entregas)
+$r = $phSrv->pedir($prescripcionId, $USUARIO_PACIENTE, 1, $farmaciaId);
+$pedido3 = (int)($r['data']['pedido_id'] ?? 0);
+$phSrv->validar($pedido3, $USUARIO_COORDINADOR, 10000, 5000);
+$phSrv->preparar($pedido3, $USUARIO_COORDINADOR);
+$phSrv->despachar($pedido3, $USUARIO_COORDINADOR, 'Mensajero E2E');
+$pdo->exec("UPDATE pedidos_farmacia SET despachada_en = DATE_SUB(NOW(), INTERVAL 25 HOUR) WHERE id = $pedido3");
+$cierre = $phSrv->cierreAutomaticoEntregas();
+$fila = $pdo->query("SELECT estado, confirmada_por FROM pedidos_farmacia WHERE id = $pedido3")->fetch();
+check('sin confirmación en 24h → cierre automático con nota (derecho a reclamo)',
+    $cierre['cerrados_automaticamente'] >= 1 && $fila['estado'] === 'entregada' && $fila['confirmada_por'] === 'auto');
+
+// ── Estado de lanzamiento: el trío complementario queda APAGADO ──
+$pdo->exec("UPDATE feature_flags SET activo = 0 WHERE clave IN ('telemedicine.enabled','laboratory.enabled','pharmacy.enabled')");
+\App\Services\FeatureFlagService::flushCache();
+check('lanzamiento por etapas: trío complementario apagado por defecto (interruptor en Admin → Feature Flags)',
+    !$tmSrv->habilitado() && !$labSrv->habilitado() && !$phSrv->habilitado());
 
 // ------------------------------------------------------------------
 echo "\n=========================================================\n";
