@@ -4,6 +4,13 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
+**Estado actual — v2.25 (29/07/2026):** 35 fases del corpus de arquitectura
+implementadas · 33 migraciones · 7 roles operativos · E2E con **200 checks**
+en verde · UI con estética de app móvil. Los servicios complementarios
+(telemedicina, laboratorio, farmacia) están construidos y **apagados por
+feature flag** — lanzamiento por etapas: primero lo médico. Backlog completo
+en [TAREAS.md](TAREAS.md).
+
 ---
 
 ## ✨ ¿Qué hace?
@@ -849,12 +856,19 @@ por fase.
 
 ## 🗺️ Pendientes conocidos
 
-- Edición de perfil del profesional desde el admin (hoy: alta completa + el profesional gestiona su disponibilidad).
-- ~~Envío SMTP real~~ — **resuelto (Fase N-1)**: `MailService` soporta drivers `smtp`
-  (cliente nativo con STARTTLS/SSL y AUTH), `mail` y `log`, con plantillas editables
-  en `email_templates`. En producción basta configurar las variables `SMTP_*`
-  (ver `config/mail.php`); en local sigue registrando en `notificaciones_email` + `mail.log`.
-- ~~Destino del dominio `payment_*`~~ — **resuelto por diseño**: designado como sustrato multi-pasarela y Wallet ([docs/dominios/06-financiero.md](docs/dominios/06-financiero.md) §5); permanece dormido hasta contratar la primera pasarela.
+**El backlog completo y priorizado vive en [TAREAS.md](TAREAS.md)** — fases
+del corpus restantes por dominio, el camino a app móvil (PWA → push →
+empaquetado) y la deuda técnica. Resumen:
+
+- **Corpus**: CO-3 (riesgos + políticas versionadas), P-4/P-5 (fusión de
+  duplicados, export), I-2..I-5 (sesiones, estados de cuenta), C-6, O-6,
+  D3 auto-dispatch, pasarela de pagos, TM-2/3 · LB-2 · PH-2 (nivel 2 del
+  trío complementario), dominio 08 IA completo, N-4 canales externos,
+  Analytics, Centro de incidentes, E-1 outbox + Integration Gateway.
+- **App móvil**: service worker/PWA instalable, notificaciones push,
+  empaquetado TWA/Capacitor — la UI ya adoptó estética de app (v2.25).
+- **Deuda técnica**: carpeta `public/js/` legada sin cablear, SMTP de
+  producción, saneo de datos E2E, edición de perfil profesional desde admin.
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).
 El plan de mejoras que originó la versión 2.0 está en [MEJORAS.md](MEJORAS.md).
