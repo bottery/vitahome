@@ -82,6 +82,7 @@ return [
         2 => 'profesional/agenda',
         3 => 'coordinador/dashboard',
         4 => 'admin/dashboard',
+        6 => 'auditoria',
         7 => 'contabilidad/lotes',
     ],
 

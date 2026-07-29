@@ -90,6 +90,12 @@ return [
     'post:contabilidad/cierres/cerrar'       => ['ContabilidadController', 'postCerrarPeriodo', 'POST', ['auth', 'can:closings.manage', 'csrf']],
     'post:contabilidad/cierres/reabrir'      => ['ContabilidadController', 'postReabrirPeriodo', 'POST', ['auth', 'can:closings.reopen', 'csrf']],
 
+    // Compliance CO-1: visores de auditoría (09 §4)
+    'get:auditoria'                  => ['ComplianceController', 'auditoria', 'GET', ['auth', 'can:audit.view']],
+    'get:auditoria/accesos'          => ['ComplianceController', 'accesosClinicos', 'GET', ['auth', 'can:clinical_access_log.view']],
+    'get:auditoria/consentimientos'  => ['ComplianceController', 'consentimientos', 'GET', ['auth', 'can:compliance.view_consents']],
+    'get:paciente/mi-historia/accesos' => ['ComplianceController', 'misAccesos', 'GET', ['auth', 'paciente']],
+
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
     'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],

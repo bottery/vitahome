@@ -764,6 +764,52 @@ check('estadísticas del motor con tasa de acierto', isset($stats['tasa_acierto'
 $pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $solD2");
 
 // ------------------------------------------------------------------
+// 12. CO-1 — Compliance: visores de auditoría
+// ------------------------------------------------------------------
+echo "\n12. CO-1: visores de Compliance\n";
+$complianceSrv = new \App\Services\ComplianceService();
+
+// Visor con filtros: acción concreta y actor
+$res = $complianceSrv->auditoria(['accion' => 'firmar_consentimiento'], 1);
+check('visor de auditoría filtra por acción', $res['total'] >= 1
+    && !array_filter($res['filas'], fn($f) => strpos((string)$f['accion'], 'firmar_consentimiento') === false));
+
+$res = $complianceSrv->auditoria(['usuario' => 'coordinador@vitahome.com', 'desde' => date('Y-m-d')], 1);
+check('visor filtra por actor y rango de fechas', $res['total'] >= 1
+    && !array_filter($res['filas'], fn($f) => $f['actor_email'] !== 'coordinador@vitahome.com'));
+
+$res = $complianceSrv->auditoria([], 1);
+check('audit trail paginado con estándar de campos (actor+IP+antes/después)',
+    $res['total'] > 100 && count($res['filas']) === \App\Services\ComplianceService::POR_PAGINA
+    && array_key_exists('user_agent', $res['filas'][0]) && array_key_exists('datos_nuevos', $res['filas'][0]));
+
+// Lecturas clínicas
+$res = $complianceSrv->accesosClinicos(1);
+check('visor de lecturas clínicas con lector, paciente y motivo',
+    $res['total'] >= 1 && isset($res['filas'][0]['lector'], $res['filas'][0]['paciente'], $res['filas'][0]['motivo_acceso']));
+
+// "Quién vio mi historia" del paciente (el profesional la abrió durante el journey)
+$mios = $complianceSrv->accesosDeMiHistoria($USUARIO_PACIENTE);
+check('el paciente ve quién abrió su historia (con motivo, sin IP de terceros)',
+    count($mios) >= 1 && isset($mios[0]['lector'], $mios[0]['motivo_acceso']) && !array_key_exists('ip', $mios[0]));
+
+// Inventario de consentimientos
+$inv = $complianceSrv->inventarioConsentimientos();
+check('inventario de consentimientos con versión de plantilla y resumen',
+    count($inv['filas']) >= 1 && (int)($inv['resumen']['aceptado'] ?? 0) >= 1
+    && isset($inv['filas'][0]['plantilla_version']));
+
+// Garantía estructural: el auditor no tiene NINGÚN permiso de escritura
+$escrituraAuditor = (int)$pdo->query(
+    "SELECT COUNT(*) FROM rol_permisos rp INNER JOIN permisos p ON rp.permiso_id = p.id
+     WHERE rp.rol_id = 6 AND (p.codigo LIKE '%.create%' OR p.codigo LIKE '%.edit%' OR p.codigo LIKE '%.manage%'
+        OR p.codigo LIKE '%.approve%' OR p.codigo LIKE '%.execute%' OR p.codigo LIKE '%.sign%'
+        OR p.codigo LIKE '%.revert%' OR p.codigo LIKE '%.void%' OR p.codigo LIKE '%.send%')"
+)->fetchColumn();
+check('garantía estructural: auditor sin permisos de escritura (01 §6.3)', $escrituraAuditor === 0,
+    "permisos de escritura encontrados: $escrituraAuditor");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

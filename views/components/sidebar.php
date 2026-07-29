@@ -67,6 +67,7 @@ $navByRole = [
             'title' => 'Cuenta',
             'items' => [
                 ['icon' => 'user', 'label' => 'Mi Perfil',          'route' => 'paciente/perfil'],
+                ['icon' => 'eye',  'label' => 'Accesos a mi historia', 'route' => 'paciente/mi-historia/accesos'],
             ],
         ],
     ],
@@ -132,6 +133,21 @@ $navByRole = [
             'title' => 'Sistema',
             'items' => [
                 ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
+                ['icon' => 'search', 'label' => 'Auditoría',           'route' => 'auditoria'],
+            ],
+        ],
+    ],
+
+    // ================================================================
+    // ROL 6: AUDITOR (CO-1 — solo lectura, garantía estructural)
+    // ================================================================
+    6 => [
+        [
+            'title' => 'Compliance',
+            'items' => [
+                ['icon' => 'search', 'label' => 'Auditoría',          'route' => 'auditoria'],
+                ['icon' => 'eye',    'label' => 'Lecturas clínicas',  'route' => 'auditoria/accesos'],
+                ['icon' => 'shield', 'label' => 'Consentimientos',    'route' => 'auditoria/consentimientos'],
             ],
         ],
     ],
