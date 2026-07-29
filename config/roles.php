@@ -67,6 +67,9 @@ return [
         2 => 'profesional',
         3 => 'coordinador',
         4 => 'admin',
+        5 => 'superadministrador',
+        6 => 'auditor',
+        7 => 'contabilidad',
     ],
 
     // ================================================================
@@ -79,6 +82,7 @@ return [
         2 => 'profesional/agenda',
         3 => 'coordinador/dashboard',
         4 => 'admin/dashboard',
+        7 => 'contabilidad/lotes',
     ],
 
     // ================================================================

@@ -240,6 +240,25 @@ $tieneFoto = !empty($perfil['avatar']) && preg_match('/^av_\d+_[a-f0-9]+\.(jpg|p
                 </form>
             </div>
 
+            <!-- Certificado de ingresos (F-3) -->
+            <div class="card p-4 d-flex" style="align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+                <div class="d-flex" style="align-items:center; gap:.75rem;">
+                    <span class="icon-chip icon-chip--success"><?= \Core\View::component('icon', ['name' => 'receipt', 'size' => 16]) ?></span>
+                    <div>
+                        <div class="font-medium">Certificado de ingresos</div>
+                        <div class="text-xs text-muted">Honorarios girados por período — insumo para tu declaración.</div>
+                    </div>
+                </div>
+                <form method="GET" action="<?= \Core\View::url('') ?>" class="d-flex gap-2" style="align-items:center; flex-wrap:wrap;" target="_blank">
+                    <input type="hidden" name="route" value="profesional/certificado-ingresos">
+                    <input class="form-input" type="date" name="desde" value="<?= date('Y-01-01') ?>" style="max-width:150px;">
+                    <input class="form-input" type="date" name="hasta" value="<?= date('Y-m-d') ?>" style="max-width:150px;">
+                    <button type="submit" class="btn btn--secondary btn--sm">
+                        <?= \Core\View::component('icon', ['name' => 'download', 'size' => 14]) ?> PDF
+                    </button>
+                </form>
+            </div>
+
             <!-- Acceso rápido a preferencias -->
             <div class="card p-4 d-flex" style="align-items:center; justify-content:space-between; gap:1rem;">
                 <div class="d-flex" style="align-items:center; gap:.75rem;">

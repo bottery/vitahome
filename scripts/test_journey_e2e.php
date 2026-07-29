@@ -596,6 +596,58 @@ $r = $campSrv->enviar(['titulo' => 'Enlace externo', 'mensaje' => 'Con URL exter
 check('enlace externo rechazado (solo rutas internas)', !$r['success']);
 
 // ------------------------------------------------------------------
+// 9. F-3 — Nómina consolidada + notas de ajuste + certificado
+// ------------------------------------------------------------------
+echo "\n9. F-3: rol Contabilidad, lotes, notas y certificado\n";
+$USUARIO_ADMIN = 1;
+$USUARIO_CONTABILIDAD = (int)$pdo->query("SELECT id FROM usuarios WHERE email = 'contabilidad@vitahome.com'")->fetchColumn();
+$nominaSrv = new \App\Services\NominaService();
+
+// Contabilidad arma el lote del período
+$pendientesAntes = (int)$pdo->query("SELECT COUNT(*) FROM liquidaciones WHERE estado = 'pendiente' AND lote_id IS NULL")->fetchColumn();
+$r = $nominaSrv->crearLote('2026-01-01', date('Y-m-d'), $USUARIO_CONTABILIDAD);
+$loteId = (int)($r['data']['lote_id'] ?? 0);
+check('lote LOT- armado en borrador con las liquidaciones pendientes',
+    $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'LOT-')
+    && (int)$pdo->query("SELECT COUNT(*) FROM liquidaciones WHERE lote_id = $loteId")->fetchColumn() === $pendientesAntes,
+    $r['message'] ?? '');
+
+// Segregación: quien armó no aprueba
+$r = $nominaSrv->aprobarLote($loteId, $USUARIO_CONTABILIDAD);
+check('doble control: el creador del lote no puede aprobarlo', !$r['success']);
+
+// Admin aprueba y dispersa
+$r = $nominaSrv->aprobarLote($loteId, $USUARIO_ADMIN);
+check('lote aprobado por el administrador', $r['success'], $r['message'] ?? '');
+$r = $nominaSrv->dispersarLote($loteId, $USUARIO_ADMIN, 'TRF-E2E-' . $loteId);
+$pagadasLote = (int)$pdo->query("SELECT COUNT(*) FROM liquidaciones WHERE lote_id = $loteId AND estado = 'pagada'")->fetchColumn();
+check('lote dispersado: todas sus liquidaciones quedaron pagadas',
+    $r['success'] && $pagadasLote === $pendientesAntes
+    && (string)$pdo->query("SELECT estado FROM lotes_dispersion WHERE id = $loteId")->fetchColumn() === 'dispersado',
+    $r['message'] ?? '');
+
+// Nota de ajuste con doble control
+$liqAjuste = (int)$pdo->query("SELECT id FROM liquidaciones WHERE lote_id = $loteId LIMIT 1")->fetchColumn();
+$r = $nominaSrv->crearNota($liqAjuste, 'credito', 15000, 'Reintegro de insumos asumidos por el profesional (E2E)', $USUARIO_CONTABILIDAD);
+$notaId = (int)($r['data']['nota_id'] ?? 0);
+check('nota NA- creada por Contabilidad (pendiente)', $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'NA-'), $r['message'] ?? '');
+
+$r = $nominaSrv->decidirNota($notaId, true, $USUARIO_CONTABILIDAD);
+check('doble control: quien creó la nota no puede decidirla', !$r['success']);
+
+$ledgerAntes = (int)$pdo->query("SELECT COUNT(*) FROM ledger WHERE liquidacion_id = $liqAjuste")->fetchColumn();
+$r = $nominaSrv->decidirNota($notaId, true, $USUARIO_ADMIN);
+$ledgerDespues = (int)$pdo->query("SELECT COUNT(*) FROM ledger WHERE liquidacion_id = $liqAjuste")->fetchColumn();
+check('nota aprobada: movimiento NUEVO en el ledger referenciando al original',
+    $r['success'] && $ledgerDespues === $ledgerAntes + 1, $r['message'] ?? '');
+
+// Certificado de ingresos del profesional (con las liquidaciones ya pagadas)
+$cert = $nominaSrv->datosCertificado($USUARIO_PROFESIONAL, '2026-01-01', date('Y-m-d'));
+$pdfCert = $cert ? $nominaSrv->generarCertificadoPdf($cert) : '';
+check('certificado de ingresos PDF con honorarios girados',
+    $cert !== null && (float)$cert['total_honorarios'] > 0 && str_starts_with($pdfCert, '%PDF-1.4') && strlen($pdfCert) > 1200);
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

@@ -48,6 +48,9 @@ $roleNames = [
     2 => 'Profesional',
     3 => 'Coordinador',
     4 => 'Administrador',
+    5 => 'Superadministrador',
+    6 => 'Auditor',
+    7 => 'Contabilidad',
 ];
 $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
 ?>

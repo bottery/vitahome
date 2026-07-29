@@ -122,6 +122,8 @@ $navByRole = [
             'items' => [
                 ['icon' => 'mail',  'label' => 'Comunicaciones',      'route' => 'comunicaciones'],
                 ['icon' => 'money', 'label' => 'Finanzas',            'route' => 'admin/finanzas'],
+                ['icon' => 'wallet', 'label' => 'Nómina (lotes)',      'route' => 'contabilidad/lotes'],
+                ['icon' => 'file-text', 'label' => 'Notas de ajuste',     'route' => 'contabilidad/notas'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'admin/reembolsos'],
                 ['icon' => 'clipboard', 'label' => 'Solicitudes',         'route' => 'admin/solicitudes'],
             ],
@@ -130,6 +132,19 @@ $navByRole = [
             'title' => 'Sistema',
             'items' => [
                 ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
+            ],
+        ],
+    ],
+
+    // ================================================================
+    // ROL 7: CONTABILIDAD (F-3 — segregación de funciones)
+    // ================================================================
+    7 => [
+        [
+            'title' => 'Contabilidad',
+            'items' => [
+                ['icon' => 'wallet',    'label' => 'Nómina (lotes)',   'route' => 'contabilidad/lotes'],
+                ['icon' => 'file-text', 'label' => 'Notas de ajuste',  'route' => 'contabilidad/notas'],
             ],
         ],
     ],

@@ -72,6 +72,16 @@ return [
     'get:notificaciones/preferencias'          => ['NotificacionesController', 'preferencias', 'GET', ['auth', 'can:notifications.configure_own']],
     'post:notificaciones/preferencias/guardar' => ['NotificacionesController', 'guardarPreferencias', 'POST', ['auth', 'can:notifications.configure_own', 'csrf']],
 
+    // Nómina consolidada + notas de ajuste + certificado (F-3)
+    'get:contabilidad/lotes'           => ['ContabilidadController', 'lotes', 'GET', ['auth', 'can:settlements.view']],
+    'post:contabilidad/lotes/crear'    => ['ContabilidadController', 'postCrearLote', 'POST', ['auth', 'can:settlements.batch_create', 'csrf']],
+    'post:contabilidad/lotes/aprobar'  => ['ContabilidadController', 'postAprobarLote', 'POST', ['auth', 'can:settlements.batch_approve', 'csrf']],
+    'post:contabilidad/lotes/dispersar' => ['ContabilidadController', 'postDispersarLote', 'POST', ['auth', 'can:settlements.batch_approve', 'csrf']],
+    'get:contabilidad/notas'           => ['ContabilidadController', 'notas', 'GET', ['auth', 'can:settlements.view']],
+    'post:contabilidad/notas/crear'    => ['ContabilidadController', 'postCrearNota', 'POST', ['auth', 'can:adjustment_notes.create', 'csrf']],
+    'post:contabilidad/notas/decidir'  => ['ContabilidadController', 'postDecidirNota', 'POST', ['auth', 'can:adjustment_notes.approve', 'csrf']],
+    'get:profesional/certificado-ingresos' => ['ContabilidadController', 'certificadoIngresos', 'GET', ['auth', 'can:income_certificates.download_own']],
+
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
     'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],
