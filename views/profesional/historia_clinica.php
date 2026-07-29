@@ -506,6 +506,180 @@ $sv = fn($k) => \Core\View::eAttr((string)($signos[$k] ?? ''));
             </div>
         </form>
     </div>
+
+    <!-- ==========================================
+         C-4: Órdenes médicas del encuentro (04 §4)
+         ========================================== -->
+    <?php
+        $ordenes = $ordenes ?? [];
+        $tiposOrden = $tipos_orden ?? [];
+        $badgeOrden = ['pendiente' => 'badge--warning', 'programada' => 'badge--info', 'ejecutada' => 'badge--success', 'cancelada' => 'badge--danger'];
+    ?>
+    <div class="mt-6 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+        <h2 class="text-lg font-bold mb-3" style="display:flex; align-items:center; gap:8px;">
+            <?= \Core\View::component('icon', ['name' => 'clipboard', 'size' => 18, 'class' => 'icon--primary']) ?> Órdenes médicas
+        </h2>
+
+        <?php foreach ($ordenes as $om): ?>
+            <div class="mb-3 p-3 rounded-lg" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                <div class="d-flex justify-between items-center flex-wrap gap-2">
+                    <div>
+                        <span class="font-bold"><?= \Core\View::e($om['codigo']) ?></span>
+                        <span class="badge badge--info ml-1"><?= \Core\View::e($tiposOrden[$om['tipo']] ?? $om['tipo']) ?></span>
+                        <span class="badge <?= $badgeOrden[$om['estado']] ?? 'badge--info' ?> ml-1"><?= ucfirst(\Core\View::e($om['estado'])) ?></span>
+                    </div>
+                    <?php if (in_array($om['estado'], ['pendiente', 'programada'], true)): ?>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <?php if ($om['estado'] === 'pendiente'): ?>
+                                <form method="POST" action="<?= \Core\View::url('profesional/ordenes/estado') ?>" style="display:inline;">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                                    <input type="hidden" name="orden_id" value="<?= (int)$om['id'] ?>">
+                                    <input type="hidden" name="estado" value="programada">
+                                    <button type="submit" class="btn btn--secondary btn--xs"><?= \Core\View::component('icon', ['name' => 'calendar', 'size' => 13]) ?> Programada</button>
+                                </form>
+                            <?php endif; ?>
+                            <form method="POST" action="<?= \Core\View::url('profesional/ordenes/estado') ?>" enctype="multipart/form-data" style="display:inline-flex; gap:.4rem; align-items:center;">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                                <input type="hidden" name="orden_id" value="<?= (int)$om['id'] ?>">
+                                <input type="hidden" name="estado" value="ejecutada">
+                                <input type="file" name="resultado" class="form-control text-xs" style="max-width:180px;" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+                                <button type="submit" class="btn btn--outline-primary btn--xs"><?= \Core\View::component('icon', ['name' => 'check', 'size' => 13]) ?> Ejecutada</button>
+                            </form>
+                            <form method="POST" action="<?= \Core\View::url('profesional/ordenes/estado') ?>" style="display:inline;"
+                                  onsubmit="var m = prompt('Motivo de la cancelación:'); if (m === null || m.trim() === '') { return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                                <?= \Core\View::csrf() ?>
+                                <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                                <input type="hidden" name="orden_id" value="<?= (int)$om['id'] ?>">
+                                <input type="hidden" name="estado" value="cancelada">
+                                <input type="hidden" name="motivo" value="">
+                                <button type="submit" class="btn btn--outline-error btn--xs"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 13]) ?> Cancelar</button>
+                            </form>
+                        </div>
+                    <?php elseif (!empty($om['resultado_adjunto_id'])): ?>
+                        <a href="<?= \Core\View::url('clinica/orden/resultado?id=' . (int)$om['id']) ?>" target="_blank" rel="noopener" class="btn btn--outline-primary btn--xs">
+                            <?= \Core\View::component('icon', ['name' => 'paperclip', 'size' => 13]) ?> Resultado
+                        </a>
+                    <?php endif; ?>
+                </div>
+                <p class="text-sm m-0 mt-2"><?= \Core\View::e($om['detalle']) ?></p>
+                <?php if (!empty($om['justificacion'])): ?>
+                    <p class="text-xs text-muted m-0 mt-1">Justificación: <?= \Core\View::e($om['justificacion']) ?></p>
+                <?php endif; ?>
+                <?php if ($om['estado'] === 'cancelada' && !empty($om['cancelada_motivo'])): ?>
+                    <p class="text-xs m-0 mt-1" style="color: var(--color-error);">Cancelada: <?= \Core\View::e($om['cancelada_motivo']) ?></p>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+
+        <!-- Nueva orden -->
+        <form method="POST" action="<?= \Core\View::url('profesional/ordenes/crear') ?>" class="mt-2">
+            <?= \Core\View::csrf() ?>
+            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+            <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+            <div class="d-grid gap-2" style="grid-template-columns: minmax(150px, auto) 1fr;">
+                <div>
+                    <label class="form-label text-xs">Tipo *</label>
+                    <select name="tipo" class="form-select" required>
+                        <option value="">Seleccionar…</option>
+                        <?php foreach ($tiposOrden as $clave => $etiqueta): ?>
+                            <option value="<?= \Core\View::eAttr($clave) ?>"><?= \Core\View::e($etiqueta) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label text-xs">Qué se ordena *</label>
+                    <input type="text" name="detalle" class="form-input" maxlength="500" required placeholder="Ej.: Hemograma completo y PCR">
+                </div>
+            </div>
+            <div class="mt-2">
+                <label class="form-label text-xs">Justificación</label>
+                <input type="text" name="justificacion" class="form-input" maxlength="500" placeholder="Sustento clínico de la orden">
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm mt-3">
+                <?= \Core\View::component('icon', ['name' => 'clipboard', 'size' => 15]) ?> Emitir orden
+            </button>
+        </form>
+    </div>
+
+    <!-- ==========================================
+         C-4: Incapacidades del encuentro (04 §4)
+         ========================================== -->
+    <?php
+        $incapacidades = $incapacidades ?? [];
+        $tiposIncapacidad = $tipos_incapacidad ?? [];
+    ?>
+    <div class="mt-6 p-4 rounded-lg" style="border: 1px solid var(--border-color);">
+        <h2 class="text-lg font-bold mb-3" style="display:flex; align-items:center; gap:8px;">
+            <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 18, 'class' => 'icon--primary']) ?> Incapacidades
+        </h2>
+
+        <?php foreach ($incapacidades as $inc): ?>
+            <div class="mb-3 p-3 rounded-lg d-flex justify-between items-center flex-wrap gap-2" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                <div>
+                    <span class="font-bold"><?= \Core\View::e($inc['codigo']) ?></span>
+                    <?php if ($inc['estado'] === 'anulada'): ?>
+                        <span class="badge badge--danger ml-1"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 12]) ?> Anulada</span>
+                    <?php else: ?>
+                        <span class="badge badge--success ml-1"><?= \Core\View::component('icon', ['name' => 'check-circle', 'size' => 12]) ?> Emitida</span>
+                    <?php endif; ?>
+                    <span class="text-sm text-secondary ml-2">
+                        <?= (int)$inc['dias'] ?> día(s) desde <?= \Core\View::e(date('d/m/Y', strtotime($inc['fecha_inicio']))) ?>
+                        · <?= \Core\View::e($tiposIncapacidad[$inc['tipo']] ?? $inc['tipo']) ?> · CIE-10 <?= \Core\View::e($inc['motivo_cie10']) ?>
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="<?= \Core\View::url('clinica/incapacidad?id=' . (int)$inc['id']) ?>" target="_blank" rel="noopener" class="btn btn--outline-primary btn--xs">
+                        <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 13]) ?> Certificado PDF
+                    </a>
+                    <?php if ($inc['estado'] === 'emitida'): ?>
+                        <form method="POST" action="<?= \Core\View::url('profesional/incapacidades/anular') ?>" style="display:inline;"
+                              onsubmit="var m = prompt('Motivo de la anulación (el certificado es inmutable; se anula y se emite otro):'); if (m === null || m.trim() === '') { return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                            <?= \Core\View::csrf() ?>
+                            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+                            <input type="hidden" name="incapacidad_id" value="<?= (int)$inc['id'] ?>">
+                            <input type="hidden" name="motivo" value="">
+                            <button type="submit" class="btn btn--outline-error btn--xs"><?= \Core\View::component('icon', ['name' => 'ban', 'size' => 13]) ?> Anular</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+
+        <!-- Nueva incapacidad -->
+        <form method="POST" action="<?= \Core\View::url('profesional/incapacidades/crear') ?>" class="mt-2"
+              onsubmit="return confirm('El certificado se emite de forma inmutable con el diagnóstico principal CIE-10 y se notificará al paciente. ¿Emitir?');">
+            <?= \Core\View::csrf() ?>
+            <input type="hidden" name="atencion_id" value="<?= $atencionId ?>">
+            <input type="hidden" name="evolucion_id" value="<?= $evolucionId ?>">
+            <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                <div>
+                    <label class="form-label text-xs">Tipo *</label>
+                    <select name="tipo" class="form-select" required>
+                        <?php foreach ($tiposIncapacidad as $clave => $etiqueta): ?>
+                            <option value="<?= \Core\View::eAttr($clave) ?>"><?= \Core\View::e($etiqueta) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label text-xs">Desde *</label>
+                    <input type="date" name="fecha_inicio" class="form-input" required value="<?= date('Y-m-d') ?>">
+                </div>
+                <div>
+                    <label class="form-label text-xs">Días (1-180) *</label>
+                    <input type="number" name="dias" class="form-input" min="1" max="180" required placeholder="3">
+                </div>
+            </div>
+            <p class="text-xs text-muted mt-2 mb-0">
+                <?= \Core\View::component('icon', ['name' => 'info', 'size' => 12, 'class' => 'icon--info']) ?>
+                Se sustenta en el diagnóstico principal CIE-10 del encuentro — regístralo primero.
+            </p>
+            <button type="submit" class="btn btn--primary btn--sm mt-3">
+                <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 15]) ?> Emitir incapacidad
+            </button>
+        </form>
+    </div>
     <?php endif; ?>
 </div>
 

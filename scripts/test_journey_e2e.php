@@ -294,6 +294,30 @@ $pdfFormula = $datosFormula ? $prescripcionService->generarPdf($datosFormula) : 
 check('fórmula PDF válida para el paciente dueño',
     $datosFormula !== null && str_starts_with($pdfFormula, '%PDF-1.4') && strlen($pdfFormula) > 1500);
 
+// ── C-4: órdenes médicas + incapacidades (dentro del encuentro) ──
+$ordenService = new \App\Services\OrdenMedicaService();
+$r = $ordenService->emitir($evolucionId, [
+    'tipo' => 'laboratorio', 'detalle' => 'Hemograma completo y PCR', 'justificacion' => 'Descartar sobreinfección',
+], $USUARIO_PROFESIONAL);
+$ordenId = (int)($r['data']['orden_id'] ?? 0);
+check('orden médica emitida con código OM- (pendiente)', $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'OM-'), $r['message'] ?? '');
+
+$incapacidadService = new \App\Services\IncapacidadService();
+$r = $incapacidadService->emitir($evolucionId, [
+    'tipo' => 'ambulatoria', 'fecha_inicio' => date('Y-m-d'), 'dias' => 3,
+], $USUARIO_PROFESIONAL);
+$incapacidadId = (int)($r['data']['incapacidad_id'] ?? 0);
+check('incapacidad emitida con código INC- y CIE-10 del dx principal', $r['success'] && str_starts_with((string)($r['data']['codigo'] ?? ''), 'INC-'), $r['message'] ?? '');
+
+$r = $incapacidadService->emitir($evolucionId, ['tipo' => 'ambulatoria', 'fecha_inicio' => date('Y-m-d'), 'dias' => 500], $USUARIO_PROFESIONAL);
+check('incapacidad rechazada con días fuera de rango (1-180)', !$r['success']);
+
+// Certificado PDF descargable por el paciente dueño
+$datosInc = $incapacidadService->datosCertificado($incapacidadId, $USUARIO_PACIENTE, 1);
+$pdfInc = $datosInc ? $incapacidadService->generarPdf($datosInc) : '';
+check('certificado de incapacidad PDF válido para el dueño',
+    $datosInc !== null && str_starts_with($pdfInc, '%PDF-1.4') && strlen($pdfInc) > 1200);
+
 // ------------------------------------------------------------------
 // 6. Cierre clínico -> eventos BIFM / CQTP / ACE
 // ------------------------------------------------------------------
@@ -343,6 +367,27 @@ check('encuesta de calidad generada (CQTP)', (int)$enc['c'] > 0);
 $sol = $pdo->query("SELECT estado_id, estado_administrativo FROM solicitudes WHERE id = $solicitudId")->fetch();
 check('solicitud -> 21 (Cerrada / ACE)', (int)$sol['estado_id'] === BusinessConstants::SOLICITUD_CERRADA, "estado={$sol['estado_id']}");
 check("estado_administrativo = 'CERRADO'", $sol['estado_administrativo'] === 'CERRADO');
+
+// ── C-4: ciclo operativo de la orden (independiente de la firma) ──
+$r = $ordenService->cambiarEstado($ordenId, 'programada', $USUARIO_COORDINADOR);
+check('orden → programada (gestión operativa del coordinador)', $r['success'], $r['message'] ?? '');
+
+$tmpResultado = sys_get_temp_dir() . '/resultado_e2e_' . $ordenId . '.pdf';
+file_put_contents($tmpResultado, "%PDF-1.4\n% resultado de laboratorio E2E\n%%EOF\n");
+$r = $ordenService->cambiarEstado($ordenId, 'ejecutada', $USUARIO_COORDINADOR, '', [
+    'name' => 'resultado_lab.pdf', 'tmp_name' => $tmpResultado,
+    'size' => filesize($tmpResultado), 'error' => UPLOAD_ERR_OK,
+]);
+$om = $pdo->query("SELECT estado, resultado_adjunto_id FROM ordenes_medicas WHERE id = $ordenId")->fetch();
+check('orden → ejecutada con resultado como adjunto clínico',
+    $r['success'] && $om && $om['estado'] === 'ejecutada' && !empty($om['resultado_adjunto_id']), $r['message'] ?? '');
+@unlink($tmpResultado);
+
+$r = $ordenService->cambiarEstado($ordenId, 'cancelada', $USUARIO_COORDINADOR, 'ya no aplica');
+check('transición inválida rechazada (una orden ejecutada no se cancela)', !$r['success']);
+
+$r = $ordenService->emitir($evolucionId, ['tipo' => 'terapia', 'detalle' => 'Fisioterapia x 5 sesiones'], $USUARIO_PROFESIONAL);
+check('orden rechazada sobre evolución firmada (nace en el encuentro)', !$r['success']);
 
 // ------------------------------------------------------------------
 // 6. v2.10 — PR-1 portal Mi Perfil + N-2 preferencias de notificación

@@ -154,6 +154,16 @@ return [
     'post:profesional/antecedentes/revision'  => ['ProfesionalController', 'postRevisionAntecedentes', 'POST', ['auth', 'can:antecedents.manage', 'csrf']],
     'post:profesional/prescripciones/crear'   => ['ProfesionalController', 'postPrescripcion', 'POST', ['auth', 'can:prescriptions.create', 'csrf']],
     'post:profesional/prescripciones/anular'  => ['ProfesionalController', 'postPrescripcionAnular', 'POST', ['auth', 'can:prescriptions.create', 'csrf']],
+
+    // Órdenes médicas + incapacidades (C-4)
+    'post:profesional/ordenes/crear'        => ['ProfesionalController', 'postOrden', 'POST', ['auth', 'can:medical_orders.create', 'csrf']],
+    'post:profesional/ordenes/estado'       => ['ProfesionalController', 'postOrdenEstado', 'POST', ['auth', 'can:medical_orders.update_status', 'csrf']],
+    'post:profesional/incapacidades/crear'  => ['ProfesionalController', 'postIncapacidad', 'POST', ['auth', 'can:disabilities.issue', 'csrf']],
+    'post:profesional/incapacidades/anular' => ['ProfesionalController', 'postIncapacidadAnular', 'POST', ['auth', 'can:disabilities.issue', 'csrf']],
+    'get:clinica/incapacidad'               => ['ProfesionalController', 'incapacidad', 'GET', ['auth']],
+    'get:clinica/orden/resultado'           => ['ProfesionalController', 'ordenResultado', 'GET', ['auth']],
+    'get:coordinador/ordenes'               => ['CoordinadorController', 'ordenes', 'GET', ['auth', 'can:medical_orders.update_status']],
+    'post:coordinador/ordenes/estado'       => ['CoordinadorController', 'postOrdenEstado', 'POST', ['auth', 'can:medical_orders.update_status', 'csrf']],
     'get:clinica/formula'                     => ['ProfesionalController', 'formula', 'GET', ['auth']],
 
     // Ciclo de documentos del profesional (PR-2)

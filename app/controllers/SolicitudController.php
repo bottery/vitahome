@@ -246,6 +246,8 @@ class SolicitudController extends Controller
             'solicitud' => $result['data'],
             'reembolso' => (new \App\Services\ReembolsoService())->deSolicitud($id),
             'formulas' => (new \App\Services\PrescripcionService())->deSolicitud($id),
+            'ordenes' => (new \App\Services\OrdenMedicaService())->deSolicitud($id),
+            'incapacidades' => (new \App\Services\IncapacidadService())->deSolicitud($id),
             'motivos_cancelacion' => $result['data']['puede_cancelar']
                 ? $this->solicitudService->getMotivosCancelacionPaciente()
                 : [],

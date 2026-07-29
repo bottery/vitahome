@@ -351,7 +351,157 @@ class ProfesionalController extends Controller
             'tipos_antecedente' => \App\Services\AntecedenteService::TIPOS,
             'prescripciones' => $evolucion ? $prescripcionService->deEvolucion((int)$evolucion['id']) : [],
             'vias_prescripcion' => \App\Services\PrescripcionService::VIAS,
+            'ordenes' => $evolucion ? (new \App\Services\OrdenMedicaService())->deEvolucion((int)$evolucion['id']) : [],
+            'tipos_orden' => \App\Services\OrdenMedicaService::TIPOS,
+            'incapacidades' => $evolucion ? (new \App\Services\IncapacidadService())->deEvolucion((int)$evolucion['id']) : [],
+            'tipos_incapacidad' => \App\Services\IncapacidadService::TIPOS,
         ]);
+    }
+
+    /**
+     * POST /profesional/ordenes/crear — emitir orden médica (C-4)
+     */
+    public function postOrden()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\OrdenMedicaService())->emitir(
+            (int)($_POST['evolucion_id'] ?? 0),
+            $_POST,
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/ordenes/estado — ciclo operativo desde la HC (C-4).
+     * El emisor gestiona sus propias órdenes; el resultado puede
+     * adjuntarse al marcar 'ejecutada'.
+     */
+    public function postOrdenEstado()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $ordenId = (int)($_POST['orden_id'] ?? 0);
+
+        $service = new \App\Services\OrdenMedicaService();
+        if (!$service->esEmisor($ordenId, (int)$user['id'])) {
+            Session::flash('error', 'Solo el profesional que emitió la orden puede gestionarla aquí.');
+            $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+            return;
+        }
+
+        $result = $service->cambiarEstado(
+            $ordenId,
+            (string)($_POST['estado'] ?? ''),
+            (int)$user['id'],
+            (string)($_POST['motivo'] ?? ''),
+            $_FILES['resultado'] ?? null
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/incapacidades/crear — emitir certificado (C-4)
+     */
+    public function postIncapacidad()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\IncapacidadService())->emitir(
+            (int)($_POST['evolucion_id'] ?? 0),
+            $_POST,
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * POST /profesional/incapacidades/anular (C-4, inmutabilidad 04 §9.9)
+     */
+    public function postIncapacidadAnular()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+        $atencionId = (int)($_POST['atencion_id'] ?? 0);
+        $result = (new \App\Services\IncapacidadService())->anular(
+            (int)($_POST['incapacidad_id'] ?? 0),
+            (string)($_POST['motivo'] ?? ''),
+            (int)$user['id']
+        );
+        Session::flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('profesional/historia_clinica?atencion_id=' . $atencionId);
+    }
+
+    /**
+     * GET /clinica/incapacidad?id= — certificado en PDF (C-4).
+     * Pertenencia validada en el servicio.
+     */
+    public function incapacidad()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+
+        $service = new \App\Services\IncapacidadService();
+        $datos = $service->datosCertificado((int)($_GET['id'] ?? 0), (int)$user['id'], (int)$user['rol_id']);
+
+        if (!$datos) {
+            http_response_code(404);
+            Session::flash('error', 'La incapacidad no existe o no tienes acceso a ella.');
+            $this->redirect((int)$user['rol_id'] === 1 ? 'paciente/solicitudes' : 'profesional/agenda');
+            return;
+        }
+
+        $pdf = $service->generarPdf($datos);
+
+        header('Content-Type: application/pdf');
+        header('Content-Length: ' . strlen($pdf));
+        header('Content-Disposition: inline; filename="incapacidad-' . $datos['codigo'] . '.pdf"');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+        exit;
+    }
+
+    /**
+     * GET /clinica/orden/resultado?id= — resultado adjunto de una orden (C-4).
+     */
+    public function ordenResultado()
+    {
+        $user = Session::getUser();
+        if (!$user) {
+            $this->redirect('auth/login');
+        }
+
+        $archivo = (new \App\Services\OrdenMedicaService())
+            ->rutaResultado((int)($_GET['id'] ?? 0), (int)$user['id'], (int)$user['rol_id']);
+
+        if ($archivo === null) {
+            http_response_code(404);
+            exit;
+        }
+
+        header('Content-Type: ' . $archivo['mime']);
+        header('Content-Length: ' . (string)filesize($archivo['ruta']));
+        header('Content-Disposition: inline; filename="' . basename($archivo['nombre']) . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($archivo['ruta']);
+        exit;
     }
 
     /**

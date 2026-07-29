@@ -200,6 +200,44 @@ $historial = $solicitud['historial_estados'] ?? [];
                     <?php endif; ?>
                 <?php endforeach; ?>
 
+                <?php $incapacidades = $incapacidades ?? []; ?>
+                <?php foreach ($incapacidades as $inc): ?>
+                    <?php if ($inc['estado'] === 'emitida'): ?>
+                    <!-- C-4: certificado de incapacidad descargable -->
+                    <div class="mt-2">
+                        <a href="<?= \Core\View::url('clinica/incapacidad?id=' . (int)$inc['id']) ?>"
+                           target="_blank" rel="noopener" class="btn btn--outline-primary btn--block text-center">
+                            <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 16]) ?>
+                            Incapacidad <?= \Core\View::e($inc['codigo']) ?> — <?= (int)$inc['dias'] ?> día(s) (PDF)
+                        </a>
+                    </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+
+                <?php $ordenes = $ordenes ?? []; ?>
+                <?php if (!empty($ordenes)): ?>
+                    <!-- C-4: órdenes médicas con su estado -->
+                    <div class="mt-3 p-3 rounded-lg" style="background: var(--gray-50); border: 1px solid var(--border-color);">
+                        <div class="font-medium text-sm mb-2 d-flex" style="align-items:center; gap:.4rem;">
+                            <?= \Core\View::component('icon', ['name' => 'clipboard', 'size' => 15, 'class' => 'icon--primary']) ?> Órdenes médicas
+                        </div>
+                        <?php $badgeOrdenPac = ['pendiente' => 'badge--warning', 'programada' => 'badge--info', 'ejecutada' => 'badge--success', 'cancelada' => 'badge--danger']; ?>
+                        <?php foreach ($ordenes as $om): ?>
+                            <div class="d-flex justify-between items-center gap-2 text-sm mb-1" style="flex-wrap:wrap;">
+                                <span><?= \Core\View::e($om['codigo']) ?> · <?= \Core\View::e($om['detalle']) ?></span>
+                                <span class="d-flex gap-2" style="align-items:center;">
+                                    <span class="badge <?= $badgeOrdenPac[$om['estado']] ?? 'badge--info' ?>"><?= ucfirst(\Core\View::e($om['estado'])) ?></span>
+                                    <?php if (!empty($om['resultado_adjunto_id'])): ?>
+                                        <a href="<?= \Core\View::url('clinica/orden/resultado?id=' . (int)$om['id']) ?>" target="_blank" rel="noopener" class="btn btn--outline-primary btn--xs">
+                                            <?= \Core\View::component('icon', ['name' => 'paperclip', 'size' => 12]) ?> Resultado
+                                        </a>
+                                    <?php endif; ?>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
                 <?php // El servicio expone 'Pagado' (saldo 0); si hay reembolso, hubo pago verificado ?>
                 <?php if ($estadoPagoNom === 'Pagado' || !empty($reembolso)): ?>
                     <!-- F-1 (06 §3.5): todo pago aprobado tiene recibo descargable -->

@@ -268,4 +268,36 @@ class CoordinadorController extends Controller
         $this->flash($result['success'] ? 'success' : 'error', $result['message']);
         $this->redirect('coordinador/reembolsos');
     }
+
+    /**
+     * GET /coordinador/ordenes — bandeja operativa de órdenes médicas (C-4).
+     * Solo metadatos operativos, sin contenido clínico (04 §5).
+     */
+    public function ordenes(): void
+    {
+        $service = new \App\Services\OrdenMedicaService();
+        $this->view('coordinador/ordenes', [
+            'title'   => 'Órdenes médicas',
+            'ordenes' => $service->bandejaOperativa(),
+            'tipos'   => \App\Services\OrdenMedicaService::TIPOS,
+        ], 'main');
+    }
+
+    /**
+     * POST /coordinador/ordenes/estado — programar/ejecutar/cancelar (C-4).
+     */
+    public function postOrdenEstado(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $result = (new \App\Services\OrdenMedicaService())->cambiarEstado(
+            (int)($_POST['orden_id'] ?? 0),
+            (string)($_POST['estado'] ?? ''),
+            (int)$usuario['id'],
+            (string)($_POST['motivo'] ?? ''),
+            $_FILES['resultado'] ?? null
+        );
+
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('coordinador/ordenes');
+    }
 }

@@ -46,6 +46,8 @@ class NotificationService
         'reembolso_por_autorizar' => 'alta',
         'sla_advertencia'         => 'alta',
         'documento_rechazado'     => 'alta',
+        'orden_cancelada'         => 'alta',
+        'incapacidad_lista'       => 'alta',
         'encuesta_disponible'     => 'baja',
         'documento_subido'        => 'baja',
     ];
