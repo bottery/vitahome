@@ -705,6 +705,65 @@ check('reapertura excepcional del superadmin con motivo', $r['success'], $r['mes
 check('tras reabrir, el período deja de estar congelado', !$cierreSrv->periodoCerrado('2026-06-15'));
 
 // ------------------------------------------------------------------
+// 11. O-5 — Dispatch D2: propuesta con score explicable
+// ------------------------------------------------------------------
+echo "\n11. O-5: Dispatch D2\n";
+$dispatchSrv = new \App\Services\DispatchService();
+check('flag dispatch.d2_propuesta activo', $dispatchSrv->habilitado());
+
+// Solicitud nueva pagada, pendiente de asignación (estado 1)
+$fechaD2 = (new DateTime($fechaStr))->modify('+21 days')->format('Y-m-d');
+$slotsD2 = $availability->getSlotsDisponibles($fechaD2, 1, 1);
+if (empty($slotsD2)) { $fechaD2 = (new DateTime($fechaD2))->modify('+7 days')->format('Y-m-d'); $slotsD2 = $availability->getSlotsDisponibles($fechaD2, 1, 1); }
+$r = $solicitudService->createSolicitud($USUARIO_PACIENTE, $PACIENTE_ID, [
+    'especialidad_id' => 1, 'modalidad_id' => 1, 'direccion_id' => 1,
+    'fecha_solicitud' => $fechaD2, 'hora_inicio' => $slotsD2[0]['hora_inicio'] . ':00', 'hora_fin' => $slotsD2[0]['hora_fin'] . ':00',
+    'motivo_consulta' => 'Prueba Dispatch D2',
+], '127.0.0.1', 'E2E-Test');
+$solD2 = (int)$r['data']['solicitud_id'];
+$pagoD2 = (int)$r['data']['pago_id'];
+$tmpD2 = tempnam(sys_get_temp_dir(), 'vh_comp');
+copy($tmpComprobante, $tmpD2);
+$checkoutService->reportarTransferencia($pagoD2, $USUARIO_PACIENTE, ['name' => 'c3.png', 'type' => 'image/png', 'tmp_name' => $tmpD2, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmpD2)], 'REF-D2-' . $solD2);
+$coordinadorService->validarPago($solD2, true, 'D2 E2E', $USUARIO_COORDINADOR, '127.0.0.1');
+
+// Propuesta con score explicable
+$resultado = $dispatchSrv->proponer($solD2, $USUARIO_COORDINADOR);
+$prop = $resultado['propuesta'];
+$desglose = $prop ? json_decode((string)$prop['desglose_json'], true) : [];
+$sumaPuntos = array_sum(array_column($desglose ?: [], 'puntos'));
+check('propuesta DSP- con score y desglose de 4 factores',
+    $prop !== null && str_starts_with((string)$prop['codigo'], 'DSP-') && count($desglose) === 4
+    && abs($sumaPuntos - (float)$prop['score']) < 0.05,
+    $prop ? "score={$prop['score']} suma={$sumaPuntos}" : 'sin propuesta');
+
+$resultado2 = $dispatchSrv->proponer($solD2, $USUARIO_COORDINADOR);
+check('segunda llamada reutiliza la propuesta viva (idempotente)',
+    $resultado2['propuesta'] !== null && (int)$resultado2['propuesta']['id'] === (int)$prop['id']);
+
+// Confirmación: el coordinador asigna al propuesto → confirmada
+$coordinadorService->asignarProfesionalManual($solD2, (int)$prop['profesional_id'], $USUARIO_COORDINADOR, '127.0.0.1');
+$dispatchSrv->resolverTrasAsignacion($solD2, (int)$prop['profesional_id'], $USUARIO_COORDINADOR);
+$estadoProp = (string)$pdo->query("SELECT estado FROM dispatch_propuestas WHERE id = {$prop['id']}")->fetchColumn();
+check('asignar al propuesto → propuesta CONFIRMADA', $estadoProp === 'confirmada');
+
+// Cambio: nueva propuesta y el coordinador elige a otro → cambiada con motivo
+$pdo->exec("UPDATE solicitudes SET estado_id = 1, profesional_id = NULL WHERE id = $solD2");
+$resultado3 = $dispatchSrv->proponer($solD2, $USUARIO_COORDINADOR);
+$prop3 = $resultado3['propuesta'];
+$dispatchSrv->resolverTrasAsignacion($solD2, 999, $USUARIO_COORDINADOR, 'El paciente pidió una profesional mujer');
+$fila3 = $pdo->query("SELECT estado, decision_motivo, profesional_final_id FROM dispatch_propuestas WHERE id = {$prop3['id']}")->fetch();
+check('elegir a otro → CAMBIADA con motivo registrado (DispatchRejected)',
+    $fila3['estado'] === 'cambiada' && $fila3['decision_motivo'] !== null && (int)$fila3['profesional_final_id'] === 999);
+
+$stats = $dispatchSrv->estadisticas();
+check('estadísticas del motor con tasa de acierto', isset($stats['tasa_acierto']) && $stats['tasa_acierto'] !== null,
+    json_encode($stats));
+
+// Limpieza del mini-journey D2
+$pdo->exec("UPDATE solicitudes SET estado_id = 9 WHERE id = $solD2");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

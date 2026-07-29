@@ -161,8 +161,27 @@ class CoordinadorController extends Controller
     public function showAsignar(): void
     {
         $id = (int)$this->get('id');
-        $candidatos = $this->mcaiService->getRecommendedCandidates($id);
-        $this->view('coordinador/asignar', ['solicitud_id' => $id, 'candidatos' => $candidatos], 'main');
+        $usuario = \Core\Session::getUser();
+
+        // O-5: con el flag D2 activo, el motor propone con score explicable;
+        // sin flag, se conserva el ranking D1 del MCAI.
+        $dispatch = new \App\Services\DispatchService();
+        $propuesta = null;
+        $candidatos = [];
+        if ($dispatch->habilitado()) {
+            $resultado = $dispatch->proponer($id, (int)$usuario['id']);
+            $propuesta = $resultado['propuesta'];
+            $candidatos = $resultado['ranking'];
+        }
+        if (empty($candidatos)) {
+            $candidatos = $this->mcaiService->getRecommendedCandidates($id);
+        }
+
+        $this->view('coordinador/asignar', [
+            'solicitud_id' => $id,
+            'candidatos'   => $candidatos,
+            'propuesta'    => $propuesta,
+        ], 'main');
     }
 
     public function validarPago(): void
@@ -200,8 +219,17 @@ class CoordinadorController extends Controller
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
         $res = $this->coordinadorService->asignarProfesionalManual($solicitudId, $profesionalId, (int)$usuario['id'], $ip);
-        
+
         if ($res['success']) {
+            // O-5: cierra la propuesta D2 viva (confirmada o cambiada con motivo)
+            try {
+                (new \App\Services\DispatchService())->resolverTrasAsignacion(
+                    $solicitudId, $profesionalId, (int)$usuario['id'],
+                    (string)($_POST['motivo_cambio'] ?? '')
+                );
+            } catch (\Throwable $e) {
+                error_log('Dispatch resolver: ' . $e->getMessage());
+            }
             $this->flash('success', $res['message']);
         } else {
             $this->flash('error', $res['message']);
