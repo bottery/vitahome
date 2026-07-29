@@ -72,10 +72,11 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
 → `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
-→ `F-3` ✅ → `F-4` ✅ (detalle en el registro de cambios v2.2–v2.16 más
-abajo). El dominio financiero operativo (F-1…F-4) está completo. Siguientes
-fases candidatas: O-5 (Dispatch D2 con score explicable), P-2 (aseguramiento
-declarativo), TM-1 (telemedicina tras feature flag).
+→ `F-3` ✅ → `F-4` ✅ → `O-5` ✅ (detalle en el registro de cambios
+v2.2–v2.17 más abajo). Los dominios clínico (C-1…C-5), financiero (F-1…F-4)
+y de operaciones (O-1…O-5) están completos en su tramo implementable.
+Siguientes fases candidatas: P-2 (aseguramiento declarativo), TM-1
+(telemedicina tras feature flag), CO-1 (visor de auditoría).
 
 ### Motores automáticos (bus de eventos)
 
@@ -131,6 +132,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/023_campanias_notificacion.sql
    mysql -u root vitahome_db < database/migrations/024_contabilidad_f3.sql
    mysql -u root vitahome_db < database/migrations/025_conciliacion_cierres.sql
+   mysql -u root vitahome_db < database/migrations/026_dispatch_d2.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -336,7 +338,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **101 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **107 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -625,6 +627,23 @@ por fase.
   crítico — ningún otro rol lo recibe), con motivo auditado; validada en la
   ruta **y** en el servicio. El re-cierre genera nuevo resumen y nueva firma.
   E2E ampliado a **101 checks**.
+
+### 🎯 v2.17 — Fase O-5: Dispatch D2 con score explicable
+- El MCAI evoluciona de D1 (ranking asistido) a **D2 (propuesta automática)**:
+  el motor pre-selecciona al mejor candidato y el coordinador **confirma con
+  un clic** o elige a otro — el humano sigue en el circuito (D3 queda tras
+  feature flag futuro).
+- **Filtros duros excluyentes** (no puntúan): aptitud documental PR-3,
+  especialidad, modalidad, **disponibilidad real del slot** y **cobertura de
+  ciudad** (`profesional_ciudad` entra por fin al matching). **Score = Σ peso
+  × factor** con pesos configurables en `configuracion` (ICV 40 / carga del
+  día 25 / equidad semanal 20 / experiencia 15) y factores normalizados.
+- **Explicabilidad obligatoria** (migración 026): cada propuesta
+  `DSP-XXXXXXXX` guarda su desglose completo; confirmar → `DispatchConfirmed`;
+  elegir a otro exige **motivo** → `DispatchRejected` (insumo para
+  re-entrenar pesos); `estadisticas()` expone la tasa de acierto del motor.
+  Gate por flag `dispatch.d2_propuesta` (sin flag, se conserva D1). E2E
+  ampliado a **107 checks**.
 
 ---
 
