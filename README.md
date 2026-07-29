@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-→ `C-3` ✅ → `PR-1 / N-2` ✅ (detalle en el registro de cambios v2.2–v2.10 más
-abajo). Siguientes fases candidatas: O-4 (reprogramación completa), C-4
-(órdenes médicas e incapacidades — el PdfWriter ya las soporta), N-3 (envíos
-manuales y campañas), F-3 (rol Contabilidad).
+→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ (detalle en el registro de cambios
+v2.2–v2.11 más abajo). Siguientes fases candidatas: O-4 (reprogramación
+completa), N-3 (envíos manuales y campañas), F-3 (rol Contabilidad), C-5
+(consentimientos clínicos).
 
 ### Motores automáticos (bus de eventos)
 
@@ -124,6 +124,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/017_pagos_reembolsos.sql
    mysql -u root vitahome_db < database/migrations/018_antecedentes_prescripciones.sql
    mysql -u root vitahome_db < database/migrations/019_perfil_profesional_preferencias.sql
+   mysql -u root vitahome_db < database/migrations/020_ordenes_incapacidades.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -328,7 +329,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **55 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **63 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -508,6 +509,27 @@ por fase.
   America/Bogota — cerca de medianoche `date()` y `CURDATE()` caían en días
   distintos y las guardas "solo el día programado" fallaban. Ambos scripts
   fijan ahora la zona horaria de la app. E2E ampliado a **55 checks**.
+
+### 📋 v2.11 — Fase C-4: órdenes médicas e incapacidades
+- **Órdenes médicas** (migración 020): `OM-XXXXXXXX`, nacen dentro del
+  encuentro (6 tipos: laboratorio, imagen diagnóstica, procedimiento, terapia,
+  remisión, interconsulta). Lo clínico es inmutable; lo que evoluciona es el
+  **ciclo operativo** — pendiente → programada → ejecutada, o cancelada con
+  motivo y actor (transiciones validadas en servidor). Al ejecutar puede
+  adjuntarse el **resultado** (entra a `adjuntos_clinicos` tipo 'examen',
+  servido autenticado con pertenencia). **Bandeja operativa del coordinador**
+  (`coordinador/ordenes`): gestiona estados viendo solo metadatos, sin
+  contenido clínico (04 §5).
+- **Incapacidades**: certificado `INC-XXXXXXXX` **inmutable** (anular +
+  re-emitir), sustentado obligatoriamente en el diagnóstico principal CIE-10
+  del encuentro, 1-180 días, ambulatoria/hospitalaria. **Certificado PDF**
+  con rango de fechas inclusive, registro médico y sello de integridad,
+  descargable por el paciente desde el detalle de su solicitud.
+- Notificaciones nuevas (orden emitida/ejecutada/cancelada, incapacidad
+  lista) integradas a las categorías de N-2 y a prioridades; eventos
+  `MedicalOrderCreated` / `MedicalOrderStatusChanged` / `DisabilityIssued`.
+  RBAC 04 §5: el admin no recibe escritura clínica. E2E ampliado a
+  **63 checks**.
 
 ---
 
