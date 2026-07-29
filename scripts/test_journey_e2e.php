@@ -25,6 +25,11 @@ require_once ROOT_PATH . '/core/Autoloader.php';
 \Core\Autoloader::register();
 require_once ROOT_PATH . '/app/events.php';
 
+// Zona horaria de la app (los CLI no pasan por Core\App): sin esto,
+// date('Y-m-d') en PHP y CURDATE() en MySQL caen en días distintos
+// cerca de medianoche y las guardas "solo el día programado" fallan.
+date_default_timezone_set((require CONFIG_PATH . '/app.php')['timezone'] ?? 'America/Bogota');
+
 $_SERVER['REQUEST_URI'] = '/test/e2e';
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
@@ -338,6 +343,61 @@ check('encuesta de calidad generada (CQTP)', (int)$enc['c'] > 0);
 $sol = $pdo->query("SELECT estado_id, estado_administrativo FROM solicitudes WHERE id = $solicitudId")->fetch();
 check('solicitud -> 21 (Cerrada / ACE)', (int)$sol['estado_id'] === BusinessConstants::SOLICITUD_CERRADA, "estado={$sol['estado_id']}");
 check("estado_administrativo = 'CERRADO'", $sol['estado_administrativo'] === 'CERRADO');
+
+// ------------------------------------------------------------------
+// 6. v2.10 — PR-1 portal Mi Perfil + N-2 preferencias de notificación
+// ------------------------------------------------------------------
+echo "\n6. PR-1 Mi Perfil + N-2 preferencias\n";
+
+$perfilSrv = new \App\Services\PerfilProfesionalService();
+
+$r = $perfilSrv->actualizarDatos($USUARIO_PROFESIONAL, [
+    'telefono'  => '3001234567',
+    'biografia' => 'Biografía E2E v2.10: profesional comprometido con la atención domiciliaria.',
+    'direccion_consultorio'   => '',
+    'enlace_consulta_virtual' => 'https://meet.vitahome.com/e2e',
+]);
+check('Mi Perfil: contacto y biografía actualizados', $r['success'], $r['message'] ?? '');
+
+$r = $perfilSrv->guardarIdiomas($USUARIO_PROFESIONAL, [
+    ['idioma' => 'Español', 'nivel' => 'nativo'],
+    ['idioma' => 'Inglés',  'nivel' => 'intermedio'],
+    ['idioma' => '',        'nivel' => 'basico'],   // fila vacía: se ignora
+]);
+$nIdiomas = (int)$pdo->query("SELECT COUNT(*) FROM profesional_idiomas WHERE profesional_id = $PROFESIONAL_ID")->fetchColumn();
+check('Mi Perfil: idiomas reemplazados como conjunto (2)', $r['success'] && $nIdiomas === 2, "n=$nIdiomas");
+
+$r = $perfilSrv->guardarVehiculo($USUARIO_PROFESIONAL, [
+    'tipo' => 'moto', 'placa' => 'abc123', 'soat_vencimiento' => '2027-01-31',
+]);
+$veh = $pdo->query("SELECT tipo, placa FROM profesional_vehiculo WHERE profesional_id = $PROFESIONAL_ID")->fetch();
+check('Mi Perfil: vehículo upsert con placa normalizada', $r['success'] && $veh && $veh['tipo'] === 'moto' && $veh['placa'] === 'ABC123');
+
+$r = $perfilSrv->guardarVehiculo($USUARIO_PROFESIONAL, ['tipo' => 'carro', 'placa' => '']);
+check('Mi Perfil: placa obligatoria para carro (rechazado)', !$r['success']);
+
+$perfil = $perfilSrv->getPerfil($USUARIO_PROFESIONAL);
+check('Mi Perfil: perfil integral (idiomas + vehículo + ICV + aptitud)',
+    $perfil !== null && count($perfil['idiomas']) === 2 && ($perfil['vehiculo']['tipo'] ?? '') === 'moto'
+    && array_key_exists('icv', $perfil) && isset($perfil['aptitud']['apto']));
+
+// ── N-2: preferencias por categoría/canal ──
+$prefSrv = new \App\Services\NotificacionPreferenciaService();
+
+// El paciente silencia 'pagos' (checkbox ausente) y deja el resto activo
+$r = $prefSrv->guardar($USUARIO_PACIENTE, ['documentos' => 1, 'operativo' => 1]);
+check('Preferencias: guardado por categoría', $r['success']);
+check('Preferencias: email de pagos silenciado', !$prefSrv->emailPermitido($USUARIO_PACIENTE, 'pago_aprobado'));
+check('Preferencias: citas NO silenciable (siempre pasa)', $prefSrv->emailPermitido($USUARIO_PACIENTE, 'recordatorio_cita'));
+check('Preferencias: clínico NO silenciable (siempre pasa)', $prefSrv->emailPermitido($USUARIO_PACIENTE, 'formula_lista'));
+
+// Prioridad automática por tipo (09 §1.2)
+(new \App\Services\NotificationService())->notificar($USUARIO_PACIENTE, 'encuesta_disponible', 'Prueba E2E', 'Prioridad baja agrupable', null);
+$prio = $pdo->query("SELECT prioridad FROM notificaciones WHERE usuario_id = $USUARIO_PACIENTE ORDER BY id DESC LIMIT 1")->fetchColumn();
+check("Notificación nueva con prioridad 'baja' automática", $prio === 'baja', "prioridad=$prio");
+
+// Restaurar preferencias del seed (todo activo)
+$prefSrv->guardar($USUARIO_PACIENTE, ['pagos' => 1, 'documentos' => 1, 'operativo' => 1]);
 
 // ------------------------------------------------------------------
 echo "\n=========================================================\n";

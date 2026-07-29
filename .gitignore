@@ -40,3 +40,7 @@ storage/novedades/*
 # Evidencias de transferencias de reembolso (datos sensibles)
 storage/reembolsos/*
 !storage/reembolsos/.gitkeep
+
+# Fotos de perfil (Mi Perfil PR-1)
+storage/avatares/*
+!storage/avatares/.gitkeep

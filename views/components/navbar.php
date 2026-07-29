@@ -26,6 +26,10 @@ $userName     = $userName ?? 'Usuario';
 $userInitials = $userInitials ?? 'U';
 $userRoleName = $userRoleName ?? '';
 $userAvatar   = $_user['avatar'] ?? '';
+// Fotos gestionadas por Mi Perfil (PR-1) viven en storage/ y se sirven autenticadas
+if ($userAvatar !== '' && preg_match('/^av_\d+_[a-f0-9]+\.(jpg|png)$/', (string)$userAvatar)) {
+    $userAvatar = \Core\View::url('perfil/foto');
+}
 $userEmail    = $userEmail ?? ($_user['email'] ?? '');
 ?>
 
@@ -196,6 +200,27 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
                     Mi Perfil
                 </a>
                 <?php endif; ?>
+
+                <?php if ((int)($_rol_id ?? \Core\Session::getUserField('rol_id', 0)) === 2): ?>
+                <a
+                    href="<?= \Core\View::url('profesional/perfil') ?>"
+                    class="dropdown__item"
+                    role="menuitem"
+                >
+                    <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'user', 'size' => 16]) ?></span>
+                    Mi Perfil
+                </a>
+                <?php endif; ?>
+
+                <!-- Preferencias de notificación (N-2, todos los roles) -->
+                <a
+                    href="<?= \Core\View::url('notificaciones/preferencias') ?>"
+                    class="dropdown__item"
+                    role="menuitem"
+                >
+                    <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'bell', 'size' => 16]) ?></span>
+                    Notificaciones
+                </a>
 
                 <div class="dropdown__divider"></div>
 

@@ -237,19 +237,21 @@ class CoordinadorService
                 return;
             }
 
-            // Correo por plantilla (N-1): editable desde email_templates sin tocar código
+            // Correo por plantilla (N-1), respetando preferencias del usuario (N-2)
             $montoFmt = number_format($monto, 0, ',', '.');
-            (new MailService())->enviarPlantilla(
-                $esValido ? 'pago_confirmado' : 'comprobante_rechazado',
-                $dest['email'],
-                [
-                    'nombre' => $dest['nombre'],
-                    'codigo' => $dest['codigo'],
-                    'monto'  => $montoFmt,
-                    'motivo' => $motivo,
-                ],
-                (int)$dest['usuario_id']
-            );
+            if ((new NotificacionPreferenciaService())->emailPermitido((int)$dest['usuario_id'], 'pago_aprobado')) {
+                (new MailService())->enviarPlantilla(
+                    $esValido ? 'pago_confirmado' : 'comprobante_rechazado',
+                    $dest['email'],
+                    [
+                        'nombre' => $dest['nombre'],
+                        'codigo' => $dest['codigo'],
+                        'monto'  => $montoFmt,
+                        'motivo' => $motivo,
+                    ],
+                    (int)$dest['usuario_id']
+                );
+            }
 
             // Notificación in-app (Notification Center)
             $notif = new NotificationService();

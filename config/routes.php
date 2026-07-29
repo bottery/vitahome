@@ -68,6 +68,10 @@ return [
     'get:notificaciones/ir'      => ['NotificacionesController', 'ir', 'GET', ['auth']],
     'post:notificaciones/leidas' => ['NotificacionesController', 'marcarTodas', 'POST', ['auth', 'csrf']],
 
+    // Preferencias de notificación por categoría/canal (N-2)
+    'get:notificaciones/preferencias'          => ['NotificacionesController', 'preferencias', 'GET', ['auth', 'can:notifications.configure_own']],
+    'post:notificaciones/preferencias/guardar' => ['NotificacionesController', 'guardarPreferencias', 'POST', ['auth', 'can:notifications.configure_own', 'csrf']],
+
     // ================================================================
     // SOLICITUDES (PACIENTE)
     // ================================================================
@@ -153,6 +157,14 @@ return [
     'get:clinica/formula'                     => ['ProfesionalController', 'formula', 'GET', ['auth']],
 
     // Ciclo de documentos del profesional (PR-2)
+    // Portal Mi Perfil del profesional (PR-1)
+    'get:profesional/perfil'          => ['PerfilProfesionalController', 'index', 'GET', ['auth', 'can:professionals.view_own']],
+    'post:profesional/perfil/datos'   => ['PerfilProfesionalController', 'postDatos', 'POST', ['auth', 'can:professionals.edit_own', 'csrf']],
+    'post:profesional/perfil/idiomas' => ['PerfilProfesionalController', 'postIdiomas', 'POST', ['auth', 'can:professionals.edit_own', 'csrf']],
+    'post:profesional/perfil/vehiculo'=> ['PerfilProfesionalController', 'postVehiculo', 'POST', ['auth', 'can:professionals.edit_own', 'csrf']],
+    'post:profesional/perfil/foto'    => ['PerfilProfesionalController', 'postFoto', 'POST', ['auth', 'can:professionals.edit_own', 'csrf']],
+    'get:perfil/foto'                 => ['PerfilProfesionalController', 'foto', 'GET', ['auth']],
+
     'get:profesional/documentos'          => ['ProfesionalController', 'documentos', 'GET', ['auth', 'profesional']],
     'post:profesional/documentos/subir'   => ['ProfesionalController', 'postDocumentoSubir', 'POST', ['auth', 'profesional', 'csrf']],
     'get:profesional/documentos/archivo'  => ['ProfesionalController', 'documentoArchivo', 'GET', ['auth']],

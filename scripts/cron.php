@@ -24,6 +24,12 @@ require_once ROOT_PATH . '/core/Autoloader.php';
 \Core\Autoloader::register();
 require_once ROOT_PATH . '/app/events.php';
 
+// Zona horaria de la app: los CLI no pasan por Core\App y sin esto PHP
+// usa la del php.ini — si difiere de la de MySQL, date() y CURDATE()
+// caen en días distintos cerca de medianoche (recordatorios/expiraciones
+// dispararían el día equivocado).
+date_default_timezone_set((require CONFIG_PATH . '/app.php')['timezone'] ?? 'America/Bogota');
+
 use App\Services\CronJobsService;
 use App\Services\FeatureFlagService;
 
@@ -86,6 +92,9 @@ runJob('documentos.vencimientos', fn() => $jobs->vencimientosDocumentales());
 
 // Alertas SLA al 80% y 100% (O-3)
 runJob('sla.alertas', fn() => $jobs->alertasSla());
+
+// Resumen diario de notificaciones de baja prioridad (N-2)
+runJob('notificaciones.resumen', fn() => $jobs->resumenDiarioBajaPrioridad());
 
 echo "Fin.\n";
 exit(0);

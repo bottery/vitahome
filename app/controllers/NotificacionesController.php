@@ -65,4 +65,32 @@ class NotificacionesController extends Controller
         }
         $this->redirect('');
     }
+
+    /**
+     * Preferencias de notificación por categoría/canal (N-2).
+     * GET notificaciones/preferencias
+     */
+    public function preferencias(): void
+    {
+        $usuario = Session::getUser();
+        $matriz = (new \App\Services\NotificacionPreferenciaService())->obtener((int)$usuario['id']);
+
+        $this->view('notificaciones/preferencias', [
+            'title'        => 'Preferencias de notificación',
+            'preferencias' => $matriz,
+        ]);
+    }
+
+    /**
+     * POST notificaciones/preferencias/guardar
+     */
+    public function guardarPreferencias(): void
+    {
+        $usuario = Session::getUser();
+        $resultado = (new \App\Services\NotificacionPreferenciaService())
+            ->guardar((int)$usuario['id'], (array)($_POST['email'] ?? []));
+
+        $this->flash($resultado['success'] ? 'success' : 'error', $resultado['message']);
+        $this->redirect('notificaciones/preferencias');
+    }
 }

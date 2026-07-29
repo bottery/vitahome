@@ -79,6 +79,7 @@ $navByRole = [
             'title' => 'Principal',
             'items' => [
                 ['icon' => 'calendar', 'label' => 'Mi Agenda',           'route' => 'profesional/agenda'],
+                ['icon' => 'user',     'label' => 'Mi Perfil',           'route' => 'profesional/perfil'],
                 ['icon' => 'clock', 'label' => 'Disponibilidad',      'route' => 'profesional/disponibilidad'],
                 ['icon' => 'clipboard', 'label' => 'Mis Documentos',      'route' => 'profesional/documentos'],
             ],

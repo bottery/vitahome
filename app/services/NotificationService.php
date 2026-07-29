@@ -26,6 +26,30 @@ use PDO;
  */
 class NotificationService
 {
+    /**
+     * Prioridad por tipo (09 §1.2). Sin entrada = 'normal'.
+     * 'baja' es agrupable en el resumen diario (cron N-2).
+     */
+    public const TIPO_PRIORIDAD = [
+        'servicio_cancelado'      => 'critica',
+        'noshow_reportado'        => 'critica',
+        'profesional_suspendido'  => 'critica',
+        'sla_incumplido'          => 'critica',
+        'recordatorio_cita'       => 'alta',
+        'profesional_asignado'    => 'alta',
+        'servicio_asignado'       => 'alta',
+        'solicitud_reprogramada'  => 'alta',
+        'profesional_en_camino'   => 'alta',
+        'profesional_llego'       => 'alta',
+        'pago_expirado'           => 'alta',
+        'devolucion_requerida'    => 'alta',
+        'reembolso_por_autorizar' => 'alta',
+        'sla_advertencia'         => 'alta',
+        'documento_rechazado'     => 'alta',
+        'encuesta_disponible'     => 'baja',
+        'documento_subido'        => 'baja',
+    ];
+
     private PDO $db;
 
     public function __construct()
@@ -39,15 +63,16 @@ class NotificationService
     public function notificar(int $usuarioId, string $tipo, string $titulo, string $mensaje, ?string $url = null): void
     {
         $stmt = $this->db->prepare(
-            "INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, url)
-             VALUES (:uid, :tipo, :titulo, :mensaje, :url)"
+            "INSERT INTO notificaciones (usuario_id, tipo, prioridad, titulo, mensaje, url)
+             VALUES (:uid, :tipo, :prioridad, :titulo, :mensaje, :url)"
         );
         $stmt->execute([
-            ':uid'     => $usuarioId,
-            ':tipo'    => $tipo,
-            ':titulo'  => mb_substr($titulo, 0, 150),
-            ':mensaje' => mb_substr($mensaje, 0, 500),
-            ':url'     => $url,
+            ':uid'       => $usuarioId,
+            ':tipo'      => $tipo,
+            ':prioridad' => self::TIPO_PRIORIDAD[$tipo] ?? 'normal',
+            ':titulo'    => mb_substr($titulo, 0, 150),
+            ':mensaje'   => mb_substr($mensaje, 0, 500),
+            ':url'       => $url,
         ]);
     }
 

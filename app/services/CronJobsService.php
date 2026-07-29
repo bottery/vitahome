@@ -370,6 +370,74 @@ class CronJobsService
     }
 
     // ================================================================
+    // JOB: Resumen diario de notificaciones de baja prioridad (N-2)
+    // ================================================================
+
+    /**
+     * 09 §1.2: las notificaciones 'baja' son agrupables — en vez de un
+     * correo por cada una, el usuario recibe UN resumen diario con las
+     * no leídas de las últimas 24 h. Respeta la preferencia de la
+     * categoría 'operativo' y se envía máximo una vez al día por
+     * usuario (deduplicado contra `notificaciones_email`).
+     *
+     * @return array{resumenes: int}
+     */
+    public function resumenDiarioBajaPrioridad(): array
+    {
+        $enviados = 0;
+
+        $stmt = $this->db->query(
+            "SELECT n.usuario_id, u.email, u.nombre,
+                    COUNT(*) AS pendientes,
+                    GROUP_CONCAT(n.titulo ORDER BY n.id DESC SEPARATOR '||') AS titulos
+             FROM notificaciones n
+             INNER JOIN usuarios u ON n.usuario_id = u.id
+             WHERE n.prioridad = 'baja' AND n.leida = 0
+               AND n.fecha_creacion >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+               AND u.activo = 1 AND u.email <> ''
+             GROUP BY n.usuario_id, u.email, u.nombre"
+        );
+
+        $prefs = new NotificacionPreferenciaService();
+        $mail  = new MailService();
+        $dedup = $this->db->prepare(
+            "SELECT COUNT(*) FROM notificaciones_email
+             WHERE usuario_id = :uid AND asunto LIKE 'Resumen de tus notificaciones%'
+               AND DATE(fecha_creacion) = CURDATE()"
+        );
+
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $usuarioId = (int)$row['usuario_id'];
+
+            if (!$prefs->emailPermitido($usuarioId, 'encuesta_disponible')) {
+                continue; // categoría 'operativo' silenciada por el usuario
+            }
+
+            $dedup->execute([':uid' => $usuarioId]);
+            if ((int)$dedup->fetchColumn() > 0) {
+                continue; // ya recibió su resumen de hoy
+            }
+
+            $items = '';
+            foreach (array_slice(explode('||', (string)$row['titulos']), 0, 10) as $titulo) {
+                $items .= '<li>' . htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') . '</li>';
+            }
+
+            $cuerpo = '<p>Hola ' . htmlspecialchars((string)$row['nombre'], ENT_QUOTES, 'UTF-8') . ',</p>'
+                . '<p>Tienes <strong>' . (int)$row['pendientes'] . '</strong> notificación(es) pendiente(s) '
+                . 'de baja prioridad en VitaHome:</p><ul>' . $items . '</ul>'
+                . '<p>Ingresa a la plataforma para revisarlas.</p>'
+                . '<p>— Equipo VitaHome</p>';
+
+            if ($mail->enviar((string)$row['email'], 'Resumen de tus notificaciones — VitaHome', $cuerpo, $usuarioId)) {
+                $enviados++;
+            }
+        }
+
+        return ['resumenes' => $enviados];
+    }
+
+    // ================================================================
 
     /**
      * Deduplicación simple: ¿ya existe una notificación de este tipo

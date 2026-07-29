@@ -417,7 +417,8 @@ class ReembolsoService
                 'paciente/solicitudes/detalle?id=' . (int)$reembolso['solicitud_id']
             );
 
-            if (!empty($dest['email'])) {
+            if (!empty($dest['email'])
+                && (new NotificacionPreferenciaService())->emailPermitido((int)$dest['id'], 'reembolso_ejecutado')) {
                 (new MailService())->enviarPlantilla('reembolso_ejecutado', $dest['email'], [
                     'nombre'     => $dest['nombre'],
                     'monto'      => $montoFmt,
