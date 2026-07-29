@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-→ `C-3` ✅ (detalle en el registro de cambios v2.2–v2.9 más abajo). Siguientes
-fases candidatas: N-2 (preferencias de notificación), PR-1 (portal de
-autogestión del profesional), O-4 (reprogramación completa), C-4 (órdenes
-médicas e incapacidades — el PdfWriter ya las soporta).
+→ `C-3` ✅ → `PR-1 / N-2` ✅ (detalle en el registro de cambios v2.2–v2.10 más
+abajo). Siguientes fases candidatas: O-4 (reprogramación completa), C-4
+(órdenes médicas e incapacidades — el PdfWriter ya las soporta), N-3 (envíos
+manuales y campañas), F-3 (rol Contabilidad).
 
 ### Motores automáticos (bus de eventos)
 
@@ -123,6 +123,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/016_aptitud_sla.sql
    mysql -u root vitahome_db < database/migrations/017_pagos_reembolsos.sql
    mysql -u root vitahome_db < database/migrations/018_antecedentes_prescripciones.sql
+   mysql -u root vitahome_db < database/migrations/019_perfil_profesional_preferencias.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -327,7 +328,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **40 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **55 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -483,6 +484,30 @@ por fase.
   plantillas); las 12 evoluciones legadas se re-sellaron con constancia en
   auditoría. Fix del botón de recibo del paciente (comparaba un estado
   inexistente). E2E ampliado a **46 checks**.
+
+### 👤 v2.10 — Fases PR-1 y N-2: portal del profesional y preferencias
+- **Mi Perfil del profesional** (migración 019): pantalla de autogestión con
+  biografía, foto de perfil, idiomas (`profesional_idiomas`), medio de
+  transporte (`profesional_vehiculo` con placa y vencimiento del SOAT) y
+  datos de contacto. Los **datos verificados** (registro médico,
+  especialidades, tarifas) se muestran en solo lectura: cambiarlos exige
+  verificación documental. Incluye indicadores propios (ICV, calificación,
+  atenciones, encuestas) y el semáforo de aptitud documental. La foto vive en
+  `storage/avatares/` (fuera del webroot) y se sirve autenticada
+  (`perfil/foto`). RBAC: `professionals.view_own` / `professionals.edit_own`.
+- **Preferencias de notificación por categoría** (`notificacion_preferencias`):
+  cada usuario activa/desactiva el canal **email** por categoría (citas,
+  pagos, clínico, documentos, operativo, seguridad) desde el menú de usuario.
+  In-app siempre activo (es el registro); **seguridad, citas y clínico no son
+  silenciables**. Los envíos de negocio consultan `emailPermitido()` antes de
+  `MailService`. Notificaciones con **prioridad** automática
+  (crítica/alta/normal/baja) y nuevo cron `notificaciones.resumen`: un
+  resumen diario por email de las de baja prioridad no leídas.
+- **Fix de zona horaria en CLI**: `cron.php` y la suite E2E no pasan por
+  `Core\App` y usaban la zona del `php.ini` (Europe/Berlin) frente a MySQL en
+  America/Bogota — cerca de medianoche `date()` y `CURDATE()` caían en días
+  distintos y las guardas "solo el día programado" fallaban. Ambos scripts
+  fijan ahora la zona horaria de la app. E2E ampliado a **55 checks**.
 
 ---
 
