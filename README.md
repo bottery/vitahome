@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ (detalle en el registro de cambios
-v2.2–v2.11 más abajo). Siguientes fases candidatas: O-4 (reprogramación
-completa), N-3 (envíos manuales y campañas), F-3 (rol Contabilidad), C-5
-(consentimientos clínicos).
+→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ (detalle en el registro de
+cambios v2.2–v2.12 más abajo). Siguientes fases candidatas: N-3 (envíos
+manuales y campañas), F-3 (rol Contabilidad), C-5 (consentimientos clínicos),
+O-5 (Dispatch D2 con score explicable).
 
 ### Motores automáticos (bus de eventos)
 
@@ -125,6 +125,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/018_antecedentes_prescripciones.sql
    mysql -u root vitahome_db < database/migrations/019_perfil_profesional_preferencias.sql
    mysql -u root vitahome_db < database/migrations/020_ordenes_incapacidades.sql
+   mysql -u root vitahome_db < database/migrations/021_reprogramacion_completa.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -329,7 +330,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **63 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **70 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -530,6 +531,24 @@ por fase.
   `MedicalOrderCreated` / `MedicalOrderStatusChanged` / `DisabilityIssued`.
   RBAC 04 §5: el admin no recibe escritura clínica. E2E ampliado a
   **63 checks**.
+
+### 🔁 v2.12 — Fase O-4: reprogramación completa
+- **Citas asignadas** (migración 021): el paciente ya no reprograma directo —
+  **solicita**. Si el mismo profesional tiene el nuevo horario, el cambio es
+  **automático e inmediato** (se notifica a profesional y coordinación); si
+  no, la petición queda en la nueva **bandeja del coordinador**
+  (`coordinador/reprogramaciones`) con tres salidas: aprobar (conserva el
+  profesional), **reasignar** (aplica el horario y libera al profesional —
+  vuelve a la cola de asignación) o rechazar con motivo (la cita queda
+  intacta). Una sola petición pendiente por solicitud.
+- **Tope antiabuso**: nueva columna `veces_reprogramada` (con backfill desde
+  el historial de Ola 1) contra `reprogramacion_tope` configurable (default
+  3), aplicado a ambas vías; al exceder, solo la coordinación. Antelación
+  mínima reutiliza `horas_minimas_cancelacion` (24 h). "Reagendada" sigue
+  siendo un hecho, no un estado (05 §6).
+- El detalle del paciente muestra la petición en revisión; el profesional
+  nunca reprograma unilateralmente (reporta novedad, O-2). E2E ampliado a
+  **70 checks** con mini-journey completo de reprogramación.
 
 ---
 
