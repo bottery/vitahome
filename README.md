@@ -71,10 +71,10 @@ La arquitectura completa está documentada en un corpus normativo de 11 document
 
 **Ruta crítica de implementación:** `I-1 (RBAC)` ✅ → `Config + Feature Flags + cron` ✅
 → `O-1 / C-1 / N-1` ✅ → `O-2 / C-2 / P-1 / PR-2` ✅ → `PR-3 / O-3` ✅ → `F-1 / F-2` ✅
-→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ (detalle en el
-registro de cambios v2.2–v2.13 más abajo). Siguientes fases candidatas: N-3
-(envíos manuales y campañas), F-3 (rol Contabilidad), O-5 (Dispatch D2 con
-score explicable), P-2 (aseguramiento declarativo).
+→ `C-3` ✅ → `PR-1 / N-2` ✅ → `C-4` ✅ → `O-4` ✅ → `C-5` ✅ → `N-3` ✅
+(detalle en el registro de cambios v2.2–v2.14 más abajo). Siguientes fases
+candidatas: F-3 (rol Contabilidad), O-5 (Dispatch D2 con score explicable),
+P-2 (aseguramiento declarativo).
 
 ### Motores automáticos (bus de eventos)
 
@@ -127,6 +127,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/020_ordenes_incapacidades.sql
    mysql -u root vitahome_db < database/migrations/021_reprogramacion_completa.sql
    mysql -u root vitahome_db < database/migrations/022_consentimientos_clinicos.sql
+   mysql -u root vitahome_db < database/migrations/023_campanias_notificacion.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -331,7 +332,7 @@ Primera ola del plan de evolución hacia la plataforma completa
 
 Con la serie de diseño completa (`docs/dominios/01-10`), estas versiones ejecutan
 la **ruta crítica** definida en el documento 10 §8 y la primera tanda de fases de
-dominio. Todo verificado con el E2E (hoy **76 checks**) más suites de servicio
+dominio. Todo verificado con el E2E (hoy **83 checks**) más suites de servicio
 por fase.
 
 ### 🔐 v2.2 — Fase I-1: RBAC configurable (dominio 01)
@@ -568,6 +569,22 @@ por fase.
   fecha, IP, sello), descargable por el paciente desde el detalle de su
   solicitud. RBAC: request (profesional), sign_own (paciente), view
   (admin/auditor). E2E ampliado a **76 checks**.
+
+### 📣 v2.14 — Fase N-3: envíos manuales y campañas
+- **Comunicaciones** (migración 023): coordinador y admin envían avisos
+  `CAM-XXXXXXXX` a **4 segmentos** — un usuario (por id o email), un rol
+  completo, pacientes con cita mañana o todos los activos — con
+  **previsualización en vivo** del alcance (conteo + muestra de nombres)
+  antes de enviar.
+- **In-app siempre** (es el registro, prioridad normal/alta); **email
+  opcional** que respeta las preferencias N-2 de cada destinatario (categoría
+  'operativo' silenciable — el consentimiento del 09 §1.2 se respeta para lo
+  no operativo). El enlace del aviso solo admite rutas internas.
+- Cada campaña queda registrada **antes del despacho** con quién la envió y a
+  cuántos llegó (in-app y emails tras preferencias), con historial en la
+  misma pantalla. RBAC: `notifications.send_manual` (coordinador/admin) y
+  `notifications.manage_campaigns` (admin, crítico). E2E ampliado a
+  **83 checks**.
 
 ---
 
