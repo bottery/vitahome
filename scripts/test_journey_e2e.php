@@ -1321,6 +1321,90 @@ check('inventario de Compliance con generales (versiones y aceptaciones)',
     count($resumenGral['filas']) >= 2 && ($resumenGral['vigentes']['terminos'] ?? 0) === $v2);
 
 // ------------------------------------------------------------------
+// 19. CO-3 — Registro de riesgos + políticas versionadas
+// ------------------------------------------------------------------
+echo "\n19. CO-3: riesgos y políticas versionadas\n";
+$riesgoSrv = new \App\Services\RiesgoService();
+$politicaSrv = new \App\Services\PoliticaService();
+
+// Riesgos semilla + matriz por bandas
+$listado = $riesgoSrv->listar();
+check('riesgos semilla del proyecto registrados con severidad calculada en BD',
+    count($listado) >= 3 && (int)$listado[0]['severidad'] === (int)$listado[0]['probabilidad'] * (int)$listado[0]['impacto']);
+$matriz = $riesgoSrv->matriz();
+check('matriz de severidad por bandas (críticos/altos/medios/bajos)',
+    ($matriz['critica'] + $matriz['alta'] + $matriz['media'] + $matriz['baja']) >= 3);
+
+// Crear riesgo con validaciones
+$r = $riesgoSrv->crear(['titulo' => 'Riesgo E2E', 'descripcion' => 'Descripción corta', 'dominio' => 'tecnologia',
+    'probabilidad' => 2, 'impacto' => 3, 'dueno_usuario_id' => $USUARIO_COORDINADOR], $USUARIO_ADMIN);
+check('descripción insuficiente → rechazado', !$r['success']);
+$r = $riesgoSrv->crear(['titulo' => 'Riesgo E2E', 'descripcion' => str_repeat('Riesgo de prueba E2E. ', 3), 'dominio' => 'tecnologia',
+    'probabilidad' => 7, 'impacto' => 3, 'dueno_usuario_id' => $USUARIO_COORDINADOR], $USUARIO_ADMIN);
+check('probabilidad fuera de 1-5 → rechazado', !$r['success']);
+$r = $riesgoSrv->crear(['titulo' => 'Dependencia del cron local', 'descripcion' => 'Los trabajos programados dependen de un unico cron local sin monitoreo externo (E2E).',
+    'dominio' => 'tecnologia', 'probabilidad' => 2, 'impacto' => 3, 'dueno_usuario_id' => $USUARIO_COORDINADOR,
+    'controles' => 'Heartbeat visible en Admin → Feature Flags'], $USUARIO_ADMIN);
+$riesgoE2E = (int)($r['data']['riesgo_id'] ?? 0);
+check('riesgo RSK- creado con dueño interno', $r['success'] && str_starts_with((string)$r['data']['codigo'], 'RSK-'));
+
+// Estado con nota; mitigado exige controles
+$r = $riesgoSrv->cambiarEstado($riesgoE2E, 'mitigado', '', $USUARIO_ADMIN);
+check('cambio de estado sin nota → rechazado', !$r['success']);
+$r = $riesgoSrv->cambiarEstado($riesgoE2E, 'mitigado', 'Heartbeat monitoreado a diario', $USUARIO_ADMIN);
+check('riesgo mitigado con nota (y controles descritos) + revisión reprogramada',
+    $r['success'] && (string)$pdo->query("SELECT estado FROM riesgos WHERE id = $riesgoE2E")->fetchColumn() === 'mitigado');
+
+// Políticas: seeds vigentes + borrador con doble control
+check('políticas iniciales vigentes (retención, grabación, acceso HC)',
+    count($politicaSrv->vigentes()) >= 3);
+$r = $politicaSrv->crearBorrador('respaldos_bd', 'Política de respaldos de base de datos',
+    'Toda base de datos de producción tendrá respaldo diario automatizado con prueba de restauración mensual documentada. Los respaldos se cifran y se retienen 30 días (E2E).',
+    'seguridad', $USUARIO_ADMIN);
+$polE2E = (int)($r['data']['politica_id'] ?? 0);
+$verBase = (int)($r['data']['version'] ?? 0);
+check('borrador POL- creado', $r['success'] && str_starts_with((string)$r['data']['codigo'], 'POL-') && $verBase >= 1);
+$r = $politicaSrv->crearBorrador('respaldos_bd', 'Duplicado', str_repeat('Contenido duplicado E2E. ', 4), 'seguridad', $USUARIO_ADMIN);
+check('segundo borrador de la misma clave → rechazado (uno vivo)', !$r['success']);
+
+// DOBLE CONTROL: el creador no aprueba; un tercero con permiso puntual sí
+$r = $politicaSrv->aprobar($polE2E, $USUARIO_ADMIN);
+check('el creador no puede aprobar su propio borrador (doble control)', !$r['success']);
+$r = $politicaSrv->aprobar($polE2E, $USUARIO_COORDINADOR);
+check('sin el permiso crítico tampoco se aprueba', !$r['success']);
+$permisoPol = (int)$pdo->query("SELECT id FROM permisos WHERE codigo = 'compliance.manage_policies'")->fetchColumn();
+$pdo->exec("INSERT INTO usuario_permisos (usuario_id, permiso_id, efecto, motivo, otorgado_por)
+            VALUES ($USUARIO_COORDINADOR, $permisoPol, 'conceder', 'Aprobador delegado E2E', $USUARIO_ADMIN)");
+\App\Services\AuthorizationService::flushCache($USUARIO_COORDINADOR);
+$r = $politicaSrv->aprobar($polE2E, $USUARIO_COORDINADOR);
+$fila = $pdo->query("SELECT estado, aprobado_por FROM politicas WHERE id = $polE2E")->fetch();
+check('un aprobador DISTINTO con permiso (override puntual I-1) → vigente con aprobador registrado',
+    $r['success'] && $fila['estado'] === 'vigente' && (int)$fila['aprobado_por'] === $USUARIO_COORDINADOR);
+$pdo->exec("DELETE FROM usuario_permisos WHERE usuario_id = $USUARIO_COORDINADOR AND permiso_id = $permisoPol");
+\App\Services\AuthorizationService::flushCache($USUARIO_COORDINADOR);
+
+// Nueva versión → la anterior pasa a histórica
+$r = $politicaSrv->crearBorrador('respaldos_bd', 'Política de respaldos v2',
+    'Version dos: el respaldo diario se replica ademas a una ubicacion externa fuera del servidor principal, con verificacion de integridad automatica (E2E).',
+    'seguridad', $USUARIO_COORDINADOR);
+$polV2 = (int)($r['data']['politica_id'] ?? 0);
+check('nueva versión de la misma clave → siguiente versión en borrador',
+    $r['success'] && (int)$r['data']['version'] === $verBase + 1);
+$r = $politicaSrv->aprobar($polV2, $USUARIO_ADMIN);
+$estados_pol = $pdo->query("SELECT version, estado FROM politicas WHERE clave = 'respaldos_bd' ORDER BY version")->fetchAll(PDO::FETCH_KEY_PAIR);
+check('aprobar la nueva → vigente y la anterior pasa a HISTÓRICA (inmutable, nunca se borra)',
+    $r['success'] && ($estados_pol[$verBase] ?? '') === 'historica' && ($estados_pol[$verBase + 1] ?? '') === 'vigente');
+
+// El auditor VE pero no gestiona (garantía estructural intacta)
+$rol6 = (int)$pdo->query("SELECT id FROM usuarios WHERE email = 'auditor@vitahome.com'")->fetchColumn();
+check('auditor ve riesgos y políticas pero no los gestiona',
+    $authz->can($rol6, 'compliance.view_risks') && $authz->can($rol6, 'compliance.view_policies')
+    && !$authz->can($rol6, 'compliance.manage_risks') && !$authz->can($rol6, 'compliance.manage_policies'));
+
+// Limpieza E2E (el riesgo y la política de prueba se conservan como históricos reales)
+$pdo->exec("UPDATE riesgos SET estado = 'cerrado', estado_nota = 'Cierre de corrida E2E' WHERE id = $riesgoE2E");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

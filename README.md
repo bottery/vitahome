@@ -4,12 +4,12 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.25 (29/07/2026):** 35 fases del corpus de arquitectura
-implementadas · 33 migraciones · 7 roles operativos · E2E con **200 checks**
-en verde · UI con estética de app móvil. Los servicios complementarios
-(telemedicina, laboratorio, farmacia) están construidos y **apagados por
-feature flag** — lanzamiento por etapas: primero lo médico. Backlog completo
-en [TAREAS.md](TAREAS.md).
+**Estado actual — v2.26 (29/07/2026):** 36 fases del corpus de arquitectura
+implementadas · 34 migraciones · 7 roles operativos · E2E con **216 checks**
+en verde · UI con estética de app móvil · **dominio Compliance completo**
+(CO-1+CO-2+CO-3). Los servicios complementarios (telemedicina, laboratorio,
+farmacia) están construidos y **apagados por feature flag** — lanzamiento por
+etapas: primero lo médico. Backlog completo en [TAREAS.md](TAREAS.md).
 
 ---
 
@@ -153,6 +153,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/031_laboratorio_lb1.sql
    mysql -u root vitahome_db < database/migrations/032_farmacia_ph1.sql
    mysql -u root vitahome_db < database/migrations/033_paciente_p3.sql
+   mysql -u root vitahome_db < database/migrations/034_compliance_co3.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -851,6 +852,32 @@ por fase.
 - Nota: `public/js/` es una carpeta legada nunca cableada (los scripts por
   vista siguen apuntando a archivos inexistentes — la app funciona con JS
   inline); queda anotada para limpieza futura.
+
+### 🧯 v2.26 — Fase CO-3: registro de riesgos + políticas versionadas
+- **El dominio Compliance queda COMPLETO** (CO-1 visores + CO-2 retención e
+  integridad + CO-3 gobierno). Migración 034.
+- **Registro de riesgos** (`auditoria/riesgos`): cada riesgo con dueño
+  interno, probabilidad×impacto (**severidad calculada en BD**), controles,
+  estado (abierto/mitigado/aceptado/cerrado — mitigar exige controles
+  descritos y toda transición una nota) y **revisión periódica** con alerta
+  de vencimiento. Matriz por bandas (críticos ≥15 / altos / medios / bajos).
+  Semillas: los 3 riesgos reales del proyecto hoy (verificación manual de
+  pagos, datos sensibles de salud, infraestructura de un solo nodo).
+- **Políticas versionadas** (`auditoria/politicas`): toda política vive con
+  clave estable + versión + vigencia + aprobador. **Doble control real**:
+  quien crea el borrador no puede aprobarlo (validado por instancia — frena
+  incluso al superadmin); aprobar vuelve histórica la vigente anterior y las
+  versiones aprobadas son inmutables. `PolicyChanged` siempre auditado.
+  Semillas v1 que formalizan reglas ya operantes: retención de datos,
+  grabación de telemedicina (OFF), acceso a la historia clínica.
+- **La UI de publicación de versiones de consentimientos generales (P-3)
+  vive aquí**: misma pantalla de políticas, con la advertencia de que
+  publicar exige re-aceptación de todos los pacientes al ingreso.
+- Auditor: nuevas entradas Riesgos y Políticas en **solo lectura**
+  (`view_risks`/`view_policies`); gestión con `manage_risks` y
+  `manage_policies` (crítico). E2E ampliado a **216 checks** — incluye el
+  ciclo de doble control con un aprobador delegado vía override puntual de
+  permisos (I-1).
 
 ---
 

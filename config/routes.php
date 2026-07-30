@@ -126,6 +126,17 @@ return [
     'post:coordinador/farmacia/entregar'  => ['FarmaciaController', 'entregar', 'POST', ['auth', 'can:pharmacy.manage_orders', 'csrf']],
     'post:coordinador/farmacia/cancelar'  => ['FarmaciaController', 'cancelar', 'POST', ['auth', 'can:pharmacy.resolve_incidents', 'csrf']],
 
+    // Compliance CO-3: registro de riesgos + políticas versionadas (09 §4)
+    'get:auditoria/riesgos'              => ['ComplianceController', 'riesgos', 'GET', ['auth', 'can:compliance.view_risks']],
+    'post:auditoria/riesgos/crear'       => ['ComplianceController', 'postRiesgo', 'POST', ['auth', 'can:compliance.manage_risks', 'csrf']],
+    'post:auditoria/riesgos/estado'      => ['ComplianceController', 'postRiesgoEstado', 'POST', ['auth', 'can:compliance.manage_risks', 'csrf']],
+    'post:auditoria/riesgos/reevaluar'   => ['ComplianceController', 'postRiesgoReevaluar', 'POST', ['auth', 'can:compliance.manage_risks', 'csrf']],
+    'get:auditoria/politicas'            => ['ComplianceController', 'politicas', 'GET', ['auth', 'can:compliance.view_policies']],
+    'post:auditoria/politicas/crear'     => ['ComplianceController', 'postPolitica', 'POST', ['auth', 'can:compliance.manage_policies', 'csrf']],
+    'post:auditoria/politicas/aprobar'   => ['ComplianceController', 'postPoliticaAprobar', 'POST', ['auth', 'can:compliance.manage_policies', 'csrf']],
+    'post:auditoria/politicas/descartar' => ['ComplianceController', 'postPoliticaDescartar', 'POST', ['auth', 'can:compliance.manage_policies', 'csrf']],
+    'post:auditoria/consentimientos-version' => ['ComplianceController', 'postConsentimientoVersion', 'POST', ['auth', 'can:consents.manage_versions', 'csrf']],
+
     // P-3: consentimientos generales versionados + estado del paciente (02 §3/§6)
     'get:consentimientos/pendientes' => ['ConsentimientoGeneralController', 'pendientes', 'GET', ['auth']],
     'post:consentimientos/aceptar'   => ['ConsentimientoGeneralController', 'aceptar', 'POST', ['auth', 'csrf']],

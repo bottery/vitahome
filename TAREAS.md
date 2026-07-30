@@ -1,7 +1,8 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **29/07/2026 (v2.25)** — 35 fases del corpus implementadas,
-> 33 migraciones, E2E con **200 checks** en verde. Este documento es el
+> Estado al **29/07/2026 (v2.26)** — 36 fases del corpus implementadas,
+> 34 migraciones, E2E con **216 checks** en verde. Dominio Compliance
+> COMPLETO (CO-1 + CO-2 + CO-3). Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
 >
@@ -75,10 +76,9 @@
   (triaje de dos capas, copiloto clínico como PROPUESTA, resúmenes).
 
 ### Dominio 09 — Transversales
-- [ ] **CO-3 · Riesgos + políticas versionadas**: registro de riesgos
-  (probabilidad×impacto, controles, dueño) + toda política versionada con
-  aprobador — **absorbe la UI de publicación de versiones de consentimientos
-  generales** (P-3 la dejó a nivel de servicio).
+- [x] ~~**CO-3 · Riesgos + políticas versionadas**~~ — **hecho en v2.26**:
+  registro de riesgos con severidad calculada y matriz, políticas con doble
+  control creador≠aprobador, y la UI de versiones de consentimientos.
 - [ ] **N-4 · Canales externos**: SMS/WhatsApp/push vía proveedores
   (requiere contratos; la infraestructura de preferencias N-2 ya existe).
 - [ ] **Analytics**: `eventos_analiticos` + `agregados_diarios`; KPIs nuevos
@@ -128,7 +128,7 @@
 
 ## 4. Orden sugerido (criterio del corpus)
 
-1. **CO-3** — cierra Compliance y da la UI de políticas/versiones.
+1. ~~**CO-3**~~ ✅ hecho (v2.26) — Compliance completo.
 2. **P-4** — fusión de duplicados (la pieza transaccional más valiosa del
    dominio paciente).
 3. **I-2** — estados de cuenta + sesiones (seguridad de la app).

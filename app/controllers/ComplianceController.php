@@ -151,6 +151,127 @@ class ComplianceController extends Controller
         ]);
     }
 
+    // ================================================================
+    // CO-3: Registro de riesgos
+    // ================================================================
+
+    /**
+     * GET auditoria/riesgos
+     */
+    public function riesgos(): void
+    {
+        $usuario = Session::getUser();
+        $servicio = new \App\Services\RiesgoService();
+        $duenos = \Core\Database::getInstance()->query(
+            "SELECT id, CONCAT(nombre, ' ', apellido) AS nombre FROM usuarios
+             WHERE activo = 1 AND rol_id IN (3, 4, 5, 7) ORDER BY nombre"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+
+        $this->view('compliance/riesgos', [
+            'title'        => 'Registro de riesgos',
+            'riesgos'      => $servicio->listar(),
+            'matriz'       => $servicio->matriz(),
+            'duenos'       => $duenos,
+            'dominios'     => \App\Services\RiesgoService::DOMINIOS,
+            'estados'      => \App\Services\RiesgoService::ESTADOS,
+            'puede_gestionar' => (new AuthorizationService())->can((int)$usuario['id'], 'compliance.manage_risks'),
+        ]);
+    }
+
+    public function postRiesgo(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\RiesgoService())->crear($_POST, (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/riesgos');
+    }
+
+    public function postRiesgoEstado(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\RiesgoService())->cambiarEstado(
+            (int)($_POST['riesgo_id'] ?? 0), (string)($_POST['estado'] ?? ''),
+            (string)($_POST['nota'] ?? ''), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/riesgos');
+    }
+
+    public function postRiesgoReevaluar(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\RiesgoService())->reevaluar(
+            (int)($_POST['riesgo_id'] ?? 0), (int)($_POST['probabilidad'] ?? 0),
+            (int)($_POST['impacto'] ?? 0), (string)($_POST['controles'] ?? ''), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/riesgos');
+    }
+
+    // ================================================================
+    // CO-3: Políticas versionadas
+    // ================================================================
+
+    /**
+     * GET auditoria/politicas — vigentes + borradores + consentimientos
+     */
+    public function politicas(): void
+    {
+        $usuario = Session::getUser();
+        $servicio = new \App\Services\PoliticaService();
+        $auth = new AuthorizationService();
+
+        $this->view('compliance/politicas', [
+            'title'      => 'Políticas versionadas',
+            'vigentes'   => $servicio->vigentes(),
+            'borradores' => $servicio->borradores(),
+            'ambitos'    => \App\Services\PoliticaService::AMBITOS,
+            'usuario_id' => (int)$usuario['id'],
+            'puede_gestionar' => $auth->can((int)$usuario['id'], 'compliance.manage_policies'),
+            'puede_versionar_consentimientos' => $auth->can((int)$usuario['id'], 'consents.manage_versions'),
+            'consentimientos_vigentes' => (new \App\Services\ConsentimientoGeneralService())->vigentes(),
+            'tipos_consentimiento' => \App\Services\ConsentimientoGeneralService::TIPOS,
+        ]);
+    }
+
+    public function postPolitica(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\PoliticaService())->crearBorrador(
+            (string)($_POST['clave'] ?? ''), (string)($_POST['titulo'] ?? ''),
+            (string)($_POST['contenido'] ?? ''), (string)($_POST['ambito'] ?? ''), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/politicas');
+    }
+
+    public function postPoliticaAprobar(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\PoliticaService())->aprobar((int)($_POST['politica_id'] ?? 0), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/politicas');
+    }
+
+    public function postPoliticaDescartar(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\PoliticaService())->descartarBorrador((int)($_POST['politica_id'] ?? 0), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/politicas');
+    }
+
+    /**
+     * POST auditoria/consentimientos-version — CO-3 absorbe la UI de
+     * publicación de versiones de consentimientos generales (P-3).
+     */
+    public function postConsentimientoVersion(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\ConsentimientoGeneralService())->publicarVersion(
+            (string)($_POST['tipo'] ?? ''), (string)($_POST['titulo'] ?? ''),
+            (string)($_POST['contenido'] ?? ''), (int)$usuario['id']);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('auditoria/politicas');
+    }
+
     /**
      * POST auditoria/verificar — corre bajo demanda verificador + motor
      */
