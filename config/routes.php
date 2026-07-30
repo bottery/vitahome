@@ -137,6 +137,12 @@ return [
     'post:auditoria/politicas/descartar' => ['ComplianceController', 'postPoliticaDescartar', 'POST', ['auth', 'can:compliance.manage_policies', 'csrf']],
     'post:auditoria/consentimientos-version' => ['ComplianceController', 'postConsentimientoVersion', 'POST', ['auth', 'can:consents.manage_versions', 'csrf']],
 
+    // P-4: familiares autorizados + fusión de duplicados (02 §3/§7)
+    'post:paciente/familiares/autorizar' => ['PerfilController', 'postFamiliarAutorizar', 'POST', ['auth', 'paciente', 'csrf']],
+    'post:paciente/familiares/revocar'   => ['PerfilController', 'postFamiliarRevocar', 'POST', ['auth', 'paciente', 'csrf']],
+    'get:coordinador/fusion'             => ['CoordinadorController', 'fusion', 'GET', ['auth', 'can:patients.merge']],
+    'post:coordinador/fusion/ejecutar'   => ['CoordinadorController', 'postFusion', 'POST', ['auth', 'can:patients.merge', 'csrf']],
+
     // P-3: consentimientos generales versionados + estado del paciente (02 §3/§6)
     'get:consentimientos/pendientes' => ['ConsentimientoGeneralController', 'pendientes', 'GET', ['auth']],
     'post:consentimientos/aceptar'   => ['ConsentimientoGeneralController', 'aceptar', 'POST', ['auth', 'csrf']],

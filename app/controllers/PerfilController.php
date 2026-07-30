@@ -57,6 +57,8 @@ class PerfilController extends Controller
             'contactos'     => $data['contactos'] ?? [],
             'afiliaciones'  => $pacienteId ? $aseguramiento->afiliaciones($pacienteId) : [],
             'aseguradoras'  => $aseguramiento->catalogo(),
+            'familiares'    => $pacienteId ? (new \App\Services\FamiliarAutorizadoService())->listar($pacienteId) : [],
+            'autorizaciones' => \App\Services\FamiliarAutorizadoService::AUTORIZACIONES,
             'breadcrumb'    => [
                 ['label' => 'Inicio', 'url' => 'paciente/dashboard'],
                 ['label' => 'Mi Perfil']
@@ -190,6 +192,32 @@ class PerfilController extends Controller
             ? $servicio->retirar($pacienteId, (int)($_POST['id'] ?? 0), (int)$usuario['id'])
             : ['success' => false, 'message' => 'No se encontró tu perfil de paciente.'];
 
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    // ================================================================
+    // Familiares autorizados (P-4)
+    // ================================================================
+
+    public function postFamiliarAutorizar(): void
+    {
+        $usuario = Session::getUser();
+        $pacienteId = (new AseguramientoService())->pacienteIdDeUsuario((int)$usuario['id']);
+        $result = $pacienteId
+            ? (new \App\Services\FamiliarAutorizadoService())->autorizar($pacienteId, $_POST, (int)$usuario['id'])
+            : ['success' => false, 'message' => 'No se encontró tu perfil de paciente.'];
+        $this->flash($result['success'] ? 'success' : 'error', $result['message']);
+        $this->redirect('paciente/perfil');
+    }
+
+    public function postFamiliarRevocar(): void
+    {
+        $usuario = Session::getUser();
+        $pacienteId = (new AseguramientoService())->pacienteIdDeUsuario((int)$usuario['id']);
+        $result = $pacienteId
+            ? (new \App\Services\FamiliarAutorizadoService())->revocar($pacienteId, (int)($_POST['id'] ?? 0), (int)$usuario['id'])
+            : ['success' => false, 'message' => 'No se encontró tu perfil de paciente.'];
         $this->flash($result['success'] ? 'success' : 'error', $result['message']);
         $this->redirect('paciente/perfil');
     }

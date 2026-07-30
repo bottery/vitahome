@@ -4,12 +4,12 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.26 (29/07/2026):** 36 fases del corpus de arquitectura
-implementadas · 34 migraciones · 7 roles operativos · E2E con **216 checks**
-en verde · UI con estética de app móvil · **dominio Compliance completo**
-(CO-1+CO-2+CO-3). Los servicios complementarios (telemedicina, laboratorio,
-farmacia) están construidos y **apagados por feature flag** — lanzamiento por
-etapas: primero lo médico. Backlog completo en [TAREAS.md](TAREAS.md).
+**Estado actual — v2.27 (30/07/2026):** 37 fases del corpus de arquitectura
+implementadas · 35 migraciones · 7 roles operativos · E2E con **229 checks**
+en verde · UI con estética de app móvil · **dominio Compliance completo** ·
+dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
+laboratorio, farmacia) están construidos y **apagados por feature flag** —
+lanzamiento por etapas: primero lo médico. Backlog en [TAREAS.md](TAREAS.md).
 
 ---
 
@@ -154,6 +154,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/032_farmacia_ph1.sql
    mysql -u root vitahome_db < database/migrations/033_paciente_p3.sql
    mysql -u root vitahome_db < database/migrations/034_compliance_co3.sql
+   mysql -u root vitahome_db < database/migrations/035_paciente_p4.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -878,6 +879,28 @@ por fase.
   `manage_policies` (crítico). E2E ampliado a **216 checks** — incluye el
   ciclo de doble control con un aprobador delegado vía override puntual de
   permisos (I-1).
+
+### 👥 v2.27 — Fase P-4: familiares autorizados + fusión de duplicados
+- **Familiares autorizados** (migración 035): persona autorizada a recibir
+  información administrativa, gestionar citas o acompañar servicios —
+  distinta del beneficiario (que recibe servicios). Autorizaciones
+  **combinables, revocables y temporales** (vigencias); revocar cierra la
+  vigencia al historial, nunca borra. Autogestión desde "Mi Perfil".
+- **Fusión de duplicados** (`coordinador/fusion`, permiso sensible
+  `patients.merge`): buscar el par → **expedientes lado a lado** con
+  conteos y el superviviente **propuesto por mayor actividad** → fusionar
+  con motivo. Reasignación **en bloque y atómica** (solicitudes — pagos y
+  encuestas viajan con ellas —, calificaciones, beneficiarios, direcciones,
+  contactos, aseguramiento, familiares, consentimientos clínicos y pedidos
+  de farmacia); el absorbido pasa a **Eliminado con
+  `fusionado_en_paciente_id`** — nunca se borra. Auditada con el detalle de
+  todo lo reasignado; emite `PatientMerged`.
+- **La historia clínica JAMÁS se mezcla** (02 §7.6): evoluciones,
+  antecedentes y accesos conservan su paciente de origen — sus sellos de
+  integridad incluyen el `paciente_id`, y la suite lo demuestra con el
+  check más elegante de la fase: **el verificador de integridad (CO-2)
+  corre en verde inmediatamente después de una fusión**. E2E ampliado a
+  **229 checks**.
 
 ---
 

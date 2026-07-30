@@ -1405,6 +1405,82 @@ check('auditor ve riesgos y políticas pero no los gestiona',
 $pdo->exec("UPDATE riesgos SET estado = 'cerrado', estado_nota = 'Cierre de corrida E2E' WHERE id = $riesgoE2E");
 
 // ------------------------------------------------------------------
+// 20. P-4 — Familiares autorizados + fusión de duplicados
+// ------------------------------------------------------------------
+echo "\n20. P-4: familiares autorizados y fusión de duplicados\n";
+$familiarSrv = new \App\Services\FamiliarAutorizadoService();
+$fusionSrv = new \App\Services\FusionPacientesService();
+
+// Familiares: autorizar con permisos combinables, duplicado vigente rechazado, revocar histórico
+$pdo->exec("DELETE FROM familiares_autorizados WHERE paciente_id = $PACIENTE_ID AND documento = 'CC-E2E-999'");
+$r = $familiarSrv->autorizar($PACIENTE_ID, ['nombre' => 'Carmen García', 'documento' => 'CC-E2E-999',
+    'parentesco' => 'Hija', 'telefono' => '3001234567',
+    'autorizado_para' => ['recibir_informacion', 'gestionar_citas', 'invalido']], $USUARIO_PACIENTE);
+$famId = (int)($r['data']['familiar_id'] ?? 0);
+$fila = $pdo->query("SELECT autorizado_para FROM familiares_autorizados WHERE id = $famId")->fetchColumn();
+check('familiar autorizado con permisos combinables (los inválidos se filtran)',
+    $r['success'] && $fila === 'recibir_informacion,gestionar_citas');
+$r = $familiarSrv->autorizar($PACIENTE_ID, ['nombre' => 'Carmen García', 'documento' => 'CC-E2E-999',
+    'telefono' => '3001234567', 'autorizado_para' => ['acompanar']], $USUARIO_PACIENTE);
+check('segunda autorización vigente del mismo documento → rechazada', !$r['success']);
+$r = $familiarSrv->autorizar($PACIENTE_ID, ['nombre' => 'X', 'documento' => '1', 'telefono' => '2',
+    'autorizado_para' => ['acompanar']], $USUARIO_PACIENTE);
+check('datos insuficientes → rechazado', !$r['success']);
+$r = $familiarSrv->revocar($PACIENTE_ID, $famId, $USUARIO_PACIENTE);
+check('revocar cierra la vigencia (historial, no borrado)',
+    $r['success'] && $pdo->query("SELECT vigente_hasta FROM familiares_autorizados WHERE id = $famId")->fetchColumn() !== null
+    && (int)$pdo->query("SELECT COUNT(*) FROM familiares_autorizados WHERE id = $famId")->fetchColumn() === 1);
+
+// Fusión: crear un paciente duplicado con datos administrativos
+$pdo->exec("DELETE FROM usuarios WHERE email = 'duplicado.e2e@vitahome.com' AND id NOT IN (SELECT usuario_id FROM pacientes WHERE fusionado_en_paciente_id IS NOT NULL)");
+$pdo->exec("INSERT INTO usuarios (rol_id, email, password_hash, nombre, apellido, telefono, documento_tipo, documento_numero, activo, email_verificado)
+            VALUES (1, CONCAT('dup.e2e.', UNIX_TIMESTAMP(), '@vitahome.com'), 'x', 'Maria', 'Garcia Duplicada', '3000000000', 'CC', CONCAT('DUP-', UNIX_TIMESTAMP()), 1, 1)");
+$dupUsuario = (int)$pdo->lastInsertId();
+$pdo->exec("INSERT IGNORE INTO usuario_roles (usuario_id, rol_id) VALUES ($dupUsuario, 1)");
+$pdo->exec("INSERT INTO pacientes (usuario_id, fecha_nacimiento, genero) VALUES ($dupUsuario, '1985-03-10', 'femenino')");
+$dupPaciente = (int)$pdo->lastInsertId();
+$pdo->exec("INSERT INTO direcciones (paciente_id, etiqueta, direccion, ciudad_id, principal, activo)
+            VALUES ($dupPaciente, 'Casa dup', 'Calle Duplicada 123', 1, 1, 1)");
+$pdo->exec("INSERT INTO contactos_emergencia (paciente_id, nombre, telefono, es_principal)
+            VALUES ($dupPaciente, 'Contacto Dup', '3009999999', 1)");
+
+// Previa propone al de mayor actividad (el paciente 1 del journey)
+$r = $fusionSrv->previa($PACIENTE_ID, $dupPaciente);
+check('vista previa lado a lado propone al superviviente de mayor actividad',
+    $r['success'] && (int)$r['data']['superviviente_propuesto'] === $PACIENTE_ID
+    && $r['data']['b']['conteos']['direcciones'] === 1);
+
+// Sin permiso → rechazado; motivo corto → rechazado
+$r = $fusionSrv->fusionar($PACIENTE_ID, $dupPaciente, $USUARIO_PROFESIONAL, 'Duplicado real detectado E2E');
+check('fusionar sin patients.merge → rechazado', !$r['success']);
+$r = $fusionSrv->fusionar($PACIENTE_ID, $dupPaciente, $USUARIO_COORDINADOR, 'corto');
+check('fusión sin motivo detallado → rechazada', !$r['success']);
+
+// Fusión real: atómica, reasigna lo administrativo, clínico intacto
+$evolucionesAntes = (int)$pdo->query("SELECT COUNT(*) FROM evoluciones WHERE paciente_id = $PACIENTE_ID")->fetchColumn();
+$r = $fusionSrv->fusionar($PACIENTE_ID, $dupPaciente, $USUARIO_COORDINADOR, 'Beneficiaria registrada también como titular (E2E)');
+$abs = $pdo->query("SELECT estado, fusionado_en_paciente_id FROM pacientes WHERE id = $dupPaciente")->fetch();
+check('fusión reasigna lo administrativo y el absorbido queda Eliminado con traza',
+    $r['success'] && ($r['data']['reasignados']['direcciones'] ?? 0) === 1
+    && ($r['data']['reasignados']['contactos_emergencia'] ?? 0) === 1
+    && $abs['estado'] === 'eliminado' && (int)$abs['fusionado_en_paciente_id'] === $PACIENTE_ID);
+check('la dirección del duplicado ahora es del superviviente',
+    (int)$pdo->query("SELECT COUNT(*) FROM direcciones WHERE paciente_id = $PACIENTE_ID AND direccion = 'Calle Duplicada 123'")->fetchColumn() >= 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM direcciones WHERE paciente_id = $dupPaciente")->fetchColumn() === 0);
+
+// El clínico jamás se mezcla + los sellos siguen intactos (CO-2 como testigo)
+check('la historia clínica conserva su paciente de origen (no se mezcla)',
+    (int)$pdo->query("SELECT COUNT(*) FROM evoluciones WHERE paciente_id = $PACIENTE_ID")->fetchColumn() === $evolucionesAntes);
+$v = $integridadSrv->verificar($USUARIO_ADMIN);
+check('verificador de integridad EN VERDE tras la fusión (sellos clínicos intactos)', $v['estado'] === 'ok');
+
+// Doble fusión y fusión hacia un eliminado → rechazadas
+$r = $fusionSrv->fusionar($PACIENTE_ID, $dupPaciente, $USUARIO_COORDINADOR, 'Segundo intento de fusión E2E');
+check('el absorbido no puede fusionarse dos veces', !$r['success']);
+$r = $fusionSrv->fusionar($dupPaciente, $PACIENTE_ID, $USUARIO_COORDINADOR, 'Superviviente eliminado E2E');
+check('un paciente eliminado no puede ser superviviente', !$r['success']);
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

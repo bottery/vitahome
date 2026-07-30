@@ -1,8 +1,8 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **29/07/2026 (v2.26)** — 36 fases del corpus implementadas,
-> 34 migraciones, E2E con **216 checks** en verde. Dominio Compliance
-> COMPLETO (CO-1 + CO-2 + CO-3). Este documento es el
+> Estado al **30/07/2026 (v2.27)** — 37 fases del corpus implementadas,
+> 35 migraciones, E2E con **229 checks** en verde. Dominio Compliance
+> COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
 >
@@ -25,10 +25,9 @@
   auditoría de identidad avanzada (ver [01-identidad.md](docs/dominios/01-identidad.md)).
 
 ### Dominio 02 — Paciente
-- [ ] **P-4 · Familiares autorizados + fusión de duplicados**:
-  `familiares_autorizados` con vigencias; pantalla de fusión transaccional
-  (registro superviviente, reasignación en bloque, absorbido → eliminado con
-  `fusionado_en_paciente_id`, evento `PatientMerged`, permiso `patients.merge`).
+- [x] ~~**P-4 · Familiares autorizados + fusión de duplicados**~~ — **hecho
+  en v2.27**: autorizaciones combinables/revocables + fusión transaccional
+  con clínico intacto (verificado por el verificador de integridad).
 - [ ] **P-5 · Perfil ampliado + export**: `uuid_publico`, estado civil,
   nacionalidad, separación sexo/género, `observaciones_administrativas`,
   fotografía, exportación auditada (`patients.export`).
@@ -129,8 +128,7 @@
 ## 4. Orden sugerido (criterio del corpus)
 
 1. ~~**CO-3**~~ ✅ hecho (v2.26) — Compliance completo.
-2. **P-4** — fusión de duplicados (la pieza transaccional más valiosa del
-   dominio paciente).
+2. ~~**P-4**~~ ✅ hecho (v2.27) — fusión de duplicados operando.
 3. **I-2** — estados de cuenta + sesiones (seguridad de la app).
 4. **Camino PWA/push** — cuando el negocio confirme el lanzamiento móvil.
 5. **Analytics + Centro de incidentes** — visibilidad operativa.

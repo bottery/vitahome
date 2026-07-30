@@ -399,6 +399,101 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
     </div>
 
     <!-- ==========================================
+         FAMILIARES AUTORIZADOS (P-4)
+         ========================================== -->
+    <?php
+    $familiares = $familiares ?? [];
+    $autorizaciones = $autorizaciones ?? [];
+    ?>
+    <div class="panel p-6 mt-6">
+        <h2 class="text-xl font-semibold text-primary mb-1">Familiares Autorizados</h2>
+        <p class="text-muted text-sm mb-4">Personas autorizadas a recibir información administrativa, gestionar citas o acompañarte. Distinto de un beneficiario: el familiar autorizado gestiona o acompaña, no recibe servicios.</p>
+
+        <?php if (empty($familiares)): ?>
+            <div class="alert alert--info mb-4">Aún no has autorizado a nadie.</div>
+        <?php else: ?>
+            <div class="table-responsive mb-4">
+                <table class="perfil-table">
+                    <thead><tr><th>Nombre</th><th>Documento</th><th>Parentesco</th><th>Autorizado para</th><th>Vigencia</th><th></th></tr></thead>
+                    <tbody>
+                        <?php foreach ($familiares as $fam): ?>
+                        <?php $vigente = (int)$fam['vigente'] === 1; ?>
+                        <tr<?= $vigente ? '' : ' style="opacity:.6;"' ?>>
+                            <td><?= \Core\View::e($fam['nombre']) ?></td>
+                            <td class="text-sm"><?= \Core\View::e($fam['documento']) ?></td>
+                            <td class="text-sm"><?= \Core\View::e($fam['parentesco'] ?? '—') ?></td>
+                            <td class="text-xs">
+                                <?php foreach (explode(',', (string)$fam['autorizado_para']) as $aut): ?>
+                                    <span class="badge badge--info" style="font-size:10px;"><?= \Core\View::e($autorizaciones[$aut] ?? $aut) ?></span>
+                                <?php endforeach; ?>
+                            </td>
+                            <td class="text-sm">
+                                <?php if ($vigente): ?>
+                                    <span class="badge badge--success"><?= $fam['vigente_hasta'] ? 'Hasta ' . \Core\View::e($fam['vigente_hasta']) : 'Vigente' ?></span>
+                                <?php else: ?>
+                                    <span class="badge badge--muted">Revocada</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-right">
+                                <?php if ($vigente): ?>
+                                <form method="POST" action="<?= \Core\View::url('paciente/familiares/revocar') ?>" style="display:inline;"
+                                      onsubmit="return confirm('¿Revocar esta autorización? Quedará en el historial.');">
+                                    <?= \Core\View::csrf() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$fam['id'] ?>">
+                                    <button type="submit" class="btn btn--outline-error btn--sm">Revocar</button>
+                                </form>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <details>
+            <summary class="btn btn--secondary" style="display:inline-flex; cursor:pointer;"><?= \Core\View::component('icon', ['name' => 'plus', 'size' => 16]) ?> Autorizar familiar</summary>
+            <form class="form mt-4" method="POST" action="<?= \Core\View::url('paciente/familiares/autorizar') ?>">
+                <?= \Core\View::csrf() ?>
+                <div class="d-grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Nombre</label>
+                        <input class="form-input" type="text" name="nombre" required maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Documento</label>
+                        <input class="form-input" type="text" name="documento" required maxlength="30">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Parentesco</label>
+                        <input class="form-input" type="text" name="parentesco" maxlength="50" placeholder="Hija, cónyuge...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label form-label--required">Teléfono</label>
+                        <input class="form-input" type="tel" name="telefono" required maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Vigente hasta (opcional)</label>
+                        <input class="form-input" type="date" name="vigente_hasta">
+                    </div>
+                </div>
+                <div class="form-group mt-2">
+                    <label class="form-label form-label--required">Autorizado para</label>
+                    <div class="d-flex gap-4 flex-wrap">
+                        <?php foreach ($autorizaciones as $clave => $label): ?>
+                        <label class="d-flex items-center gap-2 text-sm" style="cursor:pointer;">
+                            <input type="checkbox" name="autorizado_para[]" value="<?= \Core\View::e($clave) ?>">
+                            <?= \Core\View::e($label) ?>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary mt-3">Autorizar</button>
+            </form>
+        </details>
+    </div>
+
+    <!-- ==========================================
          MI ASEGURAMIENTO (P-2)
          ========================================== -->
     <?php

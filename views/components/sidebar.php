@@ -104,6 +104,7 @@ $navByRole = [
                 ['icon' => 'pill',     'label' => 'Farmacia',           'route' => 'coordinador/farmacia',     'flag' => 'pharmacy.enabled'],
                 ['icon' => 'repeat',   'label' => 'Reprogramaciones',   'route' => 'coordinador/reprogramaciones'],
                 ['icon' => 'mail',     'label' => 'Comunicaciones',     'route' => 'comunicaciones'],
+                ['icon' => 'users',    'label' => 'Fusión de pacientes', 'route' => 'coordinador/fusion'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],

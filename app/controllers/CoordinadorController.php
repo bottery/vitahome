@@ -194,6 +194,51 @@ class CoordinadorController extends Controller
     }
 
     /**
+     * GET coordinador/fusion — P-4 (02 §7): fusión de duplicados
+     */
+    public function fusion(): void
+    {
+        $servicio = new \App\Services\FusionPacientesService();
+        $q = trim((string)$this->get('q', ''));
+        $idA = (int)$this->get('a', 0);
+        $idB = (int)$this->get('b', 0);
+
+        $previa = null;
+        if ($idA && $idB) {
+            $r = $servicio->previa($idA, $idB);
+            $previa = $r['success'] ? $r['data'] : null;
+            if (!$r['success']) {
+                $this->flash('error', $r['message']);
+            }
+        }
+
+        $this->view('coordinador/fusion', [
+            'title'      => 'Fusión de pacientes duplicados',
+            'q'          => $q,
+            'resultados' => $q !== '' ? $servicio->buscar($q) : [],
+            'a'          => $idA,
+            'b'          => $idB,
+            'previa'     => $previa,
+        ], 'main');
+    }
+
+    /**
+     * POST coordinador/fusion/ejecutar — P-4
+     */
+    public function postFusion(): void
+    {
+        $usuario = \Core\Session::getUser();
+        $r = (new \App\Services\FusionPacientesService())->fusionar(
+            (int)($_POST['superviviente_id'] ?? 0),
+            (int)($_POST['absorbido_id'] ?? 0),
+            (int)$usuario['id'],
+            (string)($_POST['motivo'] ?? '')
+        );
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('coordinador/fusion');
+    }
+
+    /**
      * POST coordinador/aseguramiento/verificar — P-2
      */
     public function postVerificarAseguramiento(): void
