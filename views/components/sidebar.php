@@ -109,6 +109,13 @@ $navByRole = [
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
             ],
         ],
+        [
+            'title' => 'Equipo',
+            'items' => [
+                ['icon' => 'plus', 'label' => 'Registrar profesional', 'route' => 'admin/usuarios/crear'],
+                ['icon' => 'users', 'label' => 'Usuarios',             'route' => 'admin/usuarios'],
+            ],
+        ],
     ],
 
     // ================================================================

@@ -1,7 +1,7 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.28)** — 37 fases del corpus implementadas,
-> 35 migraciones, E2E con **233 checks** en verde. Dominio Compliance
+> Estado al **30/07/2026 (v2.29)** — 37 fases del corpus implementadas,
+> 36 migraciones, E2E con **240 checks** en verde. Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.

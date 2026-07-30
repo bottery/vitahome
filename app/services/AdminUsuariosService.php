@@ -207,6 +207,47 @@ class AdminUsuariosService
     }
 
     /**
+     * Roles que el actor puede otorgar al crear usuarios internos.
+     * Los pacientes se registran solos — nunca se crean desde aquí.
+     *
+     *   - Superadmin (rol 5): todos los internos, incluido otro superadmin.
+     *   - Admin (rol 4):      internos salvo superadmin.
+     *   - Coordinador (rol 3): SOLO profesionales (decisión de negocio).
+     *
+     * @return int[] IDs de rol permitidos para este actor
+     */
+    public function rolesQuePuedeCrear(int $actorId): array
+    {
+        $stmt = $this->db->prepare("SELECT rol_id FROM usuario_roles WHERE usuario_id = :uid");
+        $stmt->execute([':uid' => $actorId]);
+        $rolesActor = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+
+        if (in_array(BusinessConstants::ROL_SUPERADMIN, $rolesActor, true)) {
+            return [
+                BusinessConstants::ROL_PROFESIONAL,
+                BusinessConstants::ROL_COORDINADOR,
+                BusinessConstants::ROL_ADMIN,
+                BusinessConstants::ROL_SUPERADMIN,
+                BusinessConstants::ROL_AUDITOR,
+                BusinessConstants::ROL_CONTABILIDAD,
+            ];
+        }
+        if (in_array(BusinessConstants::ROL_ADMIN, $rolesActor, true)) {
+            return [
+                BusinessConstants::ROL_PROFESIONAL,
+                BusinessConstants::ROL_COORDINADOR,
+                BusinessConstants::ROL_ADMIN,
+                BusinessConstants::ROL_AUDITOR,
+                BusinessConstants::ROL_CONTABILIDAD,
+            ];
+        }
+        if (in_array(BusinessConstants::ROL_COORDINADOR, $rolesActor, true)) {
+            return [BusinessConstants::ROL_PROFESIONAL];
+        }
+        return [];
+    }
+
+    /**
      * Crea un usuario interno (profesional o coordinador) con contraseña temporal.
      *
      * Para profesionales crea además el perfil operativo mínimo:
@@ -220,25 +261,13 @@ class AdminUsuariosService
     public function crearUsuario(array $data, int $adminId, ?string $ip): array
     {
         $rolId = (int)($data['rol_id'] ?? 0);
-        $rolesInternos = [
-            BusinessConstants::ROL_PROFESIONAL,
-            BusinessConstants::ROL_COORDINADOR,
-            BusinessConstants::ROL_ADMIN,
-            BusinessConstants::ROL_SUPERADMIN,
-            BusinessConstants::ROL_AUDITOR,
-            BusinessConstants::ROL_CONTABILIDAD,
-        ];
-        if (!in_array($rolId, $rolesInternos, true)) {
-            throw new RuntimeException("Rol inválido: desde este módulo se crean usuarios internos (los pacientes se registran solos).", 422);
-        }
-
-        // El rol superadministrador solo puede otorgarlo otro superadministrador
-        if ($rolId === BusinessConstants::ROL_SUPERADMIN) {
-            $stmt = $this->db->prepare("SELECT COUNT(*) FROM usuario_roles WHERE usuario_id = :uid AND rol_id = 5");
-            $stmt->execute([':uid' => $adminId]);
-            if ((int)$stmt->fetchColumn() === 0) {
-                throw new RuntimeException("Solo un superadministrador puede crear otro superadministrador.", 403);
-            }
+        if (!in_array($rolId, $this->rolesQuePuedeCrear($adminId), true)) {
+            throw new RuntimeException(
+                $rolId === BusinessConstants::ROL_SUPERADMIN
+                    ? "Solo un superadministrador puede crear otro superadministrador."
+                    : "No tienes autorización para crear usuarios con ese rol.",
+                403
+            );
         }
 
         $nombre    = trim((string)($data['nombre'] ?? ''));

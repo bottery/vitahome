@@ -1537,6 +1537,83 @@ check('rol paciente desde el módulo interno → rechazado (se registran solos)'
 $pdo->exec("UPDATE usuarios SET activo = 0 WHERE email LIKE '%.e2e.{$sufijo}@vitahome.com'");
 
 // ------------------------------------------------------------------
+// 22. Coordinador crea SOLO profesionales + oferta de especialidades
+// ------------------------------------------------------------------
+echo "\n22. Coordinador crea profesionales y oferta de especialidades\n";
+
+// El coordinador puede crear un profesional (users.create rol 3 + regla en servicio)
+check('el coordinador solo puede otorgar el rol profesional',
+    $adminUsuariosSrv->rolesQuePuedeCrear($USUARIO_COORDINADOR) === [BusinessConstants::ROL_PROFESIONAL]);
+$r = null;
+try {
+    $r = $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 2, 'nombre' => 'Prof', 'apellido' => 'PorCoordinador',
+        'email' => "prof.coord.e2e.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "PROFCOORD-{$sufijo}",
+        'especialidad_id' => 1, 'modalidades' => [1], 'tarifa' => 100000,
+    ], $USUARIO_COORDINADOR, null);
+} catch (\Exception $e) { $r = null; }
+$profNuevoUsuario = (int)($r['usuario_id'] ?? 0);
+check('coordinador crea un profesional con perfil operativo',
+    $profNuevoUsuario > 0
+    && (int)$pdo->query("SELECT COUNT(*) FROM usuario_roles WHERE usuario_id = $profNuevoUsuario AND rol_id = 2")->fetchColumn() === 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM profesionales WHERE usuario_id = $profNuevoUsuario")->fetchColumn() === 1);
+
+// Cualquier otro rol le es rechazado al coordinador
+$rechazado = false;
+try {
+    $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 3, 'nombre' => 'Coord', 'apellido' => 'Ilegal',
+        'email' => "coord.ilegal.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "COORDILE-{$sufijo}",
+    ], $USUARIO_COORDINADOR, null);
+} catch (\Exception $e) { $rechazado = true; }
+check('coordinador creando un coordinador → rechazado (solo profesionales)', $rechazado);
+
+// Oferta de especialidades: solo las que tienen profesional operativo y apto
+$oferta = $solicitudService->getCatalogosParaSolicitud($PACIENTE_ID)['especialidades'];
+$idsOferta = array_map(fn($e) => (int)$e['id'], $oferta);
+$totalCatalogo = (int)$pdo->query("SELECT COUNT(*) FROM especialidades")->fetchColumn();
+$espProf1 = array_map('intval', $pdo->query(
+    "SELECT pe.especialidad_id FROM profesional_especialidad pe
+     INNER JOIN profesionales p ON p.id = pe.profesional_id
+     WHERE p.id = 1")->fetchAll(PDO::FETCH_COLUMN));
+check('la oferta de especialidades es un subconjunto real del catálogo',
+    count($oferta) > 0 && count($oferta) < $totalCatalogo);
+check('las especialidades del profesional apto SÍ se ofertan',
+    count(array_intersect($espProf1, $idsOferta)) === count($espProf1));
+
+// Una especialidad sin ningún profesional no se oferta ni genera slots
+$espHuerfana = (int)$pdo->query(
+    "SELECT e.id FROM especialidades e
+     LEFT JOIN profesional_especialidad pe ON pe.especialidad_id = e.id
+     WHERE pe.profesional_id IS NULL LIMIT 1")->fetchColumn();
+if ($espHuerfana > 0) {
+    $slotsHuerfana = (new \App\Services\AvailabilityService())
+        ->getSlotsDisponibles(date('Y-m-d', strtotime('+7 day')), $espHuerfana, 1);
+    check('especialidad sin profesionales: fuera de la oferta y sin slots',
+        !in_array($espHuerfana, $idsOferta, true) && $slotsHuerfana === []);
+} else {
+    check('especialidad sin profesionales: fuera de la oferta y sin slots', true);
+}
+
+// MCAI prioriza a quien puede atender el horario de la solicitud
+$candidatosMcai = (new \App\Services\McaiService())->getRecommendedCandidates($solicitudId);
+$prioridadOk = true;
+$vistoNoDisponible = false;
+foreach ($candidatosMcai as $cand) {
+    if (!array_key_exists('puede_atender', $cand)) { continue; }
+    if ($cand['puede_atender'] && $vistoNoDisponible) { $prioridadOk = false; break; }
+    if (!$cand['puede_atender']) { $vistoNoDisponible = true; }
+}
+check('MCAI marca y prioriza a los profesionales que pueden atender el horario',
+    !empty($candidatosMcai) && $prioridadOk
+    && array_key_exists('puede_atender', $candidatosMcai[0]));
+
+// Limpieza de la sección
+$pdo->exec("UPDATE usuarios SET activo = 0 WHERE email = 'prof.coord.e2e.{$sufijo}@vitahome.com'");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

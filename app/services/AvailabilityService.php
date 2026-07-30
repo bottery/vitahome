@@ -186,6 +186,9 @@ class AvailabilityService
         }
 
         $db = \Core\Database::getInstance();
+        // Coherencia con la oferta: solo profesionales operativos y aptos
+        // (PR-3) generan slots — los mismos que el MCAI/D2 puede asignar.
+        $filtroAptitud = (new \App\Services\AptitudService())->sqlFiltroAptitud('p');
         $sql = "SELECT p.id
                 FROM profesionales p
                 INNER JOIN usuarios u ON p.usuario_id = u.id
@@ -193,8 +196,10 @@ class AvailabilityService
                 INNER JOIN profesional_modalidad pm ON p.id = pm.profesional_id
                 WHERE u.activo = 1
                   AND p.disponible = 1
+                  AND p.acepta_nuevas_solicitudes = 1
                   AND pe.especialidad_id = :esp_id
-                  AND pm.modalidad_id = :mod_id";
+                  AND pm.modalidad_id = :mod_id
+                  {$filtroAptitud}";
 
         $stmt = $db->prepare($sql);
         $stmt->execute([

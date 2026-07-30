@@ -306,8 +306,24 @@ class SolicitudService
         // la conexión del modelo principal que maneja el servicio (Solicitud) para evitar instanciar BaseModel directamente.
         
         $db = \Core\Database::getInstance();
-        
-        $stmtE = $db->query("SELECT id, nombre FROM especialidades ORDER BY nombre ASC");
+
+        // Solo especialidades OFERTADAS: con al menos un profesional
+        // operativo y apto (activo + disponible + acepta nuevas + PR-3).
+        // Los horarios NO se cotejan aquí — eso lo hace el selector de
+        // fecha/hora contra la agenda real de los especialistas.
+        $filtroAptitud = (new \App\Services\AptitudService())->sqlFiltroAptitud('p');
+        $stmtE = $db->query(
+            "SELECT DISTINCT e.id, e.nombre
+             FROM especialidades e
+             INNER JOIN profesional_especialidad pe ON pe.especialidad_id = e.id
+             INNER JOIN profesionales p ON p.id = pe.profesional_id
+             INNER JOIN usuarios u ON u.id = p.usuario_id
+             WHERE u.activo = 1
+               AND p.disponible = 1
+               AND p.acepta_nuevas_solicitudes = 1
+               {$filtroAptitud}
+             ORDER BY e.nombre ASC"
+        );
         $especialidades = $stmtE->fetchAll(\PDO::FETCH_ASSOC);
 
         $stmtM = $db->query("SELECT id, nombre FROM modalidades");

@@ -4,8 +4,8 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.28 (30/07/2026):** 37 fases del corpus de arquitectura
-implementadas · 35 migraciones · 7 roles operativos · E2E con **233 checks**
+**Estado actual — v2.29 (30/07/2026):** 37 fases del corpus de arquitectura
+implementadas · 36 migraciones · 7 roles operativos · E2E con **240 checks**
 en verde · UI con estética de app móvil · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
@@ -155,6 +155,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/033_paciente_p3.sql
    mysql -u root vitahome_db < database/migrations/034_compliance_co3.sql
    mysql -u root vitahome_db < database/migrations/035_paciente_p4.sql
+   mysql -u root vitahome_db < database/migrations/036_coordinador_crea_profesionales.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -930,6 +931,27 @@ por fase.
   creado el **`manifest.json` real** (instalable, íconos SVG) y retirada
   la referencia a un `icon-192.png` inexistente. E2E ampliado a
   **233 checks** (sección 21: alta con roles completos).
+
+### 🩺 v2.29 — Coordinador registra profesionales + oferta real de especialidades
+- **El coordinador crea usuarios, pero SOLO profesionales** (migración
+  036: `users.create` al rol 3; la regla de qué roles otorga cada actor
+  vive en el servicio — coordinador solo rol 2, admin todos salvo
+  superadmin, superadmin todos). Su formulario se presenta como
+  "Registrar Profesional" con el rol fijo y el perfil operativo visible
+  de entrada; sidebar del coordinador con sección **Equipo**.
+- **Oferta real de especialidades**: el paciente al solicitar ya no ve el
+  catálogo completo (28) sino **solo las especialidades con al menos un
+  profesional operativo y apto** (activo + disponible + acepta nuevas +
+  compuerta documental PR-3), sin cotejar horarios en ese paso. Los
+  horarios se cotejan al elegir **fecha/hora**: el generador de slots
+  ahora también exige aptitud — solo ofertan agenda los mismos
+  profesionales que el motor puede asignar (coherencia del embudo).
+- **Prioridad a quien puede atender**: el ranking manual del coordinador
+  (MCAI/D1) ahora coteja la agenda real del horario de la solicitud y
+  ordena primero a los que pueden atenderlo, con badge "Disponible en el
+  horario" / "Sin agenda en el horario" (la propuesta D2 ya filtraba por
+  agenda — sus candidatos siempre pueden atender). E2E ampliado a
+  **240 checks** (sección 22).
 
 ---
 

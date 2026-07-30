@@ -7,29 +7,32 @@
  * (especialidad, modalidades y tarifa) para que puedan operar
  * apenas configuren su disponibilidad.
  */
-$especialidades = $especialidades ?? [];
-$modalidades    = $modalidades ?? [];
-$esSuperadmin   = $esSuperadmin ?? false;
+$especialidades  = $especialidades ?? [];
+$modalidades     = $modalidades ?? [];
+$rolesPermitidos = $rolesPermitidos ?? [2, 3];
 
-// Roles internos que se crean desde este módulo (los pacientes se registran solos)
-$rolesDisponibles = [
+// Roles internos que se crean desde este módulo (los pacientes se
+// registran solos). El controlador pasa cuáles puede otorgar el actor:
+// coordinador → solo profesional; admin → todos salvo superadmin.
+$catalogoRoles = [
     2 => ['nombre' => 'Profesional de la salud', 'desc' => 'Presta los servicios médicos a domicilio'],
     3 => ['nombre' => 'Coordinador operativo',   'desc' => 'Gestiona solicitudes, asignaciones y verificación de pagos'],
     4 => ['nombre' => 'Administrador',            'desc' => 'Gestión completa de la plataforma'],
     7 => ['nombre' => 'Contabilidad',             'desc' => 'Nómina, conciliación y cierres (segregación de funciones)'],
     6 => ['nombre' => 'Auditor',                  'desc' => 'Solo lectura estructural para auditoría y cumplimiento'],
+    5 => ['nombre' => 'Superadministrador',       'desc' => 'Control total, incluidos permisos críticos'],
 ];
-if ($esSuperadmin) {
-    $rolesDisponibles[5] = ['nombre' => 'Superadministrador', 'desc' => 'Control total, incluidos permisos críticos'];
-}
+$rolesDisponibles = array_filter($catalogoRoles, fn($rid) => in_array($rid, $rolesPermitidos, true), ARRAY_FILTER_USE_KEY);
+$soloProfesional  = $rolesPermitidos === [2];
 ?>
 
 <div class="panel max-w-2xl mx-auto">
     <div class="panel__header">
-        <h1 class="text-2xl font-bold text-primary">Crear Usuario</h1>
+        <h1 class="text-2xl font-bold text-primary"><?= $soloProfesional ? 'Registrar Profesional' : 'Crear Usuario' ?></h1>
         <p class="text-muted mt-2">
-            Alta de profesionales y coordinadores. Se generará una contraseña temporal
-            que deberás compartir de forma segura.
+            <?= $soloProfesional
+                ? 'Alta de profesionales de la salud. Se generará una contraseña temporal que deberás compartir de forma segura.'
+                : 'Alta de usuarios internos. Se generará una contraseña temporal que deberás compartir de forma segura.' ?>
         </p>
     </div>
 
@@ -41,13 +44,17 @@ if ($esSuperadmin) {
 
             <div class="form-group">
                 <label class="form-label form-label--required" for="rol_id">Rol</label>
-                <select class="form-select" id="rol_id" name="rol_id" required onchange="toggleCamposProfesional(this.value)">
-                    <option value="">Seleccione un rol</option>
+                <select class="form-select" id="rol_id" name="rol_id" required onchange="toggleCamposProfesional(this.value)" <?= $soloProfesional ? 'aria-readonly="true"' : '' ?>>
+                    <?php if (!$soloProfesional): ?>
+                        <option value="">Seleccione un rol</option>
+                    <?php endif; ?>
                     <?php foreach ($rolesDisponibles as $rid => $rol): ?>
-                        <option value="<?= (int)$rid ?>" data-desc="<?= \Core\View::e($rol['desc']) ?>"><?= \Core\View::e($rol['nombre']) ?></option>
+                        <option value="<?= (int)$rid ?>" data-desc="<?= \Core\View::e($rol['desc']) ?>" <?= $soloProfesional && $rid === 2 ? 'selected' : '' ?>><?= \Core\View::e($rol['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <span class="form-help text-xs text-muted" id="rol-desc">Los pacientes no se crean aquí: se registran solos desde la página pública.</span>
+                <span class="form-help text-xs text-muted" id="rol-desc"><?= $soloProfesional
+                    ? 'Como coordinador solo puedes registrar profesionales de la salud.'
+                    : 'Los pacientes no se crean aquí: se registran solos desde la página pública.' ?></span>
             </div>
 
             <div class="form__row form__row--2">
@@ -152,6 +159,13 @@ if ($esSuperadmin) {
         var ayuda = document.getElementById('rol-desc');
         ayuda.textContent = (opcion && opcion.dataset.desc)
             ? opcion.dataset.desc
-            : 'Los pacientes no se crean aquí: se registran solos desde la página pública.';
+            : ayuda.textContent;
     }
+
+    // Si el rol viene preseleccionado (coordinador: solo profesional),
+    // mostrar de una vez el perfil profesional
+    (function () {
+        var sel = document.getElementById('rol_id');
+        if (sel.value) toggleCamposProfesional(sel.value);
+    })();
 </script>

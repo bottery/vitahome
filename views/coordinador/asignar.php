@@ -175,15 +175,28 @@ $_csrf        = $_csrf ?? ''; // Si estuviera disponible
                                         <span class="text-muted text-xs">(<?= (int)($candidato['total_atenciones'] ?? 0) ?> atenciones)</span>
                                     </div>
                                     
-                                    <?php if ($esPropuesto): ?>
-                                        <span class="badge badge--info" style="font-size: 10px;">
-                                            <?= \Core\View::component('icon', ['name' => 'sparkles', 'size' => 12]) ?> Propuesto
-                                        </span>
-                                    <?php elseif ($esPreferente): ?>
-                                        <span class="badge" style="background-color: var(--color-primary-light); color: var(--color-primary); font-size: 10px;">
-                                            <?= \Core\View::component('icon', ['name' => 'star', 'size' => 12]) ?> Preferente
-                                        </span>
-                                    <?php endif; ?>
+                                    <div class="d-flex gap-1 items-center" style="flex-wrap: wrap; justify-content: flex-end;">
+                                        <?php if (isset($candidato['puede_atender'])): ?>
+                                            <?php if ($candidato['puede_atender']): ?>
+                                                <span class="badge badge--success" style="font-size: 10px;">
+                                                    <span class="badge__dot"></span> Disponible en el horario
+                                                </span>
+                                            <?php else: ?>
+                                                <span class="badge badge--warning" style="font-size: 10px;">
+                                                    <span class="badge__dot"></span> Sin agenda en el horario
+                                                </span>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                        <?php if ($esPropuesto): ?>
+                                            <span class="badge badge--info" style="font-size: 10px;">
+                                                <?= \Core\View::component('icon', ['name' => 'sparkles', 'size' => 12]) ?> Propuesto
+                                            </span>
+                                        <?php elseif ($esPreferente): ?>
+                                            <span class="badge" style="background-color: var(--color-primary-light); color: var(--color-primary); font-size: 10px;">
+                                                <?= \Core\View::component('icon', ['name' => 'star', 'size' => 12]) ?> Preferente
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
 
                                 <?php if ($esD2 && isset($candidato['score'])): ?>

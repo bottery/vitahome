@@ -172,6 +172,11 @@ class CoordinadorController extends Controller
             $resultado = $dispatch->proponer($id, (int)$usuario['id']);
             $propuesta = $resultado['propuesta'];
             $candidatos = $resultado['ranking'];
+            // El ranking D2 ya viene filtrado por agenda: todos pueden atender
+            foreach ($candidatos as &$c) {
+                $c['puede_atender'] = true;
+            }
+            unset($c);
         }
         if (empty($candidatos)) {
             $candidatos = $this->mcaiService->getRecommendedCandidates($id);
