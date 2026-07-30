@@ -60,7 +60,6 @@ if (!function_exists('renderCitaCard')) {
         ob_start();
         ?>
         <div class="card card--status" style="border-left-color: var(--color-primary);">
-            <?php \Core\View::addScript('js/dashboard.js'); \Core\View::addScript('js/professional.js'); ?>
 <div class="agenda-header">
                 <div>
                     <span class="font-bold text-md text-primary">#<?= \Core\View::e($codigo) ?></span>

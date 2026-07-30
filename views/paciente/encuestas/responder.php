@@ -52,7 +52,6 @@ $title = 'Evaluación de Calidad';
 
     <?php else: ?>
         <!-- Formulario de Evaluación Activa -->
-<?php \Core\View::addScript('js/survey.js'); ?>
         <form action="<?= \Core\View::url('paciente/encuestas/responder') ?>" method="POST" class="card p-5">
 
             <?= \Core\View::csrf() ?>
@@ -81,5 +80,3 @@ $title = 'Evaluación de Calidad';
         </form>
     <?php endif; ?>
 </div>
-
-<?php \Core\View::addScript('js/survey.js'); ?>

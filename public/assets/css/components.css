@@ -2324,6 +2324,59 @@ body.modal-open {
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(42, 157, 143, 0); }
 }
 
+/* Activity Feed — lista vertical de eventos (dashboards) */
+.activity-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.activity-feed__item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.activity-feed__item:last-child {
+    border-bottom: none;
+}
+.activity-feed__dot {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    margin-top: 2px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.activity-feed__body {
+    flex: 1;
+    min-width: 0;
+}
+.activity-feed__title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.activity-feed__desc {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    margin-top: 2px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.activity-feed__time {
+    flex: none;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    white-space: nowrap;
+    margin-top: 4px;
+}
+
 /* Profesional Card */
 .profesional-card {
     background-color: var(--bg-surface);

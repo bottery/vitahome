@@ -82,7 +82,6 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="<?= \Core\View::asset('img/favicon.svg') ?>">
-    <link rel="apple-touch-icon" href="<?= \Core\View::asset('icons/icon-192.png') ?>">
 
     <!-- ============================================
          CSRF META (para JavaScript fetch)

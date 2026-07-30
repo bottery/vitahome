@@ -45,7 +45,6 @@ $beneficiarios  = $beneficiarios ?? [];
         </div>
     <?php endif; ?>
 
-<?php \Core\View::addScript('js/patient.js'); ?>
     <form data-ajax="true" data-redirect="<?= \Core\View::url('paciente/dashboard') ?>"
         class="form"
         id="form-solicitar"
@@ -508,5 +507,3 @@ $beneficiarios  = $beneficiarios ?? [];
         }
     });
 </script>
-
-<?php \Core\View::addScript('js/patient.js'); ?>

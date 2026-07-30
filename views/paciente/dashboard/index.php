@@ -141,8 +141,7 @@ $title = 'Dashboard del Paciente';
                     Aún no tienes atenciones registradas en tu historial.
                 </div>
             <?php else: ?>
-                <?php \Core\View::addScript('js/dashboard.js'); \Core\View::addScript('js/patient.js'); ?>
-<div class="dashboard-history overflow-hidden">
+                <div class="dashboard-history overflow-hidden">
                     <ul class="dashboard-history__list">
                         <?php foreach ($historial_reciente as $item): ?>
                             <li class="dashboard-history__item">

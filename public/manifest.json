@@ -1,0 +1,20 @@
+{
+    "name": "VitaHome — Salud domiciliaria",
+    "short_name": "VitaHome",
+    "description": "Plataforma de servicios médicos domiciliarios",
+    "lang": "es",
+    "start_url": "index.php?route=auth/login",
+    "scope": ".",
+    "display": "standalone",
+    "orientation": "portrait",
+    "theme_color": "#0F4C81",
+    "background_color": "#EEF3FA",
+    "icons": [
+        {
+            "src": "assets/img/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

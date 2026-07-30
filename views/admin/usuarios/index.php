@@ -127,6 +127,9 @@
 .role-profesional { background: #dcfce7; color: #15803d; }
 .role-coordinador { background: #fef9c3; color: #a16207; }
 .role-admin { background: #fee2e2; color: #b91c1c; }
+.role-superadministrador { background: #fce7f3; color: #9d174d; }
+.role-auditor { background: #e2e8f0; color: #334155; }
+.role-contabilidad { background: #cffafe; color: #0e7490; }
 
 .status-badge {
     padding: 0.25rem 0.5rem;

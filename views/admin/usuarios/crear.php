@@ -9,6 +9,19 @@
  */
 $especialidades = $especialidades ?? [];
 $modalidades    = $modalidades ?? [];
+$esSuperadmin   = $esSuperadmin ?? false;
+
+// Roles internos que se crean desde este módulo (los pacientes se registran solos)
+$rolesDisponibles = [
+    2 => ['nombre' => 'Profesional de la salud', 'desc' => 'Presta los servicios médicos a domicilio'],
+    3 => ['nombre' => 'Coordinador operativo',   'desc' => 'Gestiona solicitudes, asignaciones y verificación de pagos'],
+    4 => ['nombre' => 'Administrador',            'desc' => 'Gestión completa de la plataforma'],
+    7 => ['nombre' => 'Contabilidad',             'desc' => 'Nómina, conciliación y cierres (segregación de funciones)'],
+    6 => ['nombre' => 'Auditor',                  'desc' => 'Solo lectura estructural para auditoría y cumplimiento'],
+];
+if ($esSuperadmin) {
+    $rolesDisponibles[5] = ['nombre' => 'Superadministrador', 'desc' => 'Control total, incluidos permisos críticos'];
+}
 ?>
 
 <div class="panel max-w-2xl mx-auto">
@@ -30,9 +43,11 @@ $modalidades    = $modalidades ?? [];
                 <label class="form-label form-label--required" for="rol_id">Rol</label>
                 <select class="form-select" id="rol_id" name="rol_id" required onchange="toggleCamposProfesional(this.value)">
                     <option value="">Seleccione un rol</option>
-                    <option value="2">Profesional de la salud</option>
-                    <option value="3">Coordinador operativo</option>
+                    <?php foreach ($rolesDisponibles as $rid => $rol): ?>
+                        <option value="<?= (int)$rid ?>" data-desc="<?= \Core\View::e($rol['desc']) ?>"><?= \Core\View::e($rol['nombre']) ?></option>
+                    <?php endforeach; ?>
                 </select>
+                <span class="form-help text-xs text-muted" id="rol-desc">Los pacientes no se crean aquí: se registran solos desde la página pública.</span>
             </div>
 
             <div class="form__row form__row--2">
@@ -131,5 +146,12 @@ $modalidades    = $modalidades ?? [];
         seccion.style.display = esProfesional ? 'block' : 'none';
         document.getElementById('especialidad_id').required = esProfesional;
         document.getElementById('tarifa').required = esProfesional;
+
+        var sel = document.getElementById('rol_id');
+        var opcion = sel.options[sel.selectedIndex];
+        var ayuda = document.getElementById('rol-desc');
+        ayuda.textContent = (opcion && opcion.dataset.desc)
+            ? opcion.dataset.desc
+            : 'Los pacientes no se crean aquí: se registran solos desde la página pública.';
     }
 </script>

@@ -220,8 +220,25 @@ class AdminUsuariosService
     public function crearUsuario(array $data, int $adminId, ?string $ip): array
     {
         $rolId = (int)($data['rol_id'] ?? 0);
-        if (!in_array($rolId, [BusinessConstants::ROL_PROFESIONAL, BusinessConstants::ROL_COORDINADOR], true)) {
-            throw new RuntimeException("Solo se pueden crear profesionales o coordinadores desde este módulo.", 422);
+        $rolesInternos = [
+            BusinessConstants::ROL_PROFESIONAL,
+            BusinessConstants::ROL_COORDINADOR,
+            BusinessConstants::ROL_ADMIN,
+            BusinessConstants::ROL_SUPERADMIN,
+            BusinessConstants::ROL_AUDITOR,
+            BusinessConstants::ROL_CONTABILIDAD,
+        ];
+        if (!in_array($rolId, $rolesInternos, true)) {
+            throw new RuntimeException("Rol inválido: desde este módulo se crean usuarios internos (los pacientes se registran solos).", 422);
+        }
+
+        // El rol superadministrador solo puede otorgarlo otro superadministrador
+        if ($rolId === BusinessConstants::ROL_SUPERADMIN) {
+            $stmt = $this->db->prepare("SELECT COUNT(*) FROM usuario_roles WHERE usuario_id = :uid AND rol_id = 5");
+            $stmt->execute([':uid' => $adminId]);
+            if ((int)$stmt->fetchColumn() === 0) {
+                throw new RuntimeException("Solo un superadministrador puede crear otro superadministrador.", 403);
+            }
         }
 
         $nombre    = trim((string)($data['nombre'] ?? ''));

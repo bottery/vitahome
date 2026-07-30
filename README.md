@@ -4,8 +4,8 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.27 (30/07/2026):** 37 fases del corpus de arquitectura
-implementadas · 35 migraciones · 7 roles operativos · E2E con **229 checks**
+**Estado actual — v2.28 (30/07/2026):** 37 fases del corpus de arquitectura
+implementadas · 35 migraciones · 7 roles operativos · E2E con **233 checks**
 en verde · UI con estética de app móvil · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
@@ -902,6 +902,35 @@ por fase.
   corre en verde inmediatamente después de una fusión**. E2E ampliado a
   **229 checks**.
 
+### 🧰 v2.28 — Roles completos en el alta de usuarios + saneo visual
+- **Alta de usuarios internos con los 7 roles**: el formulario de
+  `admin/usuarios/crear` ofrecía solo Profesional y Coordinador; ahora
+  incluye **Administrador, Contabilidad y Auditor** (con descripción por
+  rol), y **Superadministrador visible solo para superadministradores** —
+  la regla se valida también en el servicio (un no-superadmin recibe 403).
+  Los pacientes siguen registrándose solos desde la página pública.
+- **Hamburguesa fuera de zona (bug real)**: un nodo de texto en blanco del
+  template generaba una **línea fantasma de 21px** dentro del header fijo —
+  toda la barra (hamburguesa incluida) colgaba por debajo. El header ahora
+  es contenedor flex y la barra queda perfectamente centrada.
+- **Contraste WCAG**: `--text-muted` pasaba de gray-400 (2.6:1 sobre
+  blanco) a **gray-500 (4.8:1)**; etiquetas y items del sidebar oscuro
+  suben de opacidad (0.45→0.62, 0.78→0.85); bottom nav móvil a gray-500.
+- **Dashboard del coordinador ordenado**: la "Actividad Reciente" usaba un
+  stepper horizontal hackeado que centraba cada fila con anchos distintos
+  (zigzag) — reemplazado por el componente nuevo **`activity-feed`**
+  (filas alineadas, icono, hora a la derecha). Mismo cambio en el
+  "Historial de Estados" del detalle de solicitud del paciente. Los KPIs
+  accionables del coordinador ahora enlazan a la bandeja/asignación.
+- **Filtros reales en la bandeja**: los chips "Todas / Pendientes de Pago /
+  Sin Asignar" eran decorativos; ahora filtran las tarjetas al instante
+  (client-side) con estado vacío propio.
+- **Saneo de 404 silenciosos**: retirados los 6 `addScript()` a
+  `public/js/` (carpeta legada nunca cableada, eliminada del repo),
+  creado el **`manifest.json` real** (instalable, íconos SVG) y retirada
+  la referencia a un `icon-192.png` inexistente. E2E ampliado a
+  **233 checks** (sección 21: alta con roles completos).
+
 ---
 
 ## 🗺️ Pendientes conocidos
@@ -917,8 +946,8 @@ empaquetado) y la deuda técnica. Resumen:
   Analytics, Centro de incidentes, E-1 outbox + Integration Gateway.
 - **App móvil**: service worker/PWA instalable, notificaciones push,
   empaquetado TWA/Capacitor — la UI ya adoptó estética de app (v2.25).
-- **Deuda técnica**: carpeta `public/js/` legada sin cablear, SMTP de
-  producción, saneo de datos E2E, edición de perfil profesional desde admin.
+- **Deuda técnica**: SMTP de producción, saneo de datos E2E, edición de
+  perfil profesional desde admin.
 
 El historial de desarrollo por épicas está en [ROADMAP_V2.md](ROADMAP_V2.md).
 El plan de mejoras que originó la versión 2.0 está en [MEJORAS.md](MEJORAS.md).

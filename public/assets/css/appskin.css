@@ -44,6 +44,10 @@
     /* Degradado de marca (sidebar, botones primarios, auth) */
     --brand-gradient: linear-gradient(160deg, #0D4E8F 0%, #0F4C81 45%, #082B4E 100%);
     --brand-gradient-btn: linear-gradient(135deg, #1673C6 0%, #0F5CA0 100%);
+
+    /* Contraste: gray-400 sobre blanco da 2.6:1 (WCAG pide 4.5).
+       El texto atenuado usa gray-500 (4.8:1) sin perder jerarquía. */
+    --text-muted: var(--gray-500);
 }
 
 body {
@@ -78,11 +82,11 @@ body {
 }
 
 .sidebar__nav-label {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.62);
 }
 
 .sidebar__nav-item {
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.85);
     border-radius: var(--radius-lg);
     margin: 2px 10px;
     transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -118,7 +122,7 @@ body {
     border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 .sidebar__footer .sidebar__nav-item {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.85);
 }
 .sidebar__footer .sidebar__nav-item:hover {
     background-color: rgba(255, 255, 255, 0.08);
@@ -134,6 +138,16 @@ body {
     -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border-color);
     box-shadow: 0 1px 12px rgba(13, 42, 76, 0.05);
+    /* Flex: los nodos de texto en blanco del template no generan
+       línea fantasma (la barra se desplazaba 21px y la hamburguesa
+       quedaba colgando fuera del header) */
+    display: flex;
+    align-items: stretch;
+    overflow: visible;
+}
+.app__header > .header {
+    flex: 1;
+    min-width: 0;
 }
 
 .header__toggle {
@@ -197,7 +211,7 @@ body {
 }
 
 .bottom-nav__item {
-    color: var(--gray-400);
+    color: var(--gray-500);
     border-radius: var(--radius-lg);
     transition: color var(--transition-fast);
 }

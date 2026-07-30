@@ -24,6 +24,9 @@ final class BusinessConstants
     public const ROL_PROFESIONAL = 2;
     public const ROL_COORDINADOR = 3;
     public const ROL_ADMIN       = 4;
+    public const ROL_SUPERADMIN  = 5;
+    public const ROL_AUDITOR     = 6;
+    public const ROL_CONTABILIDAD = 7;
 
     // ================================================================
     // ESTADOS DE SOLICITUD (tabla_estados)

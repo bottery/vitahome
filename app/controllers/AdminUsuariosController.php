@@ -113,11 +113,17 @@ class AdminUsuariosController extends Controller
         $especialidades = $db->query("SELECT id, nombre FROM especialidades ORDER BY nombre")->fetchAll(\PDO::FETCH_ASSOC);
         $modalidades    = $db->query("SELECT id, nombre FROM modalidades ORDER BY id")->fetchAll(\PDO::FETCH_ASSOC);
 
+        // El rol superadministrador solo puede otorgarlo otro superadministrador
+        $stmt = $db->prepare("SELECT COUNT(*) FROM usuario_roles WHERE usuario_id = :uid AND rol_id = 5");
+        $stmt->execute([':uid' => (int) Session::getUserId()]);
+        $esSuperadmin = (int)$stmt->fetchColumn() > 0;
+
         $this->view('admin/usuarios/crear', [
             'pageTitle'      => 'Crear Usuario — VitaHome',
             'title'          => 'Crear Usuario',
             'especialidades' => $especialidades,
             'modalidades'    => $modalidades,
+            'esSuperadmin'   => $esSuperadmin,
         ]);
     }
 

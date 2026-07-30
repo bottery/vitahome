@@ -1481,6 +1481,62 @@ $r = $fusionSrv->fusionar($dupPaciente, $PACIENTE_ID, $USUARIO_COORDINADOR, 'Sup
 check('un paciente eliminado no puede ser superviviente', !$r['success']);
 
 // ------------------------------------------------------------------
+// 21. Alta de usuarios internos — roles completos (v2.28)
+// ------------------------------------------------------------------
+echo "\n21. Alta de usuarios internos con roles completos\n";
+$adminUsuariosSrv = new \App\Services\AdminUsuariosService();
+$sufijo = time();
+
+// Rol contabilidad: creado por el admin (usuario 1)
+$r = null;
+try {
+    $r = $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 7, 'nombre' => 'Conta', 'apellido' => 'E2E',
+        'email' => "conta.e2e.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "CONTA-{$sufijo}",
+    ], $USUARIO_ADMIN, null);
+} catch (\Exception $e) { $r = null; }
+$contaId = (int)($r['usuario_id'] ?? 0);
+check('admin crea usuario de contabilidad (rol nuevo en el formulario)',
+    $contaId > 0
+    && (int)$pdo->query("SELECT COUNT(*) FROM usuario_roles WHERE usuario_id = $contaId AND rol_id = 7")->fetchColumn() === 1);
+
+// Rol auditor
+try {
+    $r = $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 6, 'nombre' => 'Auditor', 'apellido' => 'E2E',
+        'email' => "auditor.e2e.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "AUD-{$sufijo}",
+    ], $USUARIO_ADMIN, null);
+} catch (\Exception $e) { $r = null; }
+check('admin crea usuario auditor', (int)($r['usuario_id'] ?? 0) > 0);
+
+// Superadmin solo por superadmin: el coordinador (sin rol 5) es rechazado
+$rechazado = false;
+try {
+    $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 5, 'nombre' => 'Super', 'apellido' => 'Ilegal',
+        'email' => "super.ilegal.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "SUPILE-{$sufijo}",
+    ], $USUARIO_COORDINADOR, null);
+} catch (\Exception $e) { $rechazado = true; }
+check('crear superadmin sin ser superadmin → rechazado', $rechazado);
+
+// Rol paciente no se crea desde este módulo
+$rechazado = false;
+try {
+    $adminUsuariosSrv->crearUsuario([
+        'rol_id' => 1, 'nombre' => 'Pac', 'apellido' => 'Ilegal',
+        'email' => "pac.ilegal.{$sufijo}@vitahome.com",
+        'documento_tipo' => 'CC', 'documento_numero' => "PACILE-{$sufijo}",
+    ], $USUARIO_ADMIN, null);
+} catch (\Exception $e) { $rechazado = true; }
+check('rol paciente desde el módulo interno → rechazado (se registran solos)', $rechazado);
+
+// Limpieza: desactivar los usuarios de prueba de esta sección
+$pdo->exec("UPDATE usuarios SET activo = 0 WHERE email LIKE '%.e2e.{$sufijo}@vitahome.com'");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

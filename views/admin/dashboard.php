@@ -1,4 +1,3 @@
-<?php \Core\View::addScript('js/dashboard.js'); ?>
 <div class="dashboard-container">
     <h1 class="dashboard-title">Centro de Control Administrativo</h1>
     <p class="dashboard-subtitle">Bienvenido al Dashboard Ejecutivo, <?= htmlspecialchars(\Core\Session::getUserField('nombre') . ' ' . \Core\Session::getUserField('apellido')) ?>.</p>

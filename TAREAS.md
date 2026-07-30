@@ -1,7 +1,7 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.27)** — 37 fases del corpus implementadas,
-> 35 migraciones, E2E con **229 checks** en verde. Dominio Compliance
+> Estado al **30/07/2026 (v2.28)** — 37 fases del corpus implementadas,
+> 35 migraciones, E2E con **233 checks** en verde. Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
@@ -96,8 +96,9 @@
 
 ## 2. Camino a APP MÓVIL (visión del producto)
 
-- [ ] **PWA completa**: el `manifest.json` existe; falta service worker
-  (offline básico, instalable con splash) y auditoría Lighthouse.
+- [ ] **PWA completa**: el `manifest.json` real existe desde v2.28
+  (instalable, ícono SVG); falta service worker (offline básico, splash),
+  íconos PNG 192/512 maskable y auditoría Lighthouse.
 - [ ] **Notificaciones push** (Web Push para PWA; FCM cuando sea app) — la
   campana in-app y las preferencias N-2 ya son la base.
 - [ ] **Empaquetado**: TWA (Android) o Capacitor cuando el negocio lo pida —
@@ -109,10 +110,9 @@
 
 ## 3. Deuda técnica
 
-- [ ] **`public/js/` legada**: carpeta nunca cableada (`View::asset` resuelve
-  a `public/assets/`); los `View::addScript('js/...')` por vista siguen en
-  404 silencioso — migrar lo útil a `public/assets/js/` o retirar las
-  referencias (la app funciona con JS inline).
+- [x] ~~**`public/js/` legada**~~ — **hecho en v2.28**: carpeta eliminada
+  del repo y retirados los 6 `addScript()` que 404eaban en silencio (la
+  app funciona con JS inline + `assets/js/app.js`).
 - [ ] **SMTP de producción**: configurar `SMTP_*` reales (el driver nativo
   está listo; en local registra en `notificaciones_email` + `mail.log`).
 - [ ] **Datos E2E**: cada corrida del suite publica una versión nueva de

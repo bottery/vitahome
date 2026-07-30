@@ -414,22 +414,20 @@ $historial = $solicitud['historial_estados'] ?? [];
             </div>
             <div class="panel__body">
                 <?php if (!empty($historial)): ?>
-                    <ul class="steps" style="flex-direction: column; gap: var(--space-4);">
+                    <ul class="activity-feed">
                         <?php foreach ($historial as $index => $hito): ?>
-                            <?php 
-                                // El primer elemento es el más reciente en lógica descendente, pero asumimos orden cronológico (más viejo primero).
-                                // Simularemos "completed" para todos excepto el último (activo).
-                                $isLast = $index === count($historial) - 1;
-                                $stepClass = $isLast ? 'steps__item--active' : 'steps__item--completed';
-                            ?>
-                            <li class="steps__item <?= $stepClass ?>" style="display: flex; gap: var(--space-3); flex: none; align-items: flex-start;">
-                                <div class="steps__number"></div>
-                                <div class="steps__label text-left">
-                                    <div class="font-semibold text-sm"><?= \Core\View::e($hito['estado_nuevo'] ?? 'Cambio de Estado') ?></div>
-                                    <div class="text-xs text-muted mt-1">
-                                        <?= \Core\View::e($hito['fecha'] ?? '') ?> 
+                            <?php $isLast = $index === count($historial) - 1; ?>
+                            <li class="activity-feed__item">
+                                <span class="activity-feed__dot" aria-hidden="true"
+                                      <?= $isLast ? 'style="background: var(--color-secondary-light); color: var(--color-secondary-dark);"' : '' ?>>
+                                    <?= \Core\View::component('icon', ['name' => $isLast ? 'check-circle' : 'clock', 'size' => 16]) ?>
+                                </span>
+                                <div class="activity-feed__body">
+                                    <div class="activity-feed__title"><?= \Core\View::e($hito['estado_nuevo'] ?? 'Cambio de Estado') ?></div>
+                                    <div class="activity-feed__desc">
+                                        <?= \Core\View::e($hito['fecha'] ?? '') ?>
                                         <?php if (!empty($hito['motivo'])): ?>
-                                            - <?= \Core\View::e($hito['motivo']) ?>
+                                            — <?= \Core\View::e($hito['motivo']) ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>

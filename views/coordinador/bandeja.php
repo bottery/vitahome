@@ -31,11 +31,11 @@ if (!function_exists('getBadgeClass')) {
         <p class="text-muted mt-1">Gestión operativa: Validaciones de pago y asignaciones pendientes.</p>
     </div>
 
-    <!-- Filtros Básicos (UI placeholder por ahora) -->
-    <div class="mb-6 d-flex gap-2" style="overflow-x: auto; padding-bottom: 4px;">
-        <span class="badge badge--primary cursor-pointer">Todas</span>
-        <span class="badge badge--warning cursor-pointer">Pendientes de Pago</span>
-        <span class="badge badge--error cursor-pointer">Sin Asignar</span>
+    <!-- Filtros rápidos (client-side) -->
+    <div class="mb-6 d-flex gap-2" style="overflow-x: auto; padding-bottom: 4px;" role="group" aria-label="Filtrar solicitudes">
+        <button type="button" class="badge badge--primary cursor-pointer bandeja-filtro" data-filtro="todas" style="border:none;" aria-pressed="true">Todas</button>
+        <button type="button" class="badge badge--warning cursor-pointer bandeja-filtro" data-filtro="pago" style="border:none;" aria-pressed="false">Pendientes de Pago</button>
+        <button type="button" class="badge badge--error cursor-pointer bandeja-filtro" data-filtro="asignar" style="border:none;" aria-pressed="false">Sin Asignar</button>
     </div>
 
     <div class="panel__body">
@@ -54,8 +54,14 @@ if (!function_exists('getBadgeClass')) {
                         $id = $solicitud['id'] ?? 0;
                     ?>
                     
-                    <div class="card card--status card--status-<?= getBadgeClass($estadoNom) ?>">
-                        
+                    <?php
+                        $cardPagoPendiente = (int)($solicitud['pago_estado_id'] ?? 0) === 10;
+                        $cardSinAsignar = strtolower($estadoNom) === 'pendiente' && (int)($solicitud['pago_estado_id'] ?? 0) === 11;
+                    ?>
+                    <div class="card card--status card--status-<?= getBadgeClass($estadoNom) ?> bandeja-card"
+                         data-pago="<?= $cardPagoPendiente ? '1' : '0' ?>"
+                         data-asignar="<?= $cardSinAsignar ? '1' : '0' ?>">
+
                         <!-- Header -->
                         <div class="card__header">
                             <div>
@@ -217,6 +223,41 @@ if (!function_exists('getBadgeClass')) {
                     </div>
                 <?php endforeach; ?>
             </div>
+            <div class="empty-state py-8" id="bandeja-filtro-vacio" style="display:none;">
+                <div class="empty-state__icon"><span class="icon-chip icon-chip--neutral icon-chip--lg"><?= \Core\View::component('icon', ['name' => 'inbox', 'size' => 30]) ?></span></div>
+                <h3 class="empty-state__title">Nada con este filtro</h3>
+                <p class="empty-state__desc">No hay solicitudes que coincidan con el filtro seleccionado.</p>
+            </div>
         <?php endif; ?>
     </div>
 </div>
+
+<script>
+    // Filtros rápidos de la bandeja (solo visual, no recarga)
+    (function () {
+        var botones = document.querySelectorAll('.bandeja-filtro');
+        var cards = document.querySelectorAll('.bandeja-card');
+        var vacio = document.getElementById('bandeja-filtro-vacio');
+        if (!botones.length || !cards.length) return;
+
+        botones.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var filtro = btn.dataset.filtro;
+                botones.forEach(function (b) {
+                    var activo = b === btn;
+                    b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+                    b.style.opacity = activo ? '1' : '0.55';
+                });
+                var visibles = 0;
+                cards.forEach(function (card) {
+                    var mostrar = filtro === 'todas' ||
+                        (filtro === 'pago' && card.dataset.pago === '1') ||
+                        (filtro === 'asignar' && card.dataset.asignar === '1');
+                    card.style.display = mostrar ? '' : 'none';
+                    if (mostrar) visibles++;
+                });
+                if (vacio) vacio.style.display = visibles === 0 ? '' : 'none';
+            });
+        });
+    })();
+</script>
