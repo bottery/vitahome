@@ -100,6 +100,9 @@
 
 ## 2. Camino a APP MÓVIL (visión del producto)
 
+> 📲 Guía de instalación para usuarios:
+> [docs/GUIA_INSTALAR_APP.md](docs/GUIA_INSTALAR_APP.md)
+
 - [x] ~~**PWA completa**~~ — **hecho en v2.32**: service worker versionado
   (shell precacheado, páginas autenticadas jamás cacheadas, fallback
   offline), íconos PNG 192/512 + maskable, tarjeta "Instalar app".
