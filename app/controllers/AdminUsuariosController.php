@@ -71,14 +71,25 @@ class AdminUsuariosController extends Controller
 
             $actor = \Core\Session::getUser();
             $auth = new \App\Services\AuthorizationService();
+            $actorId = (int)$actor['id'];
+
+            // I-2: estado de la CUENTA + sesiones vigentes del usuario
+            $sesionSrv = new \App\Services\SesionService();
 
             $this->view('admin/usuarios/show', [
                 'pageTitle'       => 'Detalle de Usuario — VitaHome',
                 'usuario'         => $usuario,
                 'paciente_id'     => $pacienteId,
                 'estado_paciente' => $estadoPaciente,
-                'puede_suspender_paciente' => $auth->can((int)$actor['id'], 'patients.suspend'),
-                'puede_eliminar_paciente'  => $auth->can((int)$actor['id'], 'patients.delete'),
+                'puede_suspender_paciente' => $auth->can($actorId, 'patients.suspend'),
+                'puede_eliminar_paciente'  => $auth->can($actorId, 'patients.delete'),
+                'estado_cuenta'   => (new \App\Services\CuentaEstadoService())->estadoDe($id),
+                'sesiones_vivas'  => $sesionSrv->contarVigentes($id),
+                'puede_bloquear'  => $auth->can($actorId, 'users.block'),
+                'puede_desbloquear' => $auth->can($actorId, 'users.unlock'),
+                'puede_suspender_cuenta' => $auth->can($actorId, 'users.suspend'),
+                'puede_activar_cuenta'   => $auth->can($actorId, 'users.activate'),
+                'puede_revocar_sesiones' => $auth->can($actorId, 'sessions.revoke_any'),
             ]);
         } catch (Exception $e) {
             $this->redirectWith('admin/usuarios', 'error', $e->getMessage());
@@ -100,6 +111,37 @@ class AdminUsuariosController extends Controller
         );
         $this->flash($r['success'] ? 'success' : 'error', $r['message']);
         $this->redirect('admin/usuarios/ver?id=' . (int)($_POST['usuario_id'] ?? 0));
+    }
+
+    /**
+     * POST admin/usuarios/estado-cuenta — I-2 (01 §7): máquina de
+     * estados de la CUENTA (permiso por estado validado en servicio).
+     */
+    public function postEstadoCuenta(): void
+    {
+        $actorId = (int) Session::getUserId();
+        $usuarioId = (int)($_POST['usuario_id'] ?? 0);
+        $r = (new \App\Services\CuentaEstadoService())->cambiarEstado(
+            $usuarioId,
+            (string)($_POST['estado'] ?? ''),
+            (string)($_POST['motivo'] ?? ''),
+            $actorId
+        );
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('admin/usuarios/ver?id=' . $usuarioId);
+    }
+
+    /**
+     * POST admin/usuarios/revocar-sesiones — I-2: tumba todas las
+     * sesiones vivas del usuario (sessions.revoke_any en servicio).
+     */
+    public function postRevocarSesiones(): void
+    {
+        $actorId = (int) Session::getUserId();
+        $usuarioId = (int)($_POST['usuario_id'] ?? 0);
+        $r = (new \App\Services\SesionService())->revocarTodasDe($usuarioId, $actorId);
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('admin/usuarios/ver?id=' . $usuarioId);
     }
 
     /**

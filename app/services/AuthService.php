@@ -122,6 +122,8 @@ class AuthService
         if (!$user) {
             error_log("VitaHome Auth: Login fallido - Usuario inexistente ({$email})");
             $this->registerFailedAttempt($ip);
+            // I-2 (01 §9): el intento contra email inexistente también queda
+            (new AccesoService())->registrar('login', null, $email, false, $ip);
             return [
                 'success'   => false,
                 'message'   => 'Credenciales inválidas.',
@@ -132,6 +134,7 @@ class AuthService
         if (!$passwordValid) {
             error_log("VitaHome Auth: Login fallido - Contraseña incorrecta ({$email})");
             $this->registerFailedAttempt($ip);
+            $this->registrarFalloDeCuenta((int)$user['id'], $email, $ip);
             return [
                 'success'   => false,
                 'message'   => 'Credenciales inválidas.',
@@ -139,10 +142,24 @@ class AuthService
             ];
         }
 
-        // 5. Verificar que el usuario esté activo
+        // 5. I-2 (01 §5.1/§7): compuerta por ESTADO de la cuenta —
+        //    suspendido/bloqueado reciben mensaje específico sin entrar;
+        //    eliminado (y la columna espejo activo=0) responde genérico.
+        $estadoCuenta = (string)($user['estado'] ?? (((bool)$user['activo']) ? 'activo' : 'suspendido'));
+        $mensajeEstado = \App\Services\CuentaEstadoService::mensajeDeLogin($estadoCuenta);
+        if ($mensajeEstado !== null) {
+            error_log("VitaHome Auth: Login denegado - Cuenta {$estadoCuenta} ({$email})");
+            (new AccesoService())->registrar('login', (int)$user['id'], $email, false, $ip);
+            return [
+                'success'   => false,
+                'message'   => $mensajeEstado,
+                'dashboard' => null,
+            ];
+        }
         if (!(bool) $user['activo']) {
             error_log("VitaHome Auth: Login fallido - Usuario inactivo ({$email})");
             $this->registerFailedAttempt($ip);
+            $this->registrarFalloDeCuenta((int)$user['id'], $email, $ip);
             return [
                 'success'   => false,
                 'message'   => 'Credenciales inválidas.',
@@ -154,6 +171,7 @@ class AuthService
         if (!(bool) $user['email_verificado']) {
             error_log("VitaHome Auth: Login fallido - Email no verificado ({$email})");
             $this->registerFailedAttempt($ip);
+            $this->registrarFalloDeCuenta((int)$user['id'], $email, $ip);
             return [
                 'success'   => false,
                 'message'   => 'Credenciales inválidas.',
@@ -184,11 +202,40 @@ class AuthService
         // Iniciar sesión via SessionHelper (setUser + regenerate + fingerprint)
         $dashboardRoute = SessionHelper::login($user);
 
+        // I-2: registrar la sesión activa + historial + reglas de anomalía
+        // (dispositivo nuevo, sesiones simultáneas). Nada de esto puede
+        // tumbar un login válido — fail-open con log.
+        try {
+            $usuarioId = (int) $user['id'];
+            $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+            (new SesionService())->registrar($usuarioId, $ip, $userAgent);
+            $accesos = new AccesoService();
+            $accesos->registrar('login', $usuarioId, (string)$user['email'], true, $ip, $userAgent);
+            $accesos->evaluarLoginExitoso($usuarioId, $ip, $userAgent);
+        } catch (\Throwable $e) {
+            error_log('VitaHome Auth: registro de sesión I-2 falló: ' . $e->getMessage());
+        }
+
         return [
             'success'   => true,
             'message'   => 'Inicio de sesión exitoso.',
             'dashboard' => $dashboardRoute,
         ];
+    }
+
+    /**
+     * I-2: deja el fallo en el historial y evalúa las reglas de
+     * anomalía sobre la cuenta (aviso al usuario, bloqueo por fallos).
+     */
+    private function registrarFalloDeCuenta(int $usuarioId, string $email, string $ip): void
+    {
+        try {
+            $accesos = new AccesoService();
+            $accesos->registrar('login', $usuarioId, $email, false, $ip);
+            $accesos->evaluarFallo($usuarioId, $email, $ip);
+        } catch (\Throwable $e) {
+            error_log('VitaHome Auth: historial de accesos falló: ' . $e->getMessage());
+        }
     }
 
     // ================================================================
@@ -202,6 +249,18 @@ class AuthService
      */
     public function logout(): void
     {
+        // I-2: cerrar el registro de la sesión ANTES de destruirla
+        // (el fingerprint sale del session_id vigente)
+        try {
+            $usuarioId = \Core\Session::getUserId();
+            (new SesionService())->cerrarActual('logout');
+            if ($usuarioId) {
+                (new AccesoService())->registrar('logout', $usuarioId, null, true);
+            }
+        } catch (\Throwable $e) {
+            error_log('VitaHome Auth: cierre de sesión I-2 falló: ' . $e->getMessage());
+        }
+
         SessionHelper::logout();
     }
 

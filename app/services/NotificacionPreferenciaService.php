@@ -105,6 +105,7 @@ class NotificacionPreferenciaService
         'sla_incumplido'          => 'operativo',
         'pedido_farmacia'         => 'operativo',
         'compliance_alerta'       => 'seguridad',
+        'seguridad_alerta'        => 'seguridad',
     ];
 
     private PDO $db;

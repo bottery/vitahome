@@ -154,6 +154,16 @@ return [
     'get:auditoria/integridad'          => ['ComplianceController', 'integridad', 'GET', ['auth', 'can:compliance.view_integrity']],
     'post:auditoria/verificar'          => ['ComplianceController', 'postVerificar', 'POST', ['auth', 'can:compliance.run_checks', 'csrf']],
 
+    // Identidad I-2: accesos y seguridad (01 §9)
+    'get:auditoria/seguridad'           => ['ComplianceController', 'seguridad', 'GET', ['auth', 'can:access_log.view']],
+
+    // Identidad I-2: Mi Cuenta — sesiones y contraseña (01 §5)
+    'get:cuenta/sesiones'               => ['CuentaController', 'sesiones', 'GET', ['auth', 'can:sessions.view_own']],
+    'post:cuenta/sesiones/revocar'      => ['CuentaController', 'revocarSesion', 'POST', ['auth', 'can:sessions.revoke_own', 'csrf']],
+    'post:cuenta/sesiones/cerrar-otras' => ['CuentaController', 'cerrarOtras', 'POST', ['auth', 'can:sessions.revoke_own', 'csrf']],
+    'get:cuenta/password'               => ['CuentaController', 'showPassword', 'GET', ['auth']],
+    'post:cuenta/password'              => ['CuentaController', 'postPassword', 'POST', ['auth', 'csrf']],
+
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],
     'post:comunicaciones/enviar'        => ['NotificacionesController', 'enviarComunicacion', 'POST', ['auth', 'can:notifications.send_manual', 'csrf']],
@@ -328,6 +338,9 @@ return [
     'get:admin/usuarios/ver'         => ['AdminUsuariosController', 'ver', 'GET', ['auth', 'can:users.view']],
     'post:admin/usuarios/toggle'     => ['AdminUsuariosController', 'toggleStatus', 'POST', ['auth', 'can:users.suspend', 'csrf']],
     'post:admin/usuarios/reset'      => ['AdminUsuariosController', 'resetPassword', 'POST', ['auth', 'can:users.reset_password', 'csrf']],
+    // I-2: máquina de estados de la cuenta + revocación de sesiones
+    'post:admin/usuarios/estado-cuenta'    => ['AdminUsuariosController', 'postEstadoCuenta', 'POST', ['auth', 'can:users.view', 'csrf']],
+    'post:admin/usuarios/revocar-sesiones' => ['AdminUsuariosController', 'postRevocarSesiones', 'POST', ['auth', 'can:sessions.revoke_any', 'csrf']],
 
     // Slice 6.3 - Gestión de Solicitudes Operativas
     'get:admin/solicitudes'          => ['AdminSolicitudesController', 'index', 'GET', ['auth', 'admin']],

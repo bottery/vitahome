@@ -34,6 +34,7 @@ class NotificationService
         'servicio_cancelado'      => 'critica',
         'noshow_reportado'        => 'critica',
         'compliance_alerta'       => 'critica',
+        'seguridad_alerta'        => 'alta',
         'profesional_suspendido'  => 'critica',
         'sla_incumplido'          => 'critica',
         'recordatorio_cita'       => 'alta',

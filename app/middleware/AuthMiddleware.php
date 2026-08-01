@@ -62,7 +62,36 @@ class AuthMiddleware
             return false;
         }
 
+        // 4. I-2: la sesión debe seguir vigente en sesiones_activas —
+        //    una sesión revocada (remota o administrativamente) muere aquí.
+        if (!$this->isSessionStillValid()) {
+            Session::destroy();
+            $this->redirectToLogin('Esta sesión fue cerrada desde otro dispositivo o por seguridad.');
+            return false;
+        }
+
         return true;
+    }
+
+    /**
+     * Valida la sesión contra el registro I-2 (y refresca actividad).
+     * Fail-open ante errores de BD, como el resto del middleware.
+     */
+    private function isSessionStillValid(): bool
+    {
+        try {
+            $userId = Session::getUserId();
+            if ($userId === null) {
+                return false;
+            }
+            return (new \App\Services\SesionService())->sesionVigente(
+                (int)$userId,
+                $_SERVER['REMOTE_ADDR'] ?? null,
+                $_SERVER['HTTP_USER_AGENT'] ?? null
+            );
+        } catch (\Throwable) {
+            return true;
+        }
     }
 
     /**

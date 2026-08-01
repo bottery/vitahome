@@ -80,6 +80,11 @@ class PasswordResetService
 
             $cuerpo = $this->plantillaCorreo($nombre !== '' ? $nombre : 'Usuario', $enlace);
             $this->mailService->enviar($email, 'Recuperación de contraseña — VitaHome', $cuerpo, (int)$usuario['id']);
+
+            // I-2 (01 §9): rastro + alerta a admins si se repite
+            $accesos = new \App\Services\AccesoService();
+            $accesos->registrar('reset_solicitado', (int)$usuario['id'], $email, true, $ip);
+            $accesos->evaluarResetSolicitado((int)$usuario['id'], $email, $ip);
         } catch (Throwable $e) {
             error_log('PasswordResetService::solicitar error: ' . $e->getMessage());
         }
@@ -143,6 +148,20 @@ class PasswordResetService
             }
             error_log('PasswordResetService::restablecer error: ' . $e->getMessage());
             return ['success' => false, 'message' => 'Error interno. Intenta nuevamente.'];
+        }
+
+        // I-2 (01 §5.1): un cambio de contraseña INVALIDA todas las
+        // sesiones vivas del usuario + rastro + aviso
+        try {
+            $usuarioId = (int)$tokenRow['usuario_id'];
+            $db->prepare(
+                "UPDATE sesiones_activas SET cerrada_en = NOW(), motivo_cierre = 'invalidada_por_cambio_password'
+                 WHERE usuario_id = :uid AND cerrada_en IS NULL"
+            )->execute([':uid' => $usuarioId]);
+            (new \App\Services\AccesoService())->registrar('reset_completado', $usuarioId, null, true);
+            \Core\EventBus::dispatch('PasswordChanged', ['usuario_id' => $usuarioId, 'origen' => 'reset']);
+        } catch (Throwable $e) {
+            error_log('PasswordResetService: post-restablecer I-2 falló: ' . $e->getMessage());
         }
 
         return ['success' => true, 'message' => 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.'];

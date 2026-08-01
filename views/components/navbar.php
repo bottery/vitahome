@@ -222,6 +222,16 @@ $userEmail    = $userEmail ?? ($_user['email'] ?? '');
                     Notificaciones
                 </a>
 
+                <!-- Seguridad de la cuenta (I-2, todos los roles) -->
+                <a
+                    href="<?= \Core\View::url('cuenta/sesiones') ?>"
+                    class="dropdown__item"
+                    role="menuitem"
+                >
+                    <span aria-hidden="true"><?= \Core\View::component('icon', ['name' => 'shield', 'size' => 16]) ?></span>
+                    Seguridad y sesiones
+                </a>
+
                 <div class="dropdown__divider"></div>
 
                 <!-- Cerrar sesión -->

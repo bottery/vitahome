@@ -1614,6 +1614,113 @@ check('MCAI marca y prioriza a los profesionales que pueden atender el horario',
 $pdo->exec("UPDATE usuarios SET activo = 0 WHERE email = 'prof.coord.e2e.{$sufijo}@vitahome.com'");
 
 // ------------------------------------------------------------------
+// 23. I-2 — Estados de cuenta + sesiones activas + historial (01 §5/§7/§9)
+// ------------------------------------------------------------------
+echo "\n23. I-2: estados de cuenta, sesiones y accesos\n";
+// En CLI session_id() no es fijable tras emitir salida — huella inyectada
+\App\Services\SesionService::$fingerprintOverride = hash('sha256', 'e2e' . $sufijo);
+$cuentaSrv = new \App\Services\CuentaEstadoService();
+$sesionSrv = new \App\Services\SesionService();
+$authSrv = new \App\Services\AuthService();
+$ipPrueba = '10.99.0.' . random_int(2, 250);   // IP ficticia: no bloquea la real
+
+// Cuenta de laboratorio para el ciclo completo (con contraseña conocida)
+$rI2 = $adminUsuariosSrv->crearUsuario([
+    'rol_id' => 7, 'nombre' => 'Identidad', 'apellido' => 'I2',
+    'email' => "i2.e2e.{$sufijo}@vitahome.com",
+    'documento_tipo' => 'CC', 'documento_numero' => "I2-{$sufijo}",
+], $USUARIO_ADMIN, null);
+$i2Usuario = (int)$rI2['usuario_id'];
+$i2Password = (string)$rI2['password_temporal'];
+$i2Email = "i2.e2e.{$sufijo}@vitahome.com";
+
+// Login correcto: registra sesión, historial y último estado activo
+$r = $authSrv->login($i2Email, $i2Password, $ipPrueba);
+check('login correcto registra sesión activa + historial de acceso',
+    $r['success']
+    && $sesionSrv->contarVigentes($i2Usuario) === 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM historial_accesos WHERE usuario_id = $i2Usuario AND tipo = 'login' AND exito = 1")->fetchColumn() === 1);
+check('primer ingreso dispara la alerta de dispositivo nuevo',
+    (int)$pdo->query("SELECT COUNT(*) FROM eventos_seguridad WHERE usuario_id = $i2Usuario AND regla = 'dispositivo_nuevo'")->fetchColumn() === 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE usuario_id = $i2Usuario AND tipo = 'seguridad_alerta'")->fetchColumn() >= 1);
+
+// Login fallido: queda en el historial (también para emails inexistentes)
+$authSrv->login($i2Email, 'ContraseñaIncorrecta1!', $ipPrueba);
+$authSrv->login("fantasma.{$sufijo}@vitahome.com", 'Loquesea1!', $ipPrueba);
+check('los intentos fallidos quedan en el historial (incluso emails inexistentes)',
+    (int)$pdo->query("SELECT COUNT(*) FROM historial_accesos WHERE usuario_id = $i2Usuario AND tipo = 'login' AND exito = 0")->fetchColumn() === 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM historial_accesos WHERE usuario_id IS NULL AND email_intentado = 'fantasma.{$sufijo}@vitahome.com'")->fetchColumn() === 1);
+
+// Suspensión de la cuenta: mensaje específico y sesiones tumbadas
+$r = $cuentaSrv->cambiarEstado($i2Usuario, 'suspendido', 'Prueba E2E de suspensión de cuenta', $USUARIO_COORDINADOR);
+$rLogin = $authSrv->login($i2Email, $i2Password, $ipPrueba);
+check('cuenta suspendida: mensaje específico en login y sesiones cerradas',
+    $r['success'] && !$rLogin['success']
+    && str_contains($rLogin['message'], 'suspendida')
+    && $sesionSrv->contarVigentes($i2Usuario) === 0);
+
+// El coordinador NO puede bloquear (users.block es de admin)
+$r = $cuentaSrv->cambiarEstado($i2Usuario, 'bloqueado', 'Intento sin permiso', $USUARIO_COORDINADOR);
+check('bloquear exige users.block (coordinador rechazado)', !$r['success']);
+
+// Reactivar + bloquear por admin + desbloqueo con rastro
+$cuentaSrv->cambiarEstado($i2Usuario, 'activo', 'Reactivación E2E', $USUARIO_COORDINADOR);
+$r = $cuentaSrv->cambiarEstado($i2Usuario, 'bloqueado', 'Bloqueo administrativo E2E', $USUARIO_ADMIN);
+$rLogin = $authSrv->login($i2Email, $i2Password, $ipPrueba);
+check('cuenta bloqueada: mensaje específico y sin acceso',
+    $r['success'] && !$rLogin['success'] && str_contains($rLogin['message'], 'bloqueada'));
+$r = $cuentaSrv->cambiarEstado($i2Usuario, 'activo', 'Desbloqueo E2E verificado', $USUARIO_ADMIN);
+check('desbloqueo administrativo deja rastro en el historial',
+    $r['success']
+    && (int)$pdo->query("SELECT COUNT(*) FROM historial_accesos WHERE usuario_id = $i2Usuario AND tipo = 'desbloqueo'")->fetchColumn() === 1);
+
+// Bloqueo AUTOMÁTICO por fallos acumulados (regla §9)
+$pdo->exec("INSERT INTO historial_accesos (usuario_id, email_intentado, exito, tipo, ip)
+            SELECT $i2Usuario, '{$i2Email}', 0, 'login', '{$ipPrueba}' FROM (SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5
+            UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10
+            UNION SELECT 11 UNION SELECT 12 UNION SELECT 13 UNION SELECT 14 UNION SELECT 15) t");
+(new \App\Services\AccesoService())->evaluarFallo($i2Usuario, $i2Email, $ipPrueba);
+check('15 fallos en 24h bloquean la cuenta automáticamente + alerta a admins',
+    $cuentaSrv->estadoDe($i2Usuario) === 'bloqueado'
+    && (int)$pdo->query("SELECT COUNT(*) FROM eventos_seguridad WHERE usuario_id = $i2Usuario AND regla = 'bloqueo_por_fallos'")->fetchColumn() === 1);
+
+// Sesiones: revocación remota individual y "cerrar las demás"
+$cuentaSrv->cambiarEstado($i2Usuario, 'activo', 'Desbloqueo para pruebas de sesión', $USUARIO_ADMIN);
+$authSrv->login($i2Email, $i2Password, $ipPrueba);   // re-crea la sesión actual
+$pdo->exec("INSERT INTO sesiones_activas (usuario_id, session_fingerprint, ip, dispositivo, navegador, so)
+            VALUES ($i2Usuario, SHA2('otro-dispositivo-{$sufijo}', 256), '10.0.0.9', 'Móvil', 'Chrome', 'Android')");
+$otraSesion = (int)$pdo->lastInsertId();
+check('el usuario ve sus sesiones y cuenta las vigentes',
+    $sesionSrv->contarVigentes($i2Usuario) === 2 && count($sesionSrv->listar($i2Usuario)) >= 2);
+$r = $sesionSrv->revocarPropia($i2Usuario, $otraSesion);
+$fila = $pdo->query("SELECT cerrada_en, motivo_cierre FROM sesiones_activas WHERE id = $otraSesion")->fetch();
+check('revocación remota de una sesión propia (queda el motivo)',
+    $r['success'] && $fila['cerrada_en'] !== null && $fila['motivo_cierre'] === 'revocada_por_usuario');
+$r = $sesionSrv->revocarPropia($i2Usuario, $otraSesion);
+check('una sesión ya cerrada no se revoca dos veces', !$r['success']);
+
+// Revocación administrativa: exige el permiso EN el servicio
+$r = $sesionSrv->revocarTodasDe($i2Usuario, $USUARIO_PROFESIONAL);
+check('revocar sesiones de otros sin sessions.revoke_any → rechazado', !$r['success']);
+$r = $sesionSrv->revocarTodasDe($i2Usuario, $USUARIO_ADMIN);
+check('el admin revoca todas las sesiones del usuario',
+    $r['success'] && $sesionSrv->contarVigentes($i2Usuario) === 0);
+
+// Cron: sesiones inactivas expiran
+$pdo->exec("INSERT INTO sesiones_activas (usuario_id, session_fingerprint, ultima_actividad)
+            VALUES ($i2Usuario, SHA2('sesion-vieja-{$sufijo}', 256), DATE_SUB(NOW(), INTERVAL 5 HOUR))");
+$expiradas = $sesionSrv->expirarInactivas(120);
+check('el cron expira las sesiones sin actividad', $expiradas >= 1);
+
+// Estado eliminado es terminal
+$cuentaSrv->cambiarEstado($i2Usuario, 'eliminado', 'Cierre de la cuenta de prueba E2E', $USUARIO_ADMIN);
+$r = $cuentaSrv->cambiarEstado($i2Usuario, 'activo', 'Intento de resurrección', $USUARIO_ADMIN);
+check('una cuenta eliminada es terminal (no admite transiciones)', !$r['success']);
+
+// Limpieza: liberar rate limit de la IP ficticia
+$authSrv->cleanExpiredRateLimits();
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

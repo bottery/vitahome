@@ -128,6 +128,13 @@ runJob('farmacia.entregas', function () use ($flags) {
     return (new \App\Services\FarmaciaService())->cierreAutomaticoEntregas();
 });
 
+// Sesiones inactivas (I-2): higiene del listado "Mis sesiones" —
+// una sesión sin actividad más allá de la vida útil queda expirada
+runJob('sesiones.expiradas', function () {
+    $expiradas = (new \App\Services\SesionService())->expirarInactivas(120);
+    return ['expiradas' => $expiradas];
+});
+
 // Motor de retención (CO-2) — nunca toca artefactos clínicos ni de auditoría
 runJob('compliance.retencion', function () {
     if (complianceCorrioHoy('retencion')) {

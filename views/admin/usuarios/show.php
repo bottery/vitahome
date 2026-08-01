@@ -85,6 +85,59 @@ if (\Core\Session::hasFlash('success')): ?>
     </div>
 
     <?php
+    // I-2 (01 §7): estado de la CUENTA (máquina de estados de identidad)
+    $estado_cuenta = $estado_cuenta ?? null;
+    $sesiones_vivas = $sesiones_vivas ?? 0;
+    $puede_bloquear = $puede_bloquear ?? false;
+    $puede_desbloquear = $puede_desbloquear ?? false;
+    $puede_revocar_sesiones = $puede_revocar_sesiones ?? false;
+    $cuentaLabels = [
+        'activo' => 'Activa', 'suspendido' => 'Suspendida', 'bloqueado' => 'Bloqueada',
+        'eliminado' => 'Eliminada', 'pendiente' => 'Pendiente', 'verificacion_pendiente' => 'Verificación pendiente',
+    ];
+    ?>
+    <?php if ($estado_cuenta): ?>
+    <div class="drawer-card mt-2">
+        <h3 class="drawer-card-title">Cuenta y sesiones</h3>
+        <p class="drawer-help-text">
+            Estado de la cuenta (identidad): <strong><?= \Core\View::e($cuentaLabels[$estado_cuenta] ?? $estado_cuenta) ?></strong>
+            · Sesiones activas: <strong><?= (int)$sesiones_vivas ?></strong>.
+            Bloquear expulsa al usuario de inmediato; el desbloqueo queda registrado.
+        </p>
+        <div class="action-buttons">
+            <?php if ($estado_cuenta === 'activo' && $puede_bloquear): ?>
+                <form action="?route=admin/usuarios/estado-cuenta" method="POST"
+                      onsubmit="var m = prompt('Motivo del bloqueo de la cuenta:'); if (m === null || m.trim().length < 5) { alert('El motivo es obligatorio (mínimo 5 caracteres).'); return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                    <?= \Core\Csrf::tokenField() ?>
+                    <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                    <input type="hidden" name="estado" value="bloqueado">
+                    <input type="hidden" name="motivo" value="">
+                    <button type="submit" class="btn-action btn-danger">Bloquear cuenta</button>
+                </form>
+            <?php elseif ($estado_cuenta === 'bloqueado' && $puede_desbloquear): ?>
+                <form action="?route=admin/usuarios/estado-cuenta" method="POST"
+                      onsubmit="var m = prompt('Motivo del desbloqueo:'); if (m === null || m.trim().length < 5) { alert('El motivo es obligatorio (mínimo 5 caracteres).'); return false; } this.querySelector('input[name=motivo]').value = m.trim(); return true;">
+                    <?= \Core\Csrf::tokenField() ?>
+                    <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                    <input type="hidden" name="estado" value="activo">
+                    <input type="hidden" name="motivo" value="">
+                    <button type="submit" class="btn-action btn-success">Desbloquear cuenta</button>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($sesiones_vivas > 0 && $puede_revocar_sesiones): ?>
+                <form action="?route=admin/usuarios/revocar-sesiones" method="POST"
+                      onsubmit="return confirm('¿Cerrar TODAS las sesiones activas de este usuario? Tendrá que iniciar sesión de nuevo.');">
+                    <?= \Core\Csrf::tokenField() ?>
+                    <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+                    <button type="submit" class="btn-action btn-warning">Cerrar sus sesiones (<?= (int)$sesiones_vivas ?>)</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php
     // P-3 (02 §6): estado ADMINISTRATIVO del paciente — independiente de la cuenta
     $estado_paciente = $estado_paciente ?? null;
     $paciente_id = $paciente_id ?? null;

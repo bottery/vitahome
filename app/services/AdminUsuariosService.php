@@ -175,11 +175,20 @@ class AdminUsuariosService
         $this->db->beginTransaction();
 
         try {
-            $sql = "UPDATE usuarios SET activo = :activo, fecha_actualizacion = NOW() WHERE id = :id";
+            // I-2: la columna espejo y la máquina de estados van juntas
+            // (activar/desactivar operativo = activo/suspendido de la cuenta)
+            $sql = "UPDATE usuarios SET activo = :activo,
+                        estado = IF(:activo2 = 1, 'activo', 'suspendido'),
+                        fecha_actualizacion = NOW()
+                    WHERE id = :id AND estado NOT IN ('bloqueado', 'eliminado')";
             $stmt = $this->db->prepare($sql);
             $stmt->bindValue(':activo', $nuevoEstado, PDO::PARAM_INT);
+            $stmt->bindValue(':activo2', $nuevoEstado, PDO::PARAM_INT);
             $stmt->bindValue(':id', $usuarioId, PDO::PARAM_INT);
             $stmt->execute();
+            if ($stmt->rowCount() === 0) {
+                throw new RuntimeException("La cuenta está bloqueada o eliminada: gestiónala desde 'Cuenta y sesiones'.", 409);
+            }
 
             // Auditoría (DA-03)
             $this->auditoria->log(

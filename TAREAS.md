@@ -1,7 +1,7 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.29)** — 37 fases del corpus implementadas,
-> 36 migraciones, E2E con **240 checks** en verde. Dominio Compliance
+> Estado al **30/07/2026 (v2.30)** — 38 fases del corpus implementadas,
+> 37 migraciones, E2E con **255 checks** en verde. Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
@@ -16,11 +16,12 @@
 ## 1. Fases del corpus por implementar
 
 ### Dominio 01 — Identidad
-- [ ] **I-2 · Estados de cuenta + sesiones**: máquina de estados de la cuenta
-  (activa/suspendida/bloqueada) con motivo, `sesiones_activas` visibles y
-  revocables por el usuario, `historial_accesos`.
+- [x] ~~**I-2 · Estados de cuenta + sesiones**~~ — **hecho en v2.30**:
+  máquina de estados con motivo, "Mis Sesiones" revocables, historial de
+  accesos y 5 reglas de anomalía activas (bloqueo automático incluido).
 - [ ] **I-3 · Perfil + tokens**: `tokens_identidad` (verificación de email
-  real, recuperación unificada), foto de perfil para todos los roles.
+  real — pendiente explícito de I-2 —, recuperación unificada), foto de
+  perfil para todos los roles.
 - [ ] **I-4 / I-5**: MFA opcional, políticas de contraseña versionadas,
   auditoría de identidad avanzada (ver [01-identidad.md](docs/dominios/01-identidad.md)).
 
@@ -129,8 +130,9 @@
 
 1. ~~**CO-3**~~ ✅ hecho (v2.26) — Compliance completo.
 2. ~~**P-4**~~ ✅ hecho (v2.27) — fusión de duplicados operando.
-3. **I-2** — estados de cuenta + sesiones (seguridad de la app).
-4. **Camino PWA/push** — cuando el negocio confirme el lanzamiento móvil.
+3. ~~**I-2**~~ ✅ hecho (v2.30) — cuenta y sesiones aseguradas.
+4. **Camino PWA/push** — cuando el negocio confirme el lanzamiento móvil
+   (o **I-3/P-5** si se prefiere cerrar identidad y perfil primero).
 5. **Analytics + Centro de incidentes** — visibilidad operativa.
 6. **IA-0/IA-1** — cuando haya presupuesto de proveedor de IA.
 

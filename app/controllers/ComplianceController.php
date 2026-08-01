@@ -151,6 +151,21 @@ class ComplianceController extends Controller
         ]);
     }
 
+    /**
+     * GET auditoria/seguridad — I-2 (01 §9): historial de accesos y
+     * eventos de seguridad (admin y auditor, solo lectura).
+     */
+    public function seguridad(): void
+    {
+        $visor = (new \App\Services\AccesoService())->visor();
+
+        $this->view('compliance/seguridad', [
+            'title'   => 'Accesos y seguridad',
+            'accesos' => $visor['accesos'],
+            'eventos' => $visor['eventos'],
+        ]);
+    }
+
     // ================================================================
     // CO-3: Registro de riesgos
     // ================================================================

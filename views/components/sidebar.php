@@ -145,6 +145,7 @@ $navByRole = [
             'items' => [
                 ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
                 ['icon' => 'search', 'label' => 'Auditoría',           'route' => 'auditoria'],
+                ['icon' => 'key',    'label' => 'Accesos y seguridad', 'route' => 'auditoria/seguridad'],
                 ['icon' => 'shield', 'label' => 'Integridad',          'route' => 'auditoria/integridad'],
                 ['icon' => 'lock',   'label' => 'Retención',           'route' => 'auditoria/retencion'],
                 ['icon' => 'alert-triangle', 'label' => 'Riesgos',      'route' => 'auditoria/riesgos'],
@@ -161,6 +162,7 @@ $navByRole = [
             'title' => 'Compliance',
             'items' => [
                 ['icon' => 'search', 'label' => 'Auditoría',          'route' => 'auditoria'],
+                ['icon' => 'key',    'label' => 'Accesos y seguridad', 'route' => 'auditoria/seguridad'],
                 ['icon' => 'eye',    'label' => 'Lecturas clínicas',  'route' => 'auditoria/accesos'],
                 ['icon' => 'shield', 'label' => 'Consentimientos',    'route' => 'auditoria/consentimientos'],
                 ['icon' => 'shield', 'label' => 'Integridad',         'route' => 'auditoria/integridad'],

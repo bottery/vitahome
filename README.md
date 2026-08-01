@@ -4,8 +4,8 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.29 (30/07/2026):** 37 fases del corpus de arquitectura
-implementadas · 36 migraciones · 7 roles operativos · E2E con **240 checks**
+**Estado actual — v2.30 (30/07/2026):** 38 fases del corpus de arquitectura
+implementadas · 37 migraciones · 7 roles operativos · E2E con **255 checks**
 en verde · UI con estética de app móvil · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
@@ -156,6 +156,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/034_compliance_co3.sql
    mysql -u root vitahome_db < database/migrations/035_paciente_p4.sql
    mysql -u root vitahome_db < database/migrations/036_coordinador_crea_profesionales.sql
+   mysql -u root vitahome_db < database/migrations/037_identidad_i2.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -952,6 +953,39 @@ por fase.
   horario" / "Sin agenda en el horario" (la propuesta D2 ya filtraba por
   agenda — sus candidatos siempre pueden atender). E2E ampliado a
   **240 checks** (sección 22).
+
+### 🔐 v2.30 — Fase I-2: estados de cuenta + sesiones revocables + historial de accesos
+- **Máquina de estados de la CUENTA** (migración 037, 01 §7):
+  `usuarios.estado` (activo · suspendido · bloqueado · eliminado — con
+  motivo, actor y fecha; la columna `activo` queda como espejo legada).
+  Permiso POR estado validado en el servicio (`users.suspend/activate`
+  coordinador+admin; `users.block/unlock/delete` admin); nadie se
+  suspende/bloquea a sí mismo; eliminado es terminal. En el login,
+  suspendido y bloqueado reciben **mensajes específicos** sin entrar;
+  toda salida de "activo" **tumba las sesiones vivas al instante**.
+- **Sesiones activas visibles y revocables** (01 §5.2): una fila por
+  sesión PHP (huella SHA-256, jamás el ID en claro) con dispositivo,
+  navegador y SO parseados localmente. Pantalla **"Mis Sesiones"**
+  (todos los roles, menú de usuario → Seguridad y sesiones): cerrar un
+  dispositivo remoto, "cerrar todas las demás", y la actividad reciente
+  de la cuenta. El AuthMiddleware verifica la vigencia en cada request —
+  una sesión revocada muere en la siguiente acción (verificado en
+  navegador). El admin puede revocar todas las sesiones de un usuario
+  desde su ficha (permiso crítico `sessions.revoke_any`).
+- **Historial de accesos + reglas de anomalía** (01 §9): todo login
+  (exitoso, fallido e incluso contra emails inexistentes), logout, reset
+  y cambio de contraseña queda en `historial_accesos`. Reglas activas:
+  **dispositivo nuevo** (notifica al usuario), **intentos fallidos**
+  (aviso por ventana), **bloqueo automático** de la cuenta a los 15
+  fallos en 24h (alerta a administradores), **sesiones simultáneas**
+  sobre umbral y **resets repetidos**. Cada disparo queda en
+  `eventos_seguridad`, visible en **Auditoría → Accesos y seguridad**
+  (admin y auditor, `access_log.view`).
+- **Cambiar contraseña desde el perfil** (todas las cuentas): exige la
+  actual e **invalida todas las demás sesiones** (01 §5.1); el reset por
+  correo también invalida todo. Cron `sesiones.expiradas` como higiene.
+  La verificación de email real se difiere a I-3 (`tokens_identidad`).
+  E2E ampliado a **255 checks** (sección 23).
 
 ---
 
