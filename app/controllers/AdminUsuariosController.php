@@ -114,6 +114,47 @@ class AdminUsuariosController extends Controller
     }
 
     /**
+     * GET admin/pacientes/exportar?id= — P-5: export administrativo
+     * (patients.export crítico, validado en el servicio, auditado).
+     */
+    public function exportarPaciente(): void
+    {
+        $actorId = (int) Session::getUserId();
+        $pacienteId = (int) $this->get('id', 0);
+        $r = (new \App\Services\ExportPacienteService())->exportarComoAdmin($pacienteId, $actorId);
+        if (!$r['success']) {
+            $this->redirectWith('admin/usuarios', 'error', $r['message']);
+            return;
+        }
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vitahome-paciente-' . $pacienteId . '-' . date('Ymd') . '.json"');
+        echo json_encode($r['data'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        exit;
+    }
+
+    /**
+     * POST admin/pacientes/observaciones — P-5: notas operativas
+     * internas (patients.edit_admin_notes, jamás contenido clínico).
+     */
+    public function postObservaciones(): void
+    {
+        $actorId = (int) Session::getUserId();
+        $pacienteId = (int)($_POST['paciente_id'] ?? 0);
+        if (!(new \App\Services\AuthorizationService())->can($actorId, 'patients.edit_admin_notes')) {
+            $this->redirectWith('admin/usuarios', 'error', 'Editar observaciones exige patients.edit_admin_notes.');
+            return;
+        }
+        $texto = trim((string)($_POST['observaciones'] ?? ''));
+        \Core\Database::getInstance()
+            ->prepare("UPDATE pacientes SET observaciones_administrativas = :obs WHERE id = :id")
+            ->execute([':obs' => $texto !== '' ? mb_substr($texto, 0, 2000) : null, ':id' => $pacienteId]);
+        (new \App\Models\Auditoria())->log($actorId, 'editar_observaciones_admin', 'pacientes', $pacienteId,
+            null, ['longitud' => mb_strlen($texto)], $_SERVER['REMOTE_ADDR'] ?? null, null);
+        $this->flash('success', 'Observaciones administrativas guardadas.');
+        $this->redirect('admin/usuarios/ver?id=' . (int)($_POST['usuario_id'] ?? 0));
+    }
+
+    /**
      * POST admin/usuarios/estado-cuenta — I-2 (01 §7): máquina de
      * estados de la CUENTA (permiso por estado validado en servicio).
      */

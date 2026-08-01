@@ -78,6 +78,25 @@ class PerfilController extends Controller
     }
 
     /**
+     * GET paciente/perfil/exportar — P-5: habeas data. Descarga JSON
+     * de los datos propios; queda auditado con alcance.
+     */
+    public function exportar(): void
+    {
+        $usuario = Session::getUser();
+        $r = (new \App\Services\ExportPacienteService())->exportarPropio((int)$usuario['id']);
+        if (!$r['success']) {
+            $this->flash('error', $r['message']);
+            $this->redirect('paciente/perfil');
+            return;
+        }
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vitahome-mis-datos-' . date('Ymd') . '.json"');
+        echo json_encode($r['data'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        exit;
+    }
+
+    /**
      * POST paciente/beneficiarios/crear
      */
     public function postBeneficiarioCrear(): void

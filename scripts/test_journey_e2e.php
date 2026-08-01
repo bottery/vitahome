@@ -1920,6 +1920,55 @@ foreach ($pdo->query("SELECT id, estado FROM incidentes WHERE estado NOT IN ('ce
 }
 
 // ------------------------------------------------------------------
+// 27. P-5 — Perfil ampliado + export auditado (02 §4/§8)
+// ------------------------------------------------------------------
+echo "\n27. P-5: perfil ampliado y export auditado\n";
+$exportSrv = new \App\Services\ExportPacienteService();
+
+// UUID público: backfill completo y único
+check('todos los pacientes tienen uuid_publico único',
+    (int)$pdo->query("SELECT COUNT(*) FROM pacientes WHERE uuid_publico IS NULL")->fetchColumn() === 0
+    && (int)$pdo->query("SELECT COUNT(*) - COUNT(DISTINCT uuid_publico) FROM pacientes")->fetchColumn() === 0);
+
+// Perfil ampliado editable por el propio paciente
+$perfilSrv = new \App\Services\PerfilPacienteService();
+$r = $perfilSrv->actualizarDatos($USUARIO_PACIENTE, [
+    'telefono' => '3001112233', 'genero' => 'F', 'fecha_nacimiento' => '1990-05-10',
+    'estado_civil' => 'union_libre', 'nacionalidad' => 'Colombiana', 'sexo_biologico' => 'femenino',
+]);
+$fila = $pdo->query("SELECT estado_civil, nacionalidad, sexo_biologico FROM pacientes WHERE id = $PACIENTE_ID")->fetch();
+check('el paciente actualiza su perfil ampliado (estado civil, nacionalidad, sexo biológico)',
+    $r['success'] && $fila['estado_civil'] === 'union_libre' && $fila['sexo_biologico'] === 'femenino');
+$r = $perfilSrv->actualizarDatos($USUARIO_PACIENTE, ['estado_civil' => 'complicado']);
+check('un estado civil inválido es rechazado', !$r['success']);
+
+// Export habeas data del propio paciente
+$auditAntes = (int)$pdo->query("SELECT COUNT(*) FROM auditoria WHERE accion = 'exportar_paciente'")->fetchColumn();
+$r = $exportSrv->exportarPropio($USUARIO_PACIENTE);
+check('el paciente exporta sus propios datos (habeas data) con todas las secciones',
+    $r['success']
+    && isset($r['data']['identidad']['uuid_publico'], $r['data']['direcciones'], $r['data']['servicios'],
+             $r['data']['familiares_autorizados'], $r['data']['aseguramiento'], $r['data']['consentimientos_generales'])
+    && $r['data']['alcance'] === 'propio');
+check('la historia clínica NO viaja en el export (solo el resumen de conteos)',
+    !isset($r['data']['evoluciones'])
+    && isset($r['data']['resumen_clinico']['evoluciones'])
+    && $r['data']['resumen_clinico']['evoluciones'] > 0);
+check('el export queda auditado con alcance',
+    (int)$pdo->query("SELECT COUNT(*) FROM auditoria WHERE accion = 'exportar_paciente'")->fetchColumn() === $auditAntes + 1);
+
+// Export administrativo: exige patients.export (crítico)
+$r = $exportSrv->exportarComoAdmin($PACIENTE_ID, $USUARIO_COORDINADOR);
+check('el coordinador NO exporta pacientes (patients.export es de admin)', !$r['success']);
+$r = $exportSrv->exportarComoAdmin($PACIENTE_ID, $USUARIO_ADMIN);
+check('el admin exporta el expediente administrativo (alcance administrativo)',
+    $r['success'] && $r['data']['alcance'] === 'administrativo');
+
+// El profesional no exporta datos ajenos ni propios de paciente
+$r = $exportSrv->exportarPropio($USUARIO_PROFESIONAL);
+check('un profesional no tiene export de paciente propio', !$r['success']);
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

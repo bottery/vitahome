@@ -4,12 +4,18 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.33 (30/07/2026):** 41 fases del corpus de arquitectura
-implementadas · 39 migraciones · 7 roles operativos · E2E con **283 checks**
-en verde · **PWA instalable** (service worker + offline) · **dominio Compliance completo** ·
-dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
+**Estado actual — v2.34 (01/08/2026):** 42 fases del corpus de arquitectura
+implementadas · 40 migraciones · 7 roles operativos · E2E con **292 checks**
+en verde · **PWA instalable** (service worker + offline) · dominios
+**Compliance y Paciente COMPLETOS** · Identidad I-1…I-3 · Analytics +
+Centro de incidentes operando. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
 lanzamiento por etapas: primero lo médico. Backlog en [TAREAS.md](TAREAS.md).
+
+> 💻 **¿Vas a montar el proyecto en otro computador?** Sigue
+> [docs/GUIA_MIGRACION_EQUIPO.md](docs/GUIA_MIGRACION_EQUIPO.md) — incluye
+> el dump completo de la BD (`database/vitahome_dump.sql`) con datos y
+> usuarios de prueba listos.
 
 ---
 
@@ -159,7 +165,12 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/037_identidad_i2.sql
    mysql -u root vitahome_db < database/migrations/038_identidad_i3.sql
    mysql -u root vitahome_db < database/migrations/039_analytics_incidentes.sql
+   mysql -u root vitahome_db < database/migrations/040_paciente_p5.sql
    ```
+
+   > 🚀 **Atajo**: en lugar del schema + 40 migraciones, restaura
+   > `database/vitahome_dump.sql` (todo aplicado + datos de prueba) —
+   > ver [docs/GUIA_MIGRACION_EQUIPO.md](docs/GUIA_MIGRACION_EQUIPO.md).
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
    > `--default-character-set=utf8mb4` al cargar archivos SQL: sin ese flag
@@ -1056,6 +1067,26 @@ por fase.
   dedupe** — un solo incidente vivo por tipo y entidad; los detonantes
   repetidos se anotan en su bitácora. E2E ampliado a **283 checks**
   (sección 26).
+
+### 🧾 v2.34 — Fase P-5: perfil ampliado + export auditado (dominio Paciente COMPLETO)
+- **Perfil ampliado** (migración 040): `uuid_publico` (identificador para
+  contratos nuevos — un trigger lo asigna a todo paciente nuevo), estado
+  civil, nacionalidad y **sexo biológico separado de la identidad de
+  género**; autogestión en Mi Perfil. `observaciones_administrativas`
+  internas (roles 3/4, jamás contenido clínico) editables en la ficha
+  admin del usuario, auditadas.
+- **Export auditado** (02 §8): el paciente descarga **sus propios datos**
+  en JSON (habeas data — identidad, direcciones, contactos, familiares,
+  aseguramiento, servicios, consentimientos) con `patients.export_own`;
+  el admin exporta el expediente administrativo de cualquier paciente con
+  `patients.export` (**crítico**). Ambos quedan auditados con alcance.
+  **La historia clínica no viaja en el export**: solo el resumen de
+  conteos — el contenido se consulta en pantalla con acceso registrado.
+- Con P-5, el **dominio Paciente queda COMPLETO** (P-1…P-5). E2E ampliado
+  a **292 checks** (sección 27). Se agrega
+  `database/vitahome_dump.sql` (dump completo con datos de desarrollo) y
+  [docs/GUIA_MIGRACION_EQUIPO.md](docs/GUIA_MIGRACION_EQUIPO.md) para
+  montar el proyecto en otro computador.
 
 ---
 

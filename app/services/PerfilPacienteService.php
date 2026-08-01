@@ -47,6 +47,7 @@ class PerfilPacienteService
             "SELECT u.id AS usuario_id, u.email, u.nombre, u.apellido, u.telefono,
                     u.documento_tipo, u.documento_numero,
                     p.id AS paciente_id, p.fecha_nacimiento, p.genero, p.tipo_sangre,
+                    p.uuid_publico, p.estado_civil, p.nacionalidad, p.sexo_biologico,
                     p.alergias, p.condiciones_preexistentes,
                     p.contacto_emergencia_nombre, p.contacto_emergencia_telefono
              FROM usuarios u
@@ -127,10 +128,24 @@ class PerfilPacienteService
             $stmtU = $this->db->prepare("UPDATE usuarios SET telefono = :tel WHERE id = :uid");
             $stmtU->execute([':tel' => $telefono !== '' ? $telefono : null, ':uid' => $usuarioId]);
 
+            // P-5: perfil ampliado — estado civil, nacionalidad y sexo
+            // biológico (separado de la identidad de género)
+            $estadoCivil = (string)($data['estado_civil'] ?? '');
+            if (!in_array($estadoCivil, ['', 'soltero', 'casado', 'union_libre', 'separado', 'divorciado', 'viudo'], true)) {
+                throw new \RuntimeException('Estado civil inválido.');
+            }
+            $sexoBiologico = (string)($data['sexo_biologico'] ?? '');
+            if (!in_array($sexoBiologico, ['', 'masculino', 'femenino', 'intersexual', 'no_informado'], true)) {
+                throw new \RuntimeException('Sexo biológico inválido.');
+            }
+
             $stmtP = $this->db->prepare(
                 "UPDATE pacientes SET
                     fecha_nacimiento = :fnac,
                     genero = :genero,
+                    estado_civil = :ecivil,
+                    nacionalidad = :nac,
+                    sexo_biologico = :sexo,
                     tipo_sangre = :sangre,
                     alergias = :alergias,
                     condiciones_preexistentes = :condiciones,
@@ -141,6 +156,9 @@ class PerfilPacienteService
             $stmtP->execute([
                 ':fnac'        => $fechaNacimiento !== '' ? $fechaNacimiento : null,
                 ':genero'      => $genero !== '' ? $genero : null,
+                ':ecivil'      => $estadoCivil !== '' ? $estadoCivil : null,
+                ':nac'         => trim((string)($data['nacionalidad'] ?? '')) ?: null,
+                ':sexo'        => $sexoBiologico !== '' ? $sexoBiologico : null,
                 ':sangre'      => trim((string)($data['tipo_sangre'] ?? '')) ?: null,
                 ':alergias'    => trim((string)($data['alergias'] ?? '')) ?: null,
                 ':condiciones' => trim((string)($data['condiciones_preexistentes'] ?? '')) ?: null,

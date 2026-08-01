@@ -1,8 +1,8 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.33)** — 41 fases del corpus implementadas,
-> 39 migraciones, E2E con **283 checks** en verde, PWA instalable.
-> Dominio Compliance
+> Estado al **01/08/2026 (v2.34)** — 42 fases del corpus implementadas,
+> 40 migraciones, E2E con **292 checks** en verde, PWA instalable.
+> Dominios Paciente e Identidad (I-1..I-3) cerrados. Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
@@ -32,9 +32,10 @@
 - [x] ~~**P-4 · Familiares autorizados + fusión de duplicados**~~ — **hecho
   en v2.27**: autorizaciones combinables/revocables + fusión transaccional
   con clínico intacto (verificado por el verificador de integridad).
-- [ ] **P-5 · Perfil ampliado + export**: `uuid_publico`, estado civil,
-  nacionalidad, separación sexo/género, `observaciones_administrativas`,
-  fotografía, exportación auditada (`patients.export`).
+- [x] ~~**P-5 · Perfil ampliado + export**~~ — **hecho en v2.34**:
+  uuid_publico con trigger, estado civil/nacionalidad/sexo biológico,
+  observaciones administrativas, export habeas data + export admin
+  crítico auditados. **Dominio Paciente COMPLETO (P-1…P-5).**
 
 ### Dominio 03 — Profesional
 - [ ] **PR-4 / PR-5**: fases restantes del ciclo del profesional
@@ -145,9 +146,12 @@
 4. ~~**I-3**~~ ✅ hecho (v2.31) — verificación de email + tokens.
 5. ~~**PWA**~~ ✅ hecho (v2.32) — instalable con service worker.
 6. ~~**Analytics + Centro de incidentes**~~ ✅ hecho (v2.33).
-7. **P-5** — perfil ampliado + export auditado (cierra dominio Paciente).
+7. ~~**P-5**~~ ✅ hecho (v2.34) — dominio Paciente completo.
 8. **Pasarela de pagos** o **Web Push** — según prioridad del negocio.
 9. **IA-0/IA-1** — cuando haya presupuesto de proveedor de IA.
+
+> 💻 Traslado de equipo: [docs/GUIA_MIGRACION_EQUIPO.md](docs/GUIA_MIGRACION_EQUIPO.md)
+> (dump completo en `database/vitahome_dump.sql`).
 
 ---
 

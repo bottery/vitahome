@@ -209,6 +209,7 @@ return [
 
     'get:paciente/perfil'                  => ['PerfilController', 'index', 'GET', ['auth', 'paciente']],
     'post:paciente/perfil/actualizar'      => ['PerfilController', 'postActualizar', 'POST', ['auth', 'paciente', 'csrf']],
+    'get:paciente/perfil/exportar'         => ['PerfilController', 'exportar', 'GET', ['auth', 'can:patients.export_own']],
 
     // Aseguramiento declarativo P-2 (02 §4): declarar no implica cobertura
     'post:paciente/perfil/aseguramiento'         => ['PerfilController', 'postAseguramientoDeclarar', 'POST', ['auth', 'can:insurances.manage_own', 'csrf']],
@@ -355,6 +356,9 @@ return [
     // I-2: máquina de estados de la cuenta + revocación de sesiones
     'post:admin/usuarios/estado-cuenta'    => ['AdminUsuariosController', 'postEstadoCuenta', 'POST', ['auth', 'can:users.view', 'csrf']],
     'post:admin/usuarios/revocar-sesiones' => ['AdminUsuariosController', 'postRevocarSesiones', 'POST', ['auth', 'can:sessions.revoke_any', 'csrf']],
+    // P-5: export administrativo + observaciones internas
+    'get:admin/pacientes/exportar'         => ['AdminUsuariosController', 'exportarPaciente', 'GET', ['auth', 'can:patients.export']],
+    'post:admin/pacientes/observaciones'   => ['AdminUsuariosController', 'postObservaciones', 'POST', ['auth', 'can:patients.edit_admin_notes', 'csrf']],
 
     // Slice 6.3 - Gestión de Solicitudes Operativas
     'get:admin/solicitudes'          => ['AdminSolicitudesController', 'index', 'GET', ['auth', 'admin']],

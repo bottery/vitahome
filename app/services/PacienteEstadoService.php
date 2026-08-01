@@ -42,6 +42,7 @@ class PacienteEstadoService
     {
         $stmt = $this->db->prepare(
             "SELECT p.id, p.estado, p.estado_motivo, p.estado_cambiado_en,
+                    p.observaciones_administrativas,
                     CONCAT(u.nombre, ' ', u.apellido) AS cambiado_por
              FROM pacientes p
              LEFT JOIN usuarios u ON p.estado_cambiado_por = u.id

@@ -26,9 +26,17 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
 ?>
 
 <div class="panel">
-    <div class="panel__header mb-6">
-        <h1 class="text-2xl font-bold text-primary">Mi Perfil</h1>
-        <p class="text-muted mt-1">Administra tus datos personales, dependientes y direcciones de atención.</p>
+    <div class="panel__header mb-6 d-flex justify-between items-center flex-wrap gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-primary">Mi Perfil</h1>
+            <p class="text-muted mt-1">Administra tus datos personales, dependientes y direcciones de atención.</p>
+            <?php if (!empty($perfil['uuid_publico'])): ?>
+                <p class="text-xs text-muted mt-1">ID público: <code><?= \Core\View::e($perfil['uuid_publico']) ?></code></p>
+            <?php endif; ?>
+        </div>
+        <a href="<?= \Core\View::url('paciente/perfil/exportar') ?>" class="btn btn--outline-primary btn--sm">
+            <?= \Core\View::component('icon', ['name' => 'file-text', 'size' => 16]) ?> Descargar mis datos
+        </a>
     </div>
 
     <!-- ==========================================
@@ -80,6 +88,31 @@ $tiposDocumento = ['CC', 'CE', 'TI', 'PP', 'RC', 'PA'];
                             <option value="<?= $ts ?>" <?= ($perfil['tipo_sangre'] ?? '') === $ts ? 'selected' : '' ?>><?= $ts ?></option>
                         <?php endforeach; ?>
                     </select>
+                </div>
+                <!-- P-5: perfil ampliado -->
+                <div class="form-group">
+                    <label class="form-label" for="perfil-ecivil">Estado civil</label>
+                    <select class="form-input" id="perfil-ecivil" name="estado_civil">
+                        <option value="">— Seleccionar —</option>
+                        <?php foreach (['soltero' => 'Soltero(a)', 'casado' => 'Casado(a)', 'union_libre' => 'Unión libre', 'separado' => 'Separado(a)', 'divorciado' => 'Divorciado(a)', 'viudo' => 'Viudo(a)'] as $v => $l): ?>
+                            <option value="<?= $v ?>" <?= ($perfil['estado_civil'] ?? '') === $v ? 'selected' : '' ?>><?= $l ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-nacionalidad">Nacionalidad</label>
+                    <input class="form-input" type="text" id="perfil-nacionalidad" name="nacionalidad" maxlength="60"
+                           value="<?= \Core\View::eAttr($perfil['nacionalidad'] ?? 'Colombiana') ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="perfil-sexo">Sexo biológico</label>
+                    <select class="form-input" id="perfil-sexo" name="sexo_biologico">
+                        <option value="">— Seleccionar —</option>
+                        <?php foreach (['femenino' => 'Femenino', 'masculino' => 'Masculino', 'intersexual' => 'Intersexual', 'no_informado' => 'Prefiero no informarlo'] as $v => $l): ?>
+                            <option value="<?= $v ?>" <?= ($perfil['sexo_biologico'] ?? '') === $v ? 'selected' : '' ?>><?= $l ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span class="form-help text-xs text-muted">Dato clínico, separado de tu identidad de género.</span>
                 </div>
             </div>
 

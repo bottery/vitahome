@@ -191,6 +191,24 @@ if (\Core\Session::hasFlash('success')): ?>
             <?php endif; ?>
         </div>
         <?php endif; ?>
+
+        <!-- P-5: export administrativo + observaciones internas -->
+        <div class="action-buttons mt-3">
+            <a href="?route=admin/pacientes/exportar&id=<?= (int)$paciente_id ?>" class="btn-action btn-warning">
+                Exportar datos (auditado)
+            </a>
+        </div>
+        <form method="POST" action="?route=admin/pacientes/observaciones" class="mt-3">
+            <?= \Core\Csrf::tokenField() ?>
+            <input type="hidden" name="paciente_id" value="<?= (int)$paciente_id ?>">
+            <input type="hidden" name="usuario_id" value="<?= (int)$usuario['id'] ?>">
+            <label class="drawer-help-text" for="obs-admin" style="display:block; margin-bottom:6px;">
+                Observaciones administrativas (internas — jamás contenido clínico):
+            </label>
+            <textarea id="obs-admin" name="observaciones" rows="2" maxlength="2000"
+                      style="width:100%; border:1px solid var(--color-border, #e2e8f0); border-radius:8px; padding:8px; font:inherit;"><?= \Core\View::e($estado_paciente['observaciones_administrativas'] ?? '') ?></textarea>
+            <button type="submit" class="btn-action btn-success mt-2" style="margin-top:8px;">Guardar observaciones</button>
+        </form>
     </div>
     <?php endif; ?>
 </div>
