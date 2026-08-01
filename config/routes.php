@@ -57,6 +57,10 @@ return [
     'post:auth/recuperar'   => ['AuthController', 'postRecuperar',   'POST', ['guest']],
     'get:auth/restablecer'  => ['AuthController', 'showRestablecer', 'GET',  ['guest']],
     'post:auth/restablecer' => ['AuthController', 'postRestablecer', 'POST', ['guest']],
+    // Verificación de email real (I-3)
+    'get:auth/verificar'               => ['AuthController', 'verificar', 'GET', ['guest']],
+    'get:auth/reenviar-verificacion'   => ['AuthController', 'showReenviarVerificacion', 'GET', ['guest']],
+    'post:auth/reenviar-verificacion'  => ['AuthController', 'postReenviarVerificacion', 'POST', ['guest']],
 
     // Logout
     'post:auth/logout' => ['AuthController', 'logout', 'POST', ['auth']],
@@ -163,6 +167,7 @@ return [
     'post:cuenta/sesiones/cerrar-otras' => ['CuentaController', 'cerrarOtras', 'POST', ['auth', 'can:sessions.revoke_own', 'csrf']],
     'get:cuenta/password'               => ['CuentaController', 'showPassword', 'GET', ['auth']],
     'post:cuenta/password'              => ['CuentaController', 'postPassword', 'POST', ['auth', 'csrf']],
+    'post:cuenta/foto'                  => ['CuentaController', 'postFoto', 'POST', ['auth', 'csrf']],
 
     // Envíos manuales y campañas segmentadas (N-3)
     'get:comunicaciones'                => ['NotificacionesController', 'comunicaciones', 'GET', ['auth', 'can:notifications.send_manual']],

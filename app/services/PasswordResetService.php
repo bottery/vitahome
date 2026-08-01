@@ -57,23 +57,11 @@ class PasswordResetService
         }
 
         try {
-            $db = Database::getInstance();
-
-            // Invalidar tokens anteriores no usados
-            $stmt = $db->prepare("UPDATE password_reset_tokens SET usado = 1 WHERE usuario_id = :uid AND usado = 0");
-            $stmt->execute([':uid' => $usuario['id']]);
-
-            $token = bin2hex(random_bytes(32));
-            $stmt = $db->prepare(
-                "INSERT INTO password_reset_tokens (usuario_id, token, expira_en, usado, ip)
-                 VALUES (:uid, :token, DATE_ADD(NOW(), INTERVAL :min MINUTE), 0, :ip)"
-            );
-            $stmt->execute([
-                ':uid'   => $usuario['id'],
-                ':token' => $token,
-                ':min'   => self::TOKEN_VIGENCIA_MINUTOS,
-                ':ip'    => $ip
-            ]);
+            // I-3: el reset vive en tokens_identidad (hash, un solo uso,
+            // emitir invalida los previos). password_reset_tokens queda
+            // como tabla histórica.
+            $token = (new \App\Services\TokenIdentidadService())
+                ->emitir((int)$usuario['id'], 'password_reset', $ip);
 
             $enlace = \Core\View::url('auth/restablecer') . '&token=' . $token;
             $nombre = trim(($usuario['nombre'] ?? '') . ' ' . ($usuario['apellido'] ?? ''));
@@ -101,17 +89,8 @@ class PasswordResetService
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             return null;
         }
-
-        $db = Database::getInstance();
-        $stmt = $db->prepare(
-            "SELECT * FROM password_reset_tokens
-             WHERE token = :token AND usado = 0 AND expira_en > NOW()
-             LIMIT 1"
-        );
-        $stmt->execute([':token' => $token]);
-        $row = $stmt->fetch();
-
-        return $row ?: null;
+        // I-3: validación contra tokens_identidad (sin consumirlo aún)
+        return (new \App\Services\TokenIdentidadService())->validar($token, 'password_reset');
     }
 
     /**
@@ -126,22 +105,16 @@ class PasswordResetService
             return ['success' => false, 'message' => 'Las contraseñas no coinciden.'];
         }
 
-        $tokenRow = $this->validarToken($token);
+        // I-3: consumir = validar + quemar en un solo paso (un solo uso)
+        $tokenRow = (new \App\Services\TokenIdentidadService())->consumir($token, 'password_reset');
         if (!$tokenRow) {
             return ['success' => false, 'message' => 'El enlace de recuperación es inválido o ha expirado. Solicita uno nuevo.'];
         }
 
         $db = Database::getInstance();
         try {
-            $db->beginTransaction();
-
             $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
             $this->usuarioModel->updatePasswordHash((int)$tokenRow['usuario_id'], $hash);
-
-            $stmt = $db->prepare("UPDATE password_reset_tokens SET usado = 1 WHERE id = :id");
-            $stmt->execute([':id' => $tokenRow['id']]);
-
-            $db->commit();
         } catch (Throwable $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();

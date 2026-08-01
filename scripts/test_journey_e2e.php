@@ -1721,6 +1721,84 @@ check('una cuenta eliminada es terminal (no admite transiciones)', !$r['success'
 $authSrv->cleanExpiredRateLimits();
 
 // ------------------------------------------------------------------
+// 24. I-3 — Tokens de identidad + verificación de email real (01 §4)
+// ------------------------------------------------------------------
+echo "\n24. I-3: tokens de identidad y verificación de email\n";
+$tokenSrv = new \App\Services\TokenIdentidadService();
+$verifSrv = new \App\Services\VerificacionEmailService();
+
+// Cuenta nueva SIN verificar (el caso que antes quedaba inservible)
+$rI3 = $adminUsuariosSrv->crearUsuario([
+    'rol_id' => 7, 'nombre' => 'Verifica', 'apellido' => 'I3',
+    'email' => "i3.e2e.{$sufijo}@vitahome.com",
+    'documento_tipo' => 'CC', 'documento_numero' => "I3-{$sufijo}",
+], $USUARIO_ADMIN, null);
+$i3Usuario = (int)$rI3['usuario_id'];
+$i3Email = "i3.e2e.{$sufijo}@vitahome.com";
+$pdo->exec("UPDATE usuarios SET email_verificado = 0 WHERE id = $i3Usuario");
+
+// Sin verificar: la contraseña correcta recibe el mensaje específico
+$r = $authSrv->login($i3Email, $rI3['password_temporal'], $ipPrueba);
+check('email sin verificar: contraseña correcta recibe mensaje específico (no genérico)',
+    !$r['success'] && str_contains($r['message'], 'verificado') && !empty($r['reenviar']));
+
+// El token se almacena HASHEADO y verificar consume + habilita el login
+$token = $tokenSrv->emitir($i3Usuario, 'email_verification', $ipPrueba);
+check('el token se almacena hasheado (jamás en claro)',
+    (int)$pdo->query("SELECT COUNT(*) FROM tokens_identidad WHERE token_hash = " . $pdo->quote(hash('sha256', $token)))->fetchColumn() === 1
+    && (int)$pdo->query("SELECT COUNT(*) FROM tokens_identidad WHERE token_hash = " . $pdo->quote($token))->fetchColumn() === 0);
+$r = $verifSrv->verificar($token, $ipPrueba);
+$rLogin = $authSrv->login($i3Email, $rI3['password_temporal'], $ipPrueba);
+check('verificar el correo habilita el login (el hueco histórico quedó cerrado)',
+    $r['success'] && $rLogin['success']
+    && (int)$pdo->query("SELECT email_verificado FROM usuarios WHERE id = $i3Usuario")->fetchColumn() === 1);
+$r = $verifSrv->verificar($token, $ipPrueba);
+check('el enlace de verificación es de un solo uso', !$r['success']);
+
+// Reenviar: emite token nuevo que invalida el anterior; respuesta uniforme
+$pdo->exec("UPDATE usuarios SET email_verificado = 0 WHERE id = $i3Usuario");
+$t1 = $tokenSrv->emitir($i3Usuario, 'email_verification', $ipPrueba);
+$rUniforme = $verifSrv->reenviar($i3Email, $ipPrueba);
+$rFantasma = $verifSrv->reenviar("nadie.{$sufijo}@vitahome.com", $ipPrueba);
+check('reenviar invalida el token anterior y responde uniforme (sin filtrar existencia)',
+    $tokenSrv->validar($t1, 'email_verification') === null
+    && $rUniforme['message'] === $rFantasma['message']);
+
+// Reset de contraseña migrado a tokens_identidad
+$tReset = $tokenSrv->emitir($i3Usuario, 'password_reset', $ipPrueba);
+$resetSrv = new \App\Services\PasswordResetService();
+$r = $resetSrv->restablecer($tReset, 'NuevaClave2026!', 'NuevaClave2026!');
+$pdo->exec("UPDATE usuarios SET email_verificado = 1 WHERE id = $i3Usuario");
+$rLogin = $authSrv->login($i3Email, 'NuevaClave2026!', $ipPrueba);
+check('el reset vive en tokens_identidad y la nueva contraseña funciona',
+    $r['success'] && $rLogin['success']);
+$r = $resetSrv->restablecer($tReset, 'OtraClave2026!', 'OtraClave2026!');
+check('un token de reset consumido no se reusa', !$r['success']);
+
+// Token expirado rechazado
+$tExp = $tokenSrv->emitir($i3Usuario, 'password_reset', $ipPrueba);
+$pdo->exec("UPDATE tokens_identidad SET expira_en = DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+            WHERE token_hash = " . $pdo->quote(hash('sha256', $tExp)));
+check('un token expirado es rechazado', $tokenSrv->validar($tExp, 'password_reset') === null);
+
+// OTP: 5 intentos fallidos queman el token
+$tOtp = $tokenSrv->emitir($i3Usuario, 'otp_email', $ipPrueba);
+$otpRow = $tokenSrv->validar($tOtp, 'otp_email');
+check('el OTP es de 6 dígitos y válido al emitirse', $otpRow !== null && preg_match('/^\d{6}$/', $tOtp) === 1);
+for ($i = 0; $i < 5; $i++) {
+    $tokenSrv->registrarIntentoFallido((int)$otpRow['id']);
+}
+check('5 intentos fallidos queman el OTP', $tokenSrv->validar($tOtp, 'otp_email') === null);
+
+// Un tipo no valida contra otro (email_verification ≠ password_reset)
+$tCruce = $tokenSrv->emitir($i3Usuario, 'email_verification', $ipPrueba);
+check('un token no cruza de tipo (verificación ≠ reset)',
+    $tokenSrv->validar($tCruce, 'password_reset') === null);
+
+// Limpieza de la sección
+$pdo->exec("UPDATE usuarios SET activo = 0, estado = 'suspendido' WHERE id = $i3Usuario");
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

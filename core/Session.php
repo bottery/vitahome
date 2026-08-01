@@ -347,6 +347,19 @@ class Session
     }
 
     /**
+     * Actualiza los datos del usuario EN la sesión vigente, SIN
+     * regenerar el ID (I-2: regenerar cambiaría la huella registrada
+     * en sesiones_activas). Solo para refrescos de datos (avatar,
+     * nombre) — el login usa setUser.
+     *
+     * @param array<string, mixed> $userData Datos actualizados
+     */
+    public static function updateUser(array $userData): void
+    {
+        $_SESSION[self::USER_KEY] = $userData;
+    }
+
+    /**
      * Retorna los datos del usuario autenticado.
      *
      * @return array<string, mixed>|null Datos del usuario o null si no autenticado

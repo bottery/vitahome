@@ -224,6 +224,44 @@ class AuthController extends Controller
     }
 
     // ================================================================
+    // VERIFICACIÓN DE EMAIL (I-3)
+    // ================================================================
+
+    /**
+     * GET auth/verificar?token=... — consume el enlace del correo.
+     */
+    public function verificar(): never
+    {
+        $token = (string) ($_GET['token'] ?? '');
+        $r = (new \App\Services\VerificacionEmailService())->verificar($token, $this->clientIp());
+        $this->redirectWith('auth/login', $r['success'] ? 'success' : 'error', $r['message']);
+    }
+
+    /**
+     * GET auth/reenviar-verificacion — formulario.
+     */
+    public function showReenviarVerificacion(): void
+    {
+        $this->view('auth/reenviar_verificacion', [
+            'pageTitle' => 'Reenviar Verificación — VitaHome',
+        ], 'auth');
+    }
+
+    /**
+     * POST auth/reenviar-verificacion — respuesta uniforme.
+     */
+    public function postReenviarVerificacion(): never
+    {
+        if (!Csrf::isValid()) {
+            $this->redirectWith('auth/reenviar-verificacion', 'error', 'Token de seguridad inválido. Intente de nuevo.');
+        }
+        $email = trim((string) $this->post('email', ''));
+        $r = (new \App\Services\VerificacionEmailService())->reenviar($email, $this->clientIp());
+        Csrf::regenerate();
+        $this->redirectWith('auth/login', 'success', $r['message']);
+    }
+
+    // ================================================================
     // REGISTRO
     // ================================================================
 
@@ -333,6 +371,18 @@ class AuthController extends Controller
             $consentGral = new \App\Services\ConsentimientoGeneralService();
             $consentGral->aceptar($usuarioId, 'terminos', $this->clientIp(), 'registro');
             $consentGral->aceptar($usuarioId, 'datos_personales', $this->clientIp(), 'registro');
+
+            // I-3: correo de verificación REAL (antes el token se generaba
+            // pero no existía flujo — la cuenta quedaba inservible)
+            try {
+                (new \App\Services\VerificacionEmailService())->enviar(
+                    $usuarioId, $data['email'],
+                    trim($data['nombre'] . ' ' . $data['apellido']),
+                    $this->clientIp()
+                );
+            } catch (\Throwable $e) {
+                error_log('Registro: envío de verificación falló: ' . $e->getMessage());
+            }
         } catch (\Throwable $e) {
             $this->usuarioModel->rollBack();
 

@@ -101,9 +101,10 @@ class PerfilProfesionalController extends Controller
         $resultado = $this->service->subirFoto((int)$usuario['id'], $_FILES['foto'] ?? []);
 
         if ($resultado['success']) {
-            // La sesión cachea el avatar para el navbar
+            // La sesión cachea el avatar para el navbar (updateUser: sin
+            // regenerar el ID — la huella I-2 debe conservarse)
             $usuario['avatar'] = $resultado['avatar'];
-            Session::setUser($usuario);
+            Session::updateUser($usuario);
         }
 
         $this->flash($resultado['success'] ? 'success' : 'error', $resultado['message']);

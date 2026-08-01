@@ -23,11 +23,36 @@ class CuentaController extends Controller
     public function sesiones(): void
     {
         $usuarioId = (int) Session::getUserId();
+        $stmt = \Core\Database::getInstance()->prepare("SELECT avatar FROM usuarios WHERE id = :id");
+        $stmt->execute([':id' => $usuarioId]);
+        $avatar = (string)($stmt->fetchColumn() ?: '');
+
         $this->view('cuenta/sesiones', [
-            'title'    => 'Mis Sesiones',
-            'sesiones' => (new SesionService())->listar($usuarioId),
-            'accesos'  => (new AccesoService())->deUsuario($usuarioId, 15),
+            'title'      => 'Mi Cuenta',
+            'sesiones'   => (new SesionService())->listar($usuarioId),
+            'accesos'    => (new AccesoService())->deUsuario($usuarioId, 15),
+            'tiene_foto' => (bool) preg_match('/^av_\d+_[a-f0-9]+\.(jpg|png)$/', $avatar),
         ], 'main');
+    }
+
+    /**
+     * POST cuenta/foto — I-3: foto de perfil para TODOS los roles
+     * (reutiliza el almacenamiento autenticado de PR-1).
+     */
+    public function postFoto(): void
+    {
+        $usuarioId = (int) Session::getUserId();
+        $r = (new \App\Services\PerfilProfesionalService())
+            ->subirFoto($usuarioId, $_FILES['foto'] ?? []);
+        if ($r['success']) {
+            // La sesión cachea el avatar para el navbar (sin regenerar
+            // el ID: la huella I-2 debe conservarse)
+            $usuario = Session::getUser();
+            $usuario['avatar'] = $r['avatar'];
+            Session::updateUser($usuario);
+        }
+        $this->flash($r['success'] ? 'success' : 'error', $r['message']);
+        $this->redirect('cuenta/sesiones');
     }
 
     /** POST cuenta/sesiones/revocar */

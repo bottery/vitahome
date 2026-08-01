@@ -4,8 +4,8 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.30 (30/07/2026):** 38 fases del corpus de arquitectura
-implementadas · 37 migraciones · 7 roles operativos · E2E con **255 checks**
+**Estado actual — v2.31 (30/07/2026):** 39 fases del corpus de arquitectura
+implementadas · 38 migraciones · 7 roles operativos · E2E con **266 checks**
 en verde · UI con estética de app móvil · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
@@ -157,6 +157,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/035_paciente_p4.sql
    mysql -u root vitahome_db < database/migrations/036_coordinador_crea_profesionales.sql
    mysql -u root vitahome_db < database/migrations/037_identidad_i2.sql
+   mysql -u root vitahome_db < database/migrations/038_identidad_i3.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -986,6 +987,30 @@ por fase.
   correo también invalida todo. Cron `sesiones.expiradas` como higiene.
   La verificación de email real se difiere a I-3 (`tokens_identidad`).
   E2E ampliado a **255 checks** (sección 23).
+
+### ✉️ v2.31 — Fase I-3: tokens de identidad + verificación de email real + foto universal
+- **Bug histórico cerrado**: `email_verificado` bloqueaba el login pero el
+  flujo de verificación NUNCA existió — un paciente auto-registrado jamás
+  podía entrar. Ahora el registro envía un **correo de verificación real**
+  (enlace de 72 h, un solo uso) y `auth/verificar` habilita la cuenta.
+  Ciclo completo verificado en navegador: registro → correo → login
+  bloqueado con mensaje específico → verificar → dashboard.
+- **`tokens_identidad`** (migración 038, 01 §4): un solo mecanismo para
+  reset, verificación, OTP e invitaciones — se almacena el **SHA-256**
+  (el claro solo viaja en el correo), un solo uso, emitir invalida los
+  previos del mismo tipo, expiración por tipo (reset 60 min ·
+  verificación 72 h · OTP 10 min · invitación 7 días) y **5 intentos
+  fallidos queman un OTP**. La recuperación de contraseña **migró** a
+  este mecanismo (`password_reset_tokens` queda como tabla histórica).
+- **Reenviar verificación** (`auth/reenviar-verificacion`, enlace en el
+  login): respuesta uniforme que no revela si el correo existe. Tras una
+  contraseña VÁLIDA, el login sí dice "correo no verificado" (sin filtrar
+  a terceros).
+- **Foto de perfil para TODOS los roles**: tarjeta en **Mi Cuenta**
+  (antes solo el profesional PR-1); mismo almacenamiento autenticado
+  `storage/avatares/`. `Session::updateUser` nuevo: refresca datos de
+  sesión SIN regenerar el ID (la huella I-2 se conserva). E2E ampliado a
+  **266 checks** (sección 24).
 
 ---
 

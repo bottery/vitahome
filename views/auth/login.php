@@ -198,4 +198,7 @@ $title = 'Iniciar Sesión';
 <div class="auth__footer">
     ¿No tienes una cuenta?
     <a href="<?= \Core\View::url('auth/registro') ?>">Regístrate aquí</a>
+    <br>
+    <span class="text-xs">¿No verificaste tu correo?
+    <a href="<?= \Core\View::url('auth/reenviar-verificacion') ?>">Reenviar enlace</a></span>
 </div>

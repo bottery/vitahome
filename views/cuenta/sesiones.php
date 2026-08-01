@@ -24,14 +24,41 @@ $cierreLabels = [
 $hayOtrasVivas = count(array_filter($sesiones, fn($s) => $s['cerrada_en'] === null && !(int)$s['es_actual'])) > 0;
 ?>
 
+<?php $tiene_foto = $tiene_foto ?? false; ?>
+
 <div class="dashboard-header mb-6 d-flex justify-between items-center flex-wrap gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-primary">Mis Sesiones</h1>
-        <p class="text-muted mt-1">Dispositivos conectados a tu cuenta. Cierra los que no reconozcas.</p>
+        <h1 class="text-2xl font-bold text-primary">Mi Cuenta</h1>
+        <p class="text-muted mt-1">Seguridad, sesiones y foto de perfil de tu cuenta.</p>
     </div>
     <a href="<?= \Core\View::url('cuenta/password') ?>" class="btn btn--outline-primary">
         <?= \Core\View::component('icon', ['name' => 'lock', 'size' => 16]) ?> Cambiar contraseña
     </a>
+</div>
+
+<!-- I-3: foto de perfil para todos los roles -->
+<div class="panel mb-6">
+    <div class="panel__header">
+        <h2 class="text-lg font-semibold text-primary">Foto de perfil</h2>
+    </div>
+    <div class="panel__body d-flex items-center gap-4 flex-wrap">
+        <?php if ($tiene_foto): ?>
+            <div class="avatar avatar--lg" style="width:64px; height:64px; border-radius:9999px; overflow:hidden; flex:none;">
+                <img src="<?= \Core\View::url('perfil/foto') ?>" alt="Tu foto de perfil" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+        <?php else: ?>
+            <span class="icon-chip icon-chip--neutral icon-chip--lg" aria-hidden="true">
+                <?= \Core\View::component('icon', ['name' => 'user', 'size' => 26]) ?>
+            </span>
+        <?php endif; ?>
+        <form method="POST" action="<?= \Core\View::url('cuenta/foto') ?>" enctype="multipart/form-data"
+              class="d-flex items-center gap-2 flex-wrap">
+            <?= \Core\Csrf::tokenField() ?>
+            <input type="file" name="foto" accept="image/jpeg,image/png" required class="form-input" style="max-width:260px;">
+            <button type="submit" class="btn btn--primary btn--sm"><?= $tiene_foto ? 'Cambiar foto' : 'Subir foto' ?></button>
+        </form>
+        <span class="text-xs text-muted">JPG o PNG, máximo 2 MB. Visible solo dentro de la plataforma.</span>
+    </div>
 </div>
 
 <div class="panel mb-6">

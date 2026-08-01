@@ -1,7 +1,7 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.30)** — 38 fases del corpus implementadas,
-> 37 migraciones, E2E con **255 checks** en verde. Dominio Compliance
+> Estado al **30/07/2026 (v2.31)** — 39 fases del corpus implementadas,
+> 38 migraciones, E2E con **266 checks** en verde. Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
@@ -19,11 +19,13 @@
 - [x] ~~**I-2 · Estados de cuenta + sesiones**~~ — **hecho en v2.30**:
   máquina de estados con motivo, "Mis Sesiones" revocables, historial de
   accesos y 5 reglas de anomalía activas (bloqueo automático incluido).
-- [ ] **I-3 · Perfil + tokens**: `tokens_identidad` (verificación de email
-  real — pendiente explícito de I-2 —, recuperación unificada), foto de
-  perfil para todos los roles.
-- [ ] **I-4 / I-5**: MFA opcional, políticas de contraseña versionadas,
-  auditoría de identidad avanzada (ver [01-identidad.md](docs/dominios/01-identidad.md)).
+- [x] ~~**I-3 · Perfil + tokens**~~ — **hecho en v2.31**: `tokens_identidad`
+  (verificación de email REAL — bug histórico cerrado —, reset migrado,
+  OTP listo), foto de perfil para todos los roles en Mi Cuenta.
+- [ ] **I-4 / I-5**: UI de administración RBAC, OTP email como segundo
+  factor (el token ya existe), MFA/TOTP, `usuario_perfil` (idioma, zona
+  horaria), UUIDs públicos, políticas de contraseña versionadas
+  (ver [01-identidad.md](docs/dominios/01-identidad.md)).
 
 ### Dominio 02 — Paciente
 - [x] ~~**P-4 · Familiares autorizados + fusión de duplicados**~~ — **hecho

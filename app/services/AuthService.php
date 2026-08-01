@@ -167,15 +167,16 @@ class AuthService
             ];
         }
 
-        // 6. Verificar que el email esté verificado
+        // 6. I-3: email sin verificar — la contraseña YA fue validada,
+        //    así que el mensaje específico no filtra información a terceros
         if (!(bool) $user['email_verificado']) {
-            error_log("VitaHome Auth: Login fallido - Email no verificado ({$email})");
-            $this->registerFailedAttempt($ip);
-            $this->registrarFalloDeCuenta((int)$user['id'], $email, $ip);
+            error_log("VitaHome Auth: Login denegado - Email no verificado ({$email})");
+            (new AccesoService())->registrar('login', (int)$user['id'], $email, false, $ip);
             return [
                 'success'   => false,
-                'message'   => 'Credenciales inválidas.',
+                'message'   => 'Tu correo aún no está verificado. Revisa tu bandeja de entrada o solicita un nuevo enlace.',
                 'dashboard' => null,
+                'reenviar'  => true,
             ];
         }
 
