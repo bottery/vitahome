@@ -240,3 +240,45 @@ EventBus::listen('PaymentFailed', function (array $payload) {
 EventBus::listen('PaymentRefunded', function (array $payload) {
     error_log('PaymentRefunded: ' . json_encode($payload));
 });
+
+/** ============================================================
+ *  A-1 — Pipeline analítico (09 §2.2)
+ *  ============================================================
+ *  El listener COMODÍN registra TODO evento de dominio como hecho
+ *  crudo en eventos_analiticos. Append-only, nunca lanza, jamás
+ *  contenido clínico (el servicio filtra las dimensiones).
+ */
+EventBus::listen('*', function (string $evento, array $payload) {
+    (new \App\Services\AnalyticsService())->registrar($evento, $payload);
+});
+
+/** ============================================================
+ *  OP-2 — Incidentes automáticos (09 §3.3)
+ *  ============================================================ */
+EventBus::listen('SlaBreached', function (array $payload) {
+    try {
+        (new \App\Services\IncidenteService())->abrirAutomatico(
+            'sla_incumplido',
+            "SLA incumplido en {$payload['codigo']} (métrica {$payload['metrica']})",
+            'alta',
+            'solicitud',
+            (int)($payload['solicitud_id'] ?? 0) ?: null
+        );
+    } catch (\Throwable $e) {
+        error_log('Incidente SlaBreached: ' . $e->getMessage());
+    }
+});
+
+EventBus::listen('ComplianceAlertCreated', function (array $payload) {
+    try {
+        (new \App\Services\IncidenteService())->abrirAutomatico(
+            'integridad_clinica',
+            'Alerta del verificador de integridad: revisar Auditoría → Integridad',
+            'critica',
+            'compliance_corrida',
+            (int)($payload['corrida_id'] ?? 0) ?: null
+        );
+    } catch (\Throwable $e) {
+        error_log('Incidente ComplianceAlertCreated: ' . $e->getMessage());
+    }
+});

@@ -1,7 +1,7 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.32)** — 39 fases del corpus implementadas,
-> 38 migraciones, E2E con **272 checks** en verde, PWA instalable.
+> Estado al **30/07/2026 (v2.33)** — 41 fases del corpus implementadas,
+> 39 migraciones, E2E con **283 checks** en verde, PWA instalable.
 > Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
@@ -84,11 +84,14 @@
   control creador≠aprobador, y la UI de versiones de consentimientos.
 - [ ] **N-4 · Canales externos**: SMS/WhatsApp/push vía proveedores
   (requiere contratos; la infraestructura de preferencias N-2 ya existe).
-- [ ] **Analytics**: `eventos_analiticos` + `agregados_diarios`; KPIs nuevos
-  solo desde agregados.
-- [ ] **Operations · Centro de incidentes**: evolución de `tickets_soporte`,
-  incidentes automáticos desde `SlaBreached`/`ComplianceAlertCreated`,
-  rol Supervisor componible.
+- [x] ~~**Analytics (A-1)**~~ — **hecho en v2.33**: eventos_analiticos con
+  listener comodín + agregados_diarios (cron) + panel por permisos. Falta
+  A-2/A-3: dashboards configurables, exportes auditados, migrar los
+  dashboards viejos a agregados.
+- [x] ~~**Operations · Centro de incidentes (OP-1/OP-2)**~~ — **hecho en
+  v2.33**: incidentes OPS- con bitácora y evidencia + automáticos desde
+  SlaBreached/ComplianceAlertCreated con dedupe. Falta OP-3: tablero de
+  supervisión + rol Supervisor componible.
 
 ### Dominio 10 — Integración y gobierno
 - [ ] **E-1 · Outbox por cron**: el EventBus hoy es síncrono en proceso;
@@ -139,10 +142,12 @@
 1. ~~**CO-3**~~ ✅ hecho (v2.26) — Compliance completo.
 2. ~~**P-4**~~ ✅ hecho (v2.27) — fusión de duplicados operando.
 3. ~~**I-2**~~ ✅ hecho (v2.30) — cuenta y sesiones aseguradas.
-4. **Camino PWA/push** — cuando el negocio confirme el lanzamiento móvil
-   (o **I-3/P-5** si se prefiere cerrar identidad y perfil primero).
-5. **Analytics + Centro de incidentes** — visibilidad operativa.
-6. **IA-0/IA-1** — cuando haya presupuesto de proveedor de IA.
+4. ~~**I-3**~~ ✅ hecho (v2.31) — verificación de email + tokens.
+5. ~~**PWA**~~ ✅ hecho (v2.32) — instalable con service worker.
+6. ~~**Analytics + Centro de incidentes**~~ ✅ hecho (v2.33).
+7. **P-5** — perfil ampliado + export auditado (cierra dominio Paciente).
+8. **Pasarela de pagos** o **Web Push** — según prioridad del negocio.
+9. **IA-0/IA-1** — cuando haya presupuesto de proveedor de IA.
 
 ---
 

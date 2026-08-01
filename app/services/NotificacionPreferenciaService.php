@@ -106,6 +106,8 @@ class NotificacionPreferenciaService
         'pedido_farmacia'         => 'operativo',
         'compliance_alerta'       => 'seguridad',
         'seguridad_alerta'        => 'seguridad',
+        'incidente_abierto'       => 'operativo',
+        'incidente_escalado'      => 'operativo',
     ];
 
     private PDO $db;

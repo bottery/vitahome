@@ -128,6 +128,15 @@ runJob('farmacia.entregas', function () use ($flags) {
     return (new \App\Services\FarmaciaService())->cierreAutomaticoEntregas();
 });
 
+// Agregados analíticos (A-1): hoy siempre fresco + ayer congelado
+// (UPSERT idempotente — recalcular no duplica)
+runJob('analytics.agregados', function () {
+    $srv = new \App\Services\AnalyticsService();
+    $srv->agregarDia(date('Y-m-d', strtotime('-1 day')));
+    $hoy = $srv->agregarDia();
+    return ['metricas' => count($hoy)];
+});
+
 // Sesiones inactivas (I-2): higiene del listado "Mis sesiones" —
 // una sesión sin actividad más allá de la vida útil queda expirada
 runJob('sesiones.expiradas', function () {

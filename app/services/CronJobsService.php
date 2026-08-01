@@ -350,6 +350,12 @@ class CronJobsService
                         'coordinador/bandeja'
                     );
                     $incumplimientos++;
+                    // OP-2 (09 §3.3): el incumplimiento abre incidente automático
+                    \Core\EventBus::dispatch('SlaBreached', [
+                        'solicitud_id' => (int)$fila['id'],
+                        'codigo'       => (string)$fila['codigo'],
+                        'metrica'      => (string)$e['metrica'],
+                    ]);
                 }
             } elseif ($e['consumido_pct'] >= 80) {
                 $marca = "sla80 {$fila['codigo']} {$e['metrica']}";

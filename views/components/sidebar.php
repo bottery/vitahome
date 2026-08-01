@@ -106,7 +106,9 @@ $navByRole = [
                 ['icon' => 'mail',     'label' => 'Comunicaciones',     'route' => 'comunicaciones'],
                 ['icon' => 'users',    'label' => 'Fusión de pacientes', 'route' => 'coordinador/fusion'],
                 ['icon' => 'money', 'label' => 'Reembolsos',          'route' => 'coordinador/reembolsos'],
+                ['icon' => 'alert-triangle', 'label' => 'Incidentes',  'route' => 'coordinador/incidentes'],
                 ['icon' => 'bell', 'label' => 'Alertas',             'route' => 'coordinador/alertas'],
+                ['icon' => 'chart', 'label' => 'Analítica',           'route' => 'analitica'],
             ],
         ],
         [
@@ -143,6 +145,8 @@ $navByRole = [
         [
             'title' => 'Sistema',
             'items' => [
+                ['icon' => 'chart',  'label' => 'Analítica',           'route' => 'analitica'],
+                ['icon' => 'alert-triangle', 'label' => 'Incidentes',  'route' => 'coordinador/incidentes'],
                 ['icon' => 'clock', 'label' => 'Feature Flags',       'route' => 'admin/flags'],
                 ['icon' => 'search', 'label' => 'Auditoría',           'route' => 'auditoria'],
                 ['icon' => 'key',    'label' => 'Accesos y seguridad', 'route' => 'auditoria/seguridad'],
@@ -161,6 +165,7 @@ $navByRole = [
         [
             'title' => 'Compliance',
             'items' => [
+                ['icon' => 'chart',  'label' => 'Analítica',          'route' => 'analitica'],
                 ['icon' => 'search', 'label' => 'Auditoría',          'route' => 'auditoria'],
                 ['icon' => 'key',    'label' => 'Accesos y seguridad', 'route' => 'auditoria/seguridad'],
                 ['icon' => 'eye',    'label' => 'Lecturas clínicas',  'route' => 'auditoria/accesos'],
@@ -184,6 +189,7 @@ $navByRole = [
                 ['icon' => 'file-text', 'label' => 'Notas de ajuste',  'route' => 'contabilidad/notas'],
                 ['icon' => 'repeat',    'label' => 'Conciliación',     'route' => 'contabilidad/conciliacion'],
                 ['icon' => 'lock',      'label' => 'Cierres',          'route' => 'contabilidad/cierres'],
+                ['icon' => 'chart',     'label' => 'Analítica',        'route' => 'analitica'],
             ],
         ],
     ],

@@ -161,6 +161,15 @@ return [
     // Identidad I-2: accesos y seguridad (01 §9)
     'get:auditoria/seguridad'           => ['ComplianceController', 'seguridad', 'GET', ['auth', 'can:access_log.view']],
 
+    // A-1: panel analítico desde agregados (09 §2)
+    'get:analitica'            => ['AnaliticaController', 'index', 'GET', ['auth', 'can:analytics.view_operational']],
+    'post:analitica/refrescar' => ['AnaliticaController', 'refrescar', 'POST', ['auth', 'can:analytics.refresh', 'csrf']],
+
+    // OP-1: centro de incidentes (09 §3)
+    'get:coordinador/incidentes'        => ['IncidentesController', 'index', 'GET', ['auth', 'can:incidents.manage']],
+    'post:coordinador/incidentes/crear' => ['IncidentesController', 'crear', 'POST', ['auth', 'can:incidents.create', 'csrf']],
+    'post:coordinador/incidentes/accion' => ['IncidentesController', 'accion', 'POST', ['auth', 'can:incidents.manage', 'csrf']],
+
     // Identidad I-2: Mi Cuenta — sesiones y contraseña (01 §5)
     'get:cuenta/sesiones'               => ['CuentaController', 'sesiones', 'GET', ['auth', 'can:sessions.view_own']],
     'post:cuenta/sesiones/revocar'      => ['CuentaController', 'revocarSesion', 'POST', ['auth', 'can:sessions.revoke_own', 'csrf']],

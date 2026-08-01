@@ -4,8 +4,8 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.32 (30/07/2026):** 39 fases del corpus de arquitectura
-implementadas · 38 migraciones · 7 roles operativos · E2E con **272 checks**
+**Estado actual — v2.33 (30/07/2026):** 41 fases del corpus de arquitectura
+implementadas · 39 migraciones · 7 roles operativos · E2E con **283 checks**
 en verde · **PWA instalable** (service worker + offline) · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
@@ -158,6 +158,7 @@ Requisitos: [XAMPP](https://www.apachefriends.org/) con PHP 8.0+ y MySQL/MariaDB
    mysql -u root vitahome_db < database/migrations/036_coordinador_crea_profesionales.sql
    mysql -u root vitahome_db < database/migrations/037_identidad_i2.sql
    mysql -u root vitahome_db < database/migrations/038_identidad_i3.sql
+   mysql -u root vitahome_db < database/migrations/039_analytics_incidentes.sql
    ```
 
    > ⚠️ En Windows/PowerShell ejecuta siempre `mysql` con
@@ -1030,6 +1031,31 @@ por fase.
   fase** (requiere claves VAPID/proveedor — la campana in-app y las
   preferencias N-2 ya son la base). E2E ampliado a **272 checks**
   (sección 25).
+
+### 📊 v2.33 — A-1 Analytics por eventos + OP-1/OP-2 Centro de incidentes
+- **Pipeline analítico** (migración 039, 09 §2): un **listener comodín
+  del EventBus** registra TODO evento de dominio como hecho crudo en
+  `eventos_analiticos` (append-only, filtra texto libre — motivos y
+  contenido clínico jamás se persisten). El cron calcula
+  `agregados_diarios` (14 métricas: operativas, financieras, calidad,
+  identidad) con UPSERT idempotente — hoy siempre fresco, ayer congelado.
+- **Panel Analítica** (`analitica`): tarjetas del día + serie de 14 días,
+  leyendo **exclusivamente de agregados** (regla A-1: los KPIs nuevos
+  jamás consultan tablas funcionales). Operativas/calidad para
+  coordinador, admin, auditor y contabilidad; las **financieras solo**
+  con `analytics.view_financial` (admin, contabilidad, auditor).
+  Recalcular bajo demanda con `analytics.refresh`.
+- **Centro de incidentes** (`coordinador/incidentes`, 09 §3): la unidad
+  de trabajo operativo con código `OPS-`, ciclo
+  abierto→en_gestión→(escalado)→resuelto→**cerrado con evidencia
+  obligatoria**, bitácora cronológica inmutable y prioridades. Escalar
+  exige motivo y notifica a administradores.
+- **Incidentes automáticos** (09 §3.3): `SlaBreached` (el cron de SLA
+  ahora lo emite al 100%) e `IntegrityAlert` (`ComplianceAlertCreated`,
+  prioridad crítica) abren incidente **sin intervención humana, con
+  dedupe** — un solo incidente vivo por tipo y entidad; los detonantes
+  repetidos se anotan en su bitácora. E2E ampliado a **283 checks**
+  (sección 26).
 
 ---
 

@@ -1839,6 +1839,87 @@ check('los layouts registran el service worker',
     && str_contains($loginHtml, 'apple-touch-icon'));
 
 // ------------------------------------------------------------------
+// 26. A-1 Analytics + OP-1/OP-2 Centro de incidentes (09 §2/§3)
+// ------------------------------------------------------------------
+echo "\n26. Analytics por eventos y centro de incidentes\n";
+$analyticsSrv = new \App\Services\AnalyticsService();
+$incidenteSrv = new \App\Services\IncidenteService();
+
+// El listener comodín del EventBus registra el hecho crudo
+$antesEventos = (int)$pdo->query("SELECT COUNT(*) FROM eventos_analiticos")->fetchColumn();
+\Core\EventBus::dispatch('PatientMerged', ['superviviente_id' => 1, 'absorbido_id' => 2]);
+$filaEvento = $pdo->query(
+    "SELECT dominio, entidad_id, dimensiones FROM eventos_analiticos ORDER BY id DESC LIMIT 1")->fetch();
+check('todo evento de dominio queda como hecho analítico (listener comodín)',
+    (int)$pdo->query("SELECT COUNT(*) FROM eventos_analiticos")->fetchColumn() === $antesEventos + 1
+    && $filaEvento['dominio'] === 'paciente' && (int)$filaEvento['entidad_id'] === 1);
+$motivoFuera = $analyticsSrv->registrar('UserSuspended', ['usuario_id' => 5, 'motivo' => 'Texto libre sensible que no debe persistirse en analítica']);
+$dims = (string)$pdo->query("SELECT dimensiones FROM eventos_analiticos ORDER BY id DESC LIMIT 1")->fetchColumn();
+check('las dimensiones filtran texto libre (motivos jamás se persisten)',
+    !str_contains($dims, 'sensible') && str_contains($dims, 'usuario_id'));
+
+// Agregados del día: idempotentes y consultables como serie
+$m1 = $analyticsSrv->agregarDia();
+$m2 = $analyticsSrv->agregarDia();   // recalcular no duplica (UPSERT)
+$serie = $analyticsSrv->panel(14);
+check('los agregados diarios se calculan, son idempotentes y sirven la serie',
+    count($m1) >= 12 && $m1['solicitudes_creadas'] === $m2['solicitudes_creadas']
+    && isset($serie['solicitudes_creadas'][date('Y-m-d')])
+    && (int)$pdo->query("SELECT COUNT(*) FROM agregados_diarios WHERE metrica = 'solicitudes_creadas' AND fecha = CURDATE()")->fetchColumn() === 1);
+check('la métrica del día coincide con la realidad operativa',
+    (float)$serie['solicitudes_creadas'][date('Y-m-d')] ===
+    (float)$pdo->query("SELECT COUNT(*) FROM solicitudes WHERE DATE(fecha_creacion) = CURDATE()")->fetchColumn());
+
+// Incidentes: ciclo manual completo con bitácora y evidencia
+$r = $incidenteSrv->crear(['tipo' => 'queja_servicio', 'prioridad' => 'alta',
+    'descripcion' => 'Paciente reporta demora en la llegada del profesional (prueba E2E)'], $USUARIO_COORDINADOR);
+$incId = (int)($r['data']['incidente_id'] ?? 0);
+check('incidente manual abierto con código OPS y bitácora inicial',
+    $r['success'] && $incId > 0
+    && str_starts_with((string)$pdo->query("SELECT codigo FROM incidentes WHERE id = $incId")->fetchColumn(), 'OPS-')
+    && count($incidenteSrv->bitacora($incId)) === 1);
+$r = $incidenteSrv->crear(['tipo' => 'otro', 'descripcion' => 'Sin permiso'], $USUARIO_PACIENTE);
+check('un paciente no abre incidentes directamente (incidents.create)', !$r['success']);
+
+$r = $incidenteSrv->tomar($incId, $USUARIO_COORDINADOR);
+check('tomar la gestión asigna responsable', $r['success']
+    && (int)$pdo->query("SELECT responsable_id FROM incidentes WHERE id = $incId")->fetchColumn() === $USUARIO_COORDINADOR);
+$r = $incidenteSrv->cerrar($incId, $USUARIO_COORDINADOR, 'Evidencia inválida antes de resolver');
+check('cerrar sin resolver primero → rechazado (máquina de estados)', !$r['success']);
+$r = $incidenteSrv->resolver($incId, $USUARIO_COORDINADOR, 'Se contactó al profesional y llegó al servicio; paciente conforme.');
+$r2 = $incidenteSrv->cerrar($incId, $USUARIO_COORDINADOR, 'Llamada de confirmación con el paciente registrada en bitácora.');
+check('resolver y cerrar con evidencia completan el ciclo con bitácora',
+    $r['success'] && $r2['success']
+    && $pdo->query("SELECT estado FROM incidentes WHERE id = $incId")->fetchColumn() === 'cerrado'
+    && $pdo->query("SELECT evidencia_cierre FROM incidentes WHERE id = $incId")->fetchColumn() !== null
+    && count($incidenteSrv->bitacora($incId)) >= 4);
+
+// Automáticos §3.3: SlaBreached abre incidente y el dedupe evita duplicados
+\Core\EventBus::dispatch('SlaBreached', ['solicitud_id' => 999001, 'codigo' => 'VH-E2E-SLA', 'metrica' => 'asignacion']);
+\Core\EventBus::dispatch('SlaBreached', ['solicitud_id' => 999001, 'codigo' => 'VH-E2E-SLA', 'metrica' => 'asignacion']);
+$autos = $pdo->query(
+    "SELECT id FROM incidentes WHERE tipo = 'sla_incumplido' AND entidad_id = 999001 AND estado NOT IN ('resuelto','cerrado')"
+)->fetchAll(PDO::FETCH_COLUMN);
+check('SlaBreached abre incidente automático UNA sola vez (dedupe por entidad)',
+    count($autos) === 1
+    && count($incidenteSrv->bitacora((int)$autos[0])) === 2); // apertura + detonante repetido
+
+// Escalar exige motivo y notifica a administradores
+$rSinMotivo = $incidenteSrv->escalar((int)$autos[0], $USUARIO_COORDINADOR, 'corto');
+$r = $incidenteSrv->escalar((int)$autos[0], $USUARIO_COORDINADOR, 'Sin profesionales disponibles para cubrir la solicitud vencida');
+check('escalar exige motivo y notifica a administradores',
+    !$rSinMotivo['success'] && $r['success']
+    && (int)$pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'incidente_escalado' AND usuario_id = 1")->fetchColumn() >= 1);
+
+// Limpieza: cerrar los incidentes E2E vivos (incluye los de corridas de integridad)
+foreach ($pdo->query("SELECT id, estado FROM incidentes WHERE estado NOT IN ('cerrado')")->fetchAll(PDO::FETCH_ASSOC) as $vivo) {
+    if ($vivo['estado'] !== 'resuelto') {
+        $incidenteSrv->resolver((int)$vivo['id'], $USUARIO_COORDINADOR, 'Cierre de saneo de la corrida E2E (dato de prueba)');
+    }
+    $incidenteSrv->cerrar((int)$vivo['id'], $USUARIO_COORDINADOR, 'Evidencia: corrida E2E completada, sin caso real asociado.');
+}
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

@@ -29,12 +29,25 @@ class EventBus
 
     /**
      * Despacha un evento a todos sus listeners.
+     *
+     * Los listeners registrados bajo '*' (comodín) reciben TODOS los
+     * eventos con la firma callback($eventName, $payload) — es la
+     * puerta del pipeline analítico A-1 (append-only, jamás rompe
+     * el flujo de negocio).
      */
     public static function dispatch(string $eventName, array $payload = []): void
     {
         if (isset(self::$listeners[$eventName])) {
             foreach (self::$listeners[$eventName] as $callback) {
                 call_user_func($callback, $payload);
+            }
+        }
+
+        foreach (self::$listeners['*'] ?? [] as $callback) {
+            try {
+                call_user_func($callback, $eventName, $payload);
+            } catch (\Throwable $e) {
+                error_log("EventBus comodín [{$eventName}]: " . $e->getMessage());
             }
         }
     }

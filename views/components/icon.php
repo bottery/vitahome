@@ -91,6 +91,7 @@ $paths = [
     'image'     => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m3.5 18 5-5 3.5 3.5L16 12.5l4.5 4.5"/>',
     'play'      => '<path d="M7 4.5v15l12-7.5Z"/>',
     'monitor'   => '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4"/>',
+    'chart'     => '<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
 ];
 
 if (!isset($paths[$name])) {

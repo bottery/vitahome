@@ -35,6 +35,8 @@ class NotificationService
         'noshow_reportado'        => 'critica',
         'compliance_alerta'       => 'critica',
         'seguridad_alerta'        => 'alta',
+        'incidente_abierto'       => 'alta',
+        'incidente_escalado'      => 'critica',
         'profesional_suspendido'  => 'critica',
         'sla_incumplido'          => 'critica',
         'recordatorio_cita'       => 'alta',
