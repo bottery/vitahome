@@ -36,6 +36,20 @@ $hayOtrasVivas = count(array_filter($sesiones, fn($s) => $s['cerrada_en'] === nu
     </a>
 </div>
 
+<!-- PWA: instalar la app (visible solo si el navegador lo ofrece) -->
+<div class="panel mb-6" id="card-instalar-app" style="display:none;">
+    <div class="panel__body d-flex items-center gap-4 flex-wrap">
+        <span class="icon-chip icon-chip--info icon-chip--lg" aria-hidden="true">
+            <?= \Core\View::component('icon', ['name' => 'phone', 'size' => 24]) ?>
+        </span>
+        <div style="flex:1; min-width:220px;">
+            <div class="font-semibold text-primary">Instala VitaHome en tu dispositivo</div>
+            <div class="text-sm text-muted mt-1">Acceso directo desde tu pantalla de inicio, con pantalla completa y arranque instantáneo.</div>
+        </div>
+        <button type="button" class="btn btn--primary" id="btn-instalar-app">Instalar app</button>
+    </div>
+</div>
+
 <!-- I-3: foto de perfil para todos los roles -->
 <div class="panel mb-6">
     <div class="panel__header">

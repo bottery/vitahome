@@ -54,6 +54,7 @@ $_csrf_meta  = $_csrf_meta ?? '';
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="<?= \Core\View::asset('img/favicon.svg') ?>">
+    <link rel="apple-touch-icon" href="<?= \Core\View::asset('icons/icon-192.png') ?>">
 
     <!-- ============================================
          CSRF META (para JavaScript fetch)
@@ -133,7 +134,14 @@ $_csrf_meta  = $_csrf_meta ?? '';
     <!-- ============================================
          JAVASCRIPT
          ============================================ -->
-    <!-- Se cargará en bloques posteriores -->
+    <!-- PWA: registro del service worker (offline + instalable) -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(function (e) {
+                console.warn('SW no registrado:', e);
+            });
+        }
+    </script>
 
 </body>
 </html>

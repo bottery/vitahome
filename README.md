@@ -4,9 +4,9 @@
 
 > PHP 8 · MVC propio (sin framework) · MySQL/MariaDB · Vanilla JS · Diseñado para XAMPP y hosting compartido
 
-**Estado actual — v2.31 (30/07/2026):** 39 fases del corpus de arquitectura
-implementadas · 38 migraciones · 7 roles operativos · E2E con **266 checks**
-en verde · UI con estética de app móvil · **dominio Compliance completo** ·
+**Estado actual — v2.32 (30/07/2026):** 39 fases del corpus de arquitectura
+implementadas · 38 migraciones · 7 roles operativos · E2E con **272 checks**
+en verde · **PWA instalable** (service worker + offline) · **dominio Compliance completo** ·
 dominio Paciente con P-1…P-4. Los servicios complementarios (telemedicina,
 laboratorio, farmacia) están construidos y **apagados por feature flag** —
 lanzamiento por etapas: primero lo médico. Backlog en [TAREAS.md](TAREAS.md).
@@ -1011,6 +1011,25 @@ por fase.
   `storage/avatares/`. `Session::updateUser` nuevo: refresca datos de
   sesión SIN regenerar el ID (la huella I-2 se conserva). E2E ampliado a
   **266 checks** (sección 24).
+
+### 📱 v2.32 — PWA instalable: service worker + offline + íconos
+- **Service worker** (`public/sw.js`, caché versionado): el shell
+  (CSS/JS/íconos/manifest, 16 recursos) se precachea y sirve con
+  *stale-while-revalidate* — la app abre al instante y se actualiza en
+  segundo plano. **Las páginas autenticadas JAMÁS se cachean** (datos de
+  salud): navegaciones van red-primero y sin conexión caen a una página
+  **offline** de marca con reintento. POST/APIs van directo a la red.
+- **Instalable de verdad**: íconos PNG 192/512 + **maskable** generados
+  con un encoder PNG puro en PHP (`scripts/generar_iconos.php`, sin GD),
+  manifest completo (standalone, portrait, theme color) y
+  `apple-touch-icon` restaurado. Tarjeta **"Instalar app"** en Mi Cuenta
+  que aparece cuando el navegador ofrece la instalación
+  (`beforeinstallprompt`).
+- Verificado en navegador: SW registrado y activo con scope correcto y
+  el shell completo en Cache Storage. **Web Push queda para su propia
+  fase** (requiere claves VAPID/proveedor — la campana in-app y las
+  preferencias N-2 ya son la base). E2E ampliado a **272 checks**
+  (sección 25).
 
 ---
 

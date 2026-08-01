@@ -1,7 +1,8 @@
 # 🗒️ VitaHome — Tareas pendientes
 
-> Estado al **30/07/2026 (v2.31)** — 39 fases del corpus implementadas,
-> 38 migraciones, E2E con **266 checks** en verde. Dominio Compliance
+> Estado al **30/07/2026 (v2.32)** — 39 fases del corpus implementadas,
+> 38 migraciones, E2E con **272 checks** en verde, PWA instalable.
+> Dominio Compliance
 > COMPLETO (CO-1 + CO-2 + CO-3); dominio Paciente con P-1…P-4. Este documento es el
 > backlog vivo: lo que falta del corpus de arquitectura
 > ([docs/dominios/](docs/dominios/)) más la deuda técnica conocida.
@@ -99,11 +100,13 @@
 
 ## 2. Camino a APP MÓVIL (visión del producto)
 
-- [ ] **PWA completa**: el `manifest.json` real existe desde v2.28
-  (instalable, ícono SVG); falta service worker (offline básico, splash),
-  íconos PNG 192/512 maskable y auditoría Lighthouse.
-- [ ] **Notificaciones push** (Web Push para PWA; FCM cuando sea app) — la
-  campana in-app y las preferencias N-2 ya son la base.
+- [x] ~~**PWA completa**~~ — **hecho en v2.32**: service worker versionado
+  (shell precacheado, páginas autenticadas jamás cacheadas, fallback
+  offline), íconos PNG 192/512 + maskable, tarjeta "Instalar app".
+  Queda opcional: auditoría Lighthouse formal.
+- [ ] **Notificaciones push** (Web Push para PWA; FCM cuando sea app) —
+  requiere claves VAPID y librería de cifrado (RFC 8291) o proveedor; el
+  service worker v2.32 ya es el receptor natural (`push`/`notificationclick`).
 - [ ] **Empaquetado**: TWA (Android) o Capacitor cuando el negocio lo pida —
   la UI ya adoptó estética app (v2.25: skin, bottom nav flotante, sidebar
   overlay).

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sin conexión — VitaHome</title>
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background:
+                radial-gradient(1000px 500px at 85% -10%, rgba(16, 181, 165, 0.16), transparent 60%),
+                radial-gradient(900px 600px at -10% 110%, rgba(18, 104, 179, 0.18), transparent 55%),
+                #EEF3FA;
+            color: #1E293B;
+        }
+        .tarjeta {
+            background: #fff;
+            border: 1px solid #E3EAF3;
+            border-radius: 18px;
+            box-shadow: 0 2px 6px rgba(13,42,76,.06), 0 8px 24px rgba(13,42,76,.07);
+            max-width: 420px;
+            width: 100%;
+            padding: 40px 32px;
+            text-align: center;
+        }
+        .icono {
+            width: 64px; height: 64px;
+            margin: 0 auto 20px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #1268B3, #082B4E);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .icono svg { width: 32px; height: 32px; stroke: #fff; stroke-width: 2; fill: none; stroke-linecap: round; }
+        h1 { font-size: 1.35rem; color: #0F4C81; margin-bottom: 10px; }
+        p  { font-size: .95rem; color: #64748B; line-height: 1.6; margin-bottom: 24px; }
+        button {
+            font: inherit; font-weight: 600;
+            background: linear-gradient(135deg, #1673C6, #0F5CA0);
+            color: #fff; border: none; cursor: pointer;
+            padding: 12px 28px; border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(18,104,179,.28);
+        }
+        button:hover { filter: brightness(.96); }
+    </style>
+</head>
+<body>
+    <div class="tarjeta">
+        <div class="icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 12h4l2-7 4 14 3-9 1.5 2H22"/>
+            </svg>
+        </div>
+        <h1>Sin conexión</h1>
+        <p>
+            No pudimos conectar con VitaHome. Revisa tu conexión a internet
+            e inténtalo de nuevo — tus datos siguen seguros en la plataforma.
+        </p>
+        <button type="button" onclick="location.reload()">Reintentar</button>
+    </div>
+</body>
+</html>

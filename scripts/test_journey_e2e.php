@@ -1799,6 +1799,46 @@ check('un token no cruza de tipo (verificación ≠ reset)',
 $pdo->exec("UPDATE usuarios SET activo = 0, estado = 'suspendido' WHERE id = $i3Usuario");
 
 // ------------------------------------------------------------------
+// 25. PWA — service worker, offline e instalable (v2.32)
+// ------------------------------------------------------------------
+echo "\n25. PWA: service worker, offline e instalable\n";
+$baseWeb = 'http://localhost/VitaHome/public/';
+$http = function (string $ruta) use ($baseWeb): ?string {
+    $ctx = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]);
+    $cuerpo = @file_get_contents($baseWeb . $ruta, false, $ctx);
+    $codigo = 0;
+    foreach ($http_response_header ?? [] as $h) {
+        if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) { $codigo = (int)$m[1]; }
+    }
+    return ($cuerpo !== false && $codigo === 200) ? $cuerpo : null;
+};
+
+$sw = $http('sw.js');
+check('el service worker se sirve y precachea el shell con versión',
+    $sw !== null && str_contains($sw, 'vitahome-shell-') && str_contains($sw, "offline.html"));
+check('las navegaciones JAMÁS se cachean (datos de salud) y caen a offline',
+    $sw !== null && str_contains($sw, "mode === 'navigate'") && str_contains($sw, "caches.match('offline.html')"));
+
+$off = $http('offline.html');
+check('la página offline se sirve autónoma', $off !== null && str_contains($off, 'Sin conexión'));
+
+$manifest = $http('manifest.json');
+$mj = $manifest !== null ? json_decode($manifest, true) : null;
+$iconosPng = is_array($mj) ? array_filter($mj['icons'] ?? [], fn($i) => ($i['type'] ?? '') === 'image/png') : [];
+$tieneMaskable = is_array($mj) && count(array_filter($mj['icons'] ?? [], fn($i) => ($i['purpose'] ?? '') === 'maskable')) === 1;
+check('manifest instalable: PNG 192/512 + maskable + standalone',
+    is_array($mj) && count($iconosPng) === 3 && $tieneMaskable && ($mj['display'] ?? '') === 'standalone');
+
+$png192 = $http('assets/icons/icon-192.png');
+check('los íconos PNG existen y tienen firma PNG real',
+    $png192 !== null && substr($png192, 1, 3) === 'PNG');
+
+$loginHtml = $http('index.php?route=auth%2Flogin');
+check('los layouts registran el service worker',
+    $loginHtml !== null && str_contains($loginHtml, "serviceWorker.register") !== false
+    && str_contains($loginHtml, 'apple-touch-icon'));
+
+// ------------------------------------------------------------------
 echo "\n=========================================================\n";
 if ($fallos === 0) {
     echo "RESULTADO: TODOS LOS CHECKS PASARON ✔\n";

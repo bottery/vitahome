@@ -82,6 +82,7 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="<?= \Core\View::asset('img/favicon.svg') ?>">
+    <link rel="apple-touch-icon" href="<?= \Core\View::asset('icons/icon-192.png') ?>">
 
     <!-- ============================================
          CSRF META (para JavaScript fetch)
@@ -226,6 +227,15 @@ $userRoleName = $roleNames[$_rol_id] ?? 'Usuario';
          config/storage/eventbus/... del plan original nunca se
          crearon y sus <script> daban 404 silencioso — retirados. -->
     <script src="<?= \Core\View::asset('js/app.js') ?>"></script>
+
+    <!-- PWA: registro del service worker (offline + instalable) -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(function (e) {
+                console.warn('SW no registrado:', e);
+            });
+        }
+    </script>
 
     <!-- Scripts Modulares Específicos por Vista -->
     <?= \Core\View::renderScripts() ?>

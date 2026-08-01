@@ -87,3 +87,45 @@
         }
     } catch (e) { /* modo privado */ }
 })();
+
+/**
+ * PWA — instalación (beforeinstallprompt).
+ * La tarjeta #card-instalar-app (Mi Cuenta) permanece oculta hasta
+ * que el navegador ofrezca instalar; el botón dispara el prompt.
+ */
+(function () {
+    'use strict';
+
+    var promptDiferido = null;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        promptDiferido = e;
+        var card = document.getElementById('card-instalar-app');
+        if (card) {
+            card.style.display = '';
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('#btn-instalar-app');
+        if (!btn || !promptDiferido) {
+            return;
+        }
+        promptDiferido.prompt();
+        promptDiferido.userChoice.then(function () {
+            promptDiferido = null;
+            var card = document.getElementById('card-instalar-app');
+            if (card) {
+                card.style.display = 'none';
+            }
+        });
+    });
+
+    window.addEventListener('appinstalled', function () {
+        var card = document.getElementById('card-instalar-app');
+        if (card) {
+            card.style.display = 'none';
+        }
+    });
+})();
