@@ -1,0 +1,83 @@
+==========================================================
+  VITAHOME — INSTALADOR USB (todo incluido)
+==========================================================
+
+Esta carpeta contiene TODO lo necesario para dejar VitaHome
+funcionando en un computador Windows nuevo, sin descargar nada:
+
+  - xampp\                XAMPP portable (Apache + PHP + MySQL)
+                          con la base de datos ya cargada
+  - VitaHome\             El proyecto completo (con su historial git)
+  - INSTALAR.bat          El instalador automatico
+  - INICIAR_VITAHOME.bat  Acceso directo para abrir la app a diario
+
+
+COMO INSTALAR EN EL COMPUTADOR NUEVO
+------------------------------------
+1. Copia ESTA CARPETA COMPLETA de la USB al computador nuevo
+   (por ejemplo al Escritorio). Tambien funciona directo desde
+   la USB, pero copiada al disco es mas rapido.
+
+2. Haz CLIC DERECHO sobre INSTALAR.bat y elige
+   "Ejecutar como administrador".
+
+3. Espera. El instalador hace todo solo:
+     - Copia XAMPP a C:\xampp (si no existe)
+     - Copia el proyecto a C:\xampp\htdocs\VitaHome
+     - Inicia MySQL y verifica/restaura la base de datos
+     - Inicia Apache
+     - Corre la suite de verificacion (292 pruebas)
+     - Crea INICIAR_VITAHOME.bat en el Escritorio
+     - Abre la app en el navegador
+
+4. Cuando veas "INSTALACION COMPLETA Y VERIFICADA", listo.
+
+
+USO DIARIO
+----------
+Doble clic en INICIAR_VITAHOME.bat (quedo en el Escritorio):
+arranca los servicios si hace falta y abre la app.
+
+URL de la app:
+  http://localhost/VitaHome/public/index.php?route=auth/login
+
+Usuarios de prueba (email / contrasena):
+  admin@vitahome.com        /  VitaHome2026!
+  coordinador@vitahome.com  /  Coordinador2026!
+  profesional@vitahome.com  /  Profesional2026!
+  paciente@vitahome.com     /  Paciente2026!
+  contabilidad@vitahome.com /  Contabilidad2026!
+  auditor@vitahome.com      /  Auditor2026!
+
+Nota: el profesional de prueba solo tiene agenda los MARTES
+de 8:00 a 18:00.
+
+
+SI ALGO FALLA
+-------------
+- "Necesita permisos de administrador": clic derecho en
+  INSTALAR.bat > Ejecutar como administrador.
+
+- Apache no arranca (puerto 80 ocupado por Skype/IIS/otro):
+  abre C:\xampp\xampp-control.exe > Config de Apache >
+  httpd.conf > cambia "Listen 80" por "Listen 8080" y usa
+  http://localhost:8080/VitaHome/public/index.php?route=auth/login
+
+- La verificacion no paso completa: revisa el archivo que
+  indica el instalador y vuelve a ejecutar INSTALAR.bat
+  (es seguro correrlo varias veces).
+
+- Guia detallada y mas soluciones:
+  VitaHome\docs\GUIA_MIGRACION_EQUIPO.md
+
+
+PARA SEGUIR DESARROLLANDO
+-------------------------
+El proyecto queda con su git completo y conectado a:
+  https://github.com/bottery/vitahome  (ramas develop y main)
+
+Documentacion:
+  VitaHome\README.md            estado y changelog completo
+  VitaHome\TAREAS.md            lo que falta por construir
+  VitaHome\docs\dominios\       arquitectura (10 documentos)
+  VitaHome\docs\GUIA_INSTALAR_APP.md   instalar la PWA en celulares
